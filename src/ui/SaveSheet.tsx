@@ -50,6 +50,8 @@ export function SaveSheet() {
     // "Konwertuj": a PDF becomes pictures, pictures become a PDF; the other tools make a PDF
     if (tool === 'convert')
       return { ...o, format: [...s.sources.values()].every((f) => f.type === 'pdf') ? ('jpg' as const) : ('pdf' as const) };
+    // "Kompresuj" never starts with no compressing
+    if (tool === 'compress' && o.size === 'best') return { ...o, format: 'pdf' as const, size: 'mail' as const };
     return tool ? { ...o, format: 'pdf' as const } : o;
   });
   const [name, setName] = useState(() => s.defaultFileName());

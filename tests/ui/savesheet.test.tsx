@@ -388,6 +388,13 @@ describe('PDF tools in the save sheet: only their part of it', () => {
     expect(vi.mocked(deps.exportPdf).mock.calls[0][3]).toMatchObject({ compress: 1 }); // a small own limit starts a step smaller
   });
 
+  it('Kompresuj: "Najlepsza jakość" (no compressing) is never what it starts with', () => {
+    open('compress');
+    const size = (name: string) => screen.getByRole('button', { name: new RegExp(`^${name}`) });
+    expect(size(strings.sizeMail).getAttribute('aria-pressed')).toBe('true');
+    expect(size(strings.sizeBest).getAttribute('aria-pressed')).toBe('false');
+  });
+
   it('Kompresuj: afterwards it says how big the file was and is', async () => {
     const { deps, store } = open('compress', { exportPdf: vi.fn(async () => new Uint8Array(400)) });
     fireEvent.click(screen.getByRole('button', { name: strings.compressGo }));

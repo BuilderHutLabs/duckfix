@@ -485,6 +485,21 @@ button.capsule.on {
 .menu-panel {
   padding: 4px 16px;
 }
+.menu-section {
+  margin: 10px 0 8px;
+  color: var(--text-2);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+}
+.menu-panel .tool-grid {
+  margin-bottom: 10px;
+}
+.menu-panel .tool-tile {
+  min-height: 70px;
+  font-size: 10.5px;
+}
 .menu-panel.menu-floating {
   position: fixed;
   z-index: 60;

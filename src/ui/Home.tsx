@@ -14,8 +14,11 @@ import type { Tool } from './store';
 
 export const FILE_ACCEPT = 'application/pdf,image/*';
 
-/** "Narzędzia PDF" on the start screen ("Odblokuj" joins once PDFs with a password can be opened). */
-const HOME_TOOLS: readonly Tool[] = ['compress', 'encrypt', 'merge', 'split', 'delete', 'reorder', 'convert'];
+/**
+ * "Narzędzia PDF" on the start screen. "Kolejność stron" joins with the dragging mode, "Odblokuj" once
+ * PDFs with a password can be opened.
+ */
+export const HOME_TOOLS: readonly Tool[] = ['compress', 'encrypt', 'merge', 'split', 'delete', 'convert'];
 
 let introPlayed = false;
 /** The panel comes up when the "Kwa kwa!" bubble is out (the quack starts the bubble at ~0.4 s). */

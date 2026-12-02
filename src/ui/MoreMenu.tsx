@@ -5,10 +5,19 @@ import { useAppStore } from './store';
 import { strings } from './strings';
 import { ThemePicker } from './ThemePicker';
 import { SignatureSheet } from './SignatureSheet';
+import { ToolGrid } from './ToolGrid';
+import type { Tool } from './store';
+import { FILE_ACCEPT } from './Home';
+import { isSinglePhoto } from './camera';
 
-/** The ⋯ popover of the review top bar: select mode, deskew switch, diagnostics. */
+/** "Narzędzia dla tego dokumentu" (Kolejność stron joins with its dragging mode). */
+const EDITOR_TOOLS: readonly Tool[] = ['compress', 'encrypt', 'merge', 'split', 'delete', 'convert'];
+
+/** The ⋯ popover of the review top bar: the PDF tools, select mode, deskew switch, diagnostics. */
 export function MoreMenu() {
-  const { deskew, setDeskew, toggleSelecting, openDiagnostics, openFilterSheet, doc } = useAppStore();
+  const { deskew, setDeskew, toggleSelecting, openDiagnostics, openFilterSheet, doc, runTool, insertAt, setScanPhoto, busy } =
+    useAppStore();
+  const attach = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState(false);
   const [signatureOpen, setSignatureOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
@@ -68,6 +77,19 @@ export function MoreMenu() {
               maxHeight: `calc(100dvh - ${place.top + 12}px)`,
             }}
           >
+            <p className="menu-section">{strings.toolsForDoc}</p>
+            <ToolGrid
+              tools={EDITOR_TOOLS}
+              names={{ merge: strings.toolAttach, convert: strings.toolToJpg }}
+              disabled={busy !== null}
+              onPick={(t) => {
+                setOpen(false);
+                // "Dołącz plik": more files at the end of this document
+                if (t === 'merge') attach.current?.click();
+                else runTool(t);
+              }}
+            />
+            <div className="menu-sep" />
             <button type="button" className="menu-item" onClick={choose(toggleSelecting)}>
               {strings.select}
             </button>
@@ -92,6 +114,21 @@ export function MoreMenu() {
           </div>,
           document.body,
         )}
+      <input
+        ref={attach}
+        className="visually-hidden more-attach"
+        type="file"
+        multiple
+        accept={FILE_ACCEPT}
+        tabIndex={-1}
+        aria-hidden="true"
+        onChange={(e) => {
+          const files = Array.from(e.target.files ?? []);
+          e.target.value = '';
+          if (isSinglePhoto(files)) setScanPhoto(files[0], doc.pages.length);
+          else if (files.length) void insertAt(doc.pages.length, files);
+        }}
+      />
       {/* on <body>: the top bar's backdrop-filter would otherwise pin the fixed sheet to the bar */}
       {signatureOpen &&
         createPortal(<SignatureSheet onClose={() => setSignatureOpen(false)} onSaved={() => setSignatureOpen(false)} />, document.body)}
