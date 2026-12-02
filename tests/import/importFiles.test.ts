@@ -83,3 +83,36 @@ describe('importFiles', () => {
     expect(pages[0].source).toEqual({ kind: 'image', fileId: sources[0].id });
   });
 });
+
+describe('importFiles: a PDF with a password ("Odblokuj")', () => {
+  const locked = async () => {
+    const { encryptPdf } = await import('../../src/export/encrypt');
+    const doc = await PDFDocument.create();
+    doc.addPage([200, 300]);
+    doc.addPage([200, 300]);
+    return pdfFile(await encryptPdf(await doc.save(), 'tajne'), 'zamkniety.pdf');
+  };
+
+  it('without the password: says which file is locked', async () => {
+    const file = await locked();
+    const err = await importFiles([file]).catch((e) => e);
+    expect(err).toBeInstanceOf(ImportError);
+    expect(err.code).toBe('encrypted');
+    expect(err.file).toBe(file);
+  });
+
+  it('with the right password: opens, and the file kept is no longer locked', async () => {
+    const file = await locked();
+    const { sources, pages } = await importFiles([file], { passwords: new Map([[file, 'tajne']]) });
+    expect(pages).toHaveLength(2);
+    const text = new TextDecoder('latin1').decode(new Uint8Array(await sources[0].blob.arrayBuffer()));
+    expect(text).not.toMatch(/\/Encrypt/);
+  });
+
+  it('with a wrong password: says the password is wrong', async () => {
+    const file = await locked();
+    const err = await importFiles([file], { passwords: new Map([[file, 'zle']]) }).catch((e) => e);
+    expect(err.code).toBe('wrongPassword');
+    expect(err.file).toBe(file);
+  });
+});

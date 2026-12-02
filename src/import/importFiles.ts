@@ -40,10 +40,7 @@ async function importPdf(source: SourceFile): Promise<Page[]> {
     pdf = await getPdf(source);
   } catch (e) {
     const name = (e as { name?: string })?.name;
-    throw new ImportError(
-      name === 'PasswordException' ? 'encrypted' : 'corrupt',
-      `${source.name}: ${name ?? 'error'}`,
-    );
+    throw new ImportError(name === 'PasswordException' ? 'encrypted' : 'corrupt', `${source.name}: ${name ?? 'error'}`);
   }
   try {
     const pages: Page[] = [];
@@ -68,16 +65,44 @@ async function importPdf(source: SourceFile): Promise<Page[]> {
   }
 }
 
-export async function importFiles(files: File[]): Promise<{ sources: SourceFile[]; pages: Page[] }> {
+/**
+ * "Odblokuj": a locked PDF opened with its password and kept without it (the library that can do it
+ * is loaded only here). A wrong password says so.
+ */
+async function unlockPdf(file: File, password: string): Promise<Blob> {
+  const { PDFDocument } = await import('@cantoo/pdf-lib');
+  let doc;
+  try {
+    doc = await PDFDocument.load(new Uint8Array(await file.arrayBuffer()), { password, updateMetadata: false });
+  } catch {
+    throw new ImportError('wrongPassword', file.name, file);
+  }
+  const bytes = await doc.save({ useObjectStreams: false });
+  return new Blob([bytes as BlobPart], { type: 'application/pdf' });
+}
+
+export interface ImportOptions {
+  /** Passwords of locked PDFs ("Odblokuj"). */
+  passwords?: Map<File, string>;
+}
+
+export async function importFiles(files: File[], opts: ImportOptions = {}): Promise<{ sources: SourceFile[]; pages: Page[] }> {
   const sources: SourceFile[] = [];
   const pages: Page[] = [];
   try {
     for (const file of files) {
       const type = detectType(file);
       if (!type) throw new ImportError('unsupported', file.name);
-      const source: SourceFile = { id: crypto.randomUUID(), name: file.name, type, blob: file };
-      const added =
-        type === 'pdf' ? await importPdf(source) : [newPage({ kind: 'image', fileId: source.id })];
+      const password = type === 'pdf' ? opts.passwords?.get(file) : undefined;
+      const blob = password !== undefined ? await unlockPdf(file, password) : file;
+      const source: SourceFile = { id: crypto.randomUUID(), name: file.name, type, blob };
+      let added: Page[];
+      try {
+        added = type === 'pdf' ? await importPdf(source) : [newPage({ kind: 'image', fileId: source.id })];
+      } catch (e) {
+        if (e instanceof ImportError && e.code === 'encrypted') e.file = file; // the password is asked for this one
+        throw e;
+      }
       pages.push(...added);
       sources.push(source);
     }

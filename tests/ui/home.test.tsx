@@ -70,7 +70,7 @@ describe('Home: PDF tools', () => {
   const picker = () => document.querySelector('.home input[type=file]:not([capture])') as HTMLInputElement;
   const tile = (name: string) => screen.getByRole('button', { name });
 
-  it('shows the tools under the two big buttons (Odblokuj comes later)', () => {
+  it('shows the tools under the two big buttons', () => {
     render(<App store={createAppStore(fakeDeps())} />);
     expect(screen.getByRole('heading', { name: strings.toolsTitle })).toBeTruthy();
     for (const name of [
@@ -84,7 +84,7 @@ describe('Home: PDF tools', () => {
       strings.toolFix,
     ])
       expect(tile(name)).toBeTruthy();
-    expect(screen.queryByRole('button', { name: strings.toolUnlock })).toBeNull();
+    expect(tile(strings.toolUnlock)).toBeTruthy();
   });
 
   it('the tools sit in one row that scrolls sideways, the most used first', () => {

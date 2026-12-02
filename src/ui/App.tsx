@@ -7,6 +7,7 @@ import { Home } from './Home';
 import { Toolbar } from './Toolbar';
 import { ActionBar } from './ActionBar';
 import { SaveSheet } from './SaveSheet';
+import { PasswordPrompt } from './PasswordPrompt';
 import { FilterSheet } from './FilterSheet';
 import { ScanCrop } from './ScanCrop';
 import { CameraInput, openCamera } from './camera';
@@ -144,6 +145,7 @@ function Shell() {
           <InAppBanner />
           <ErrorBanner />
           <Home />
+          <PasswordPromptHost />
         </>
       ) : (
         <div className="review">
@@ -159,6 +161,7 @@ function Shell() {
           <ActionBar />
           <SaveSheetHost />
           <FilterSheetHost />
+          <PasswordPromptHost />
         </div>
       )}
     </>
@@ -173,6 +176,12 @@ function ScanHost() {
 function FilterSheetHost() {
   const { filterSheetIds } = useAppStore();
   return filterSheetIds ? <FilterSheet ids={filterSheetIds} /> : null;
+}
+
+function PasswordPromptHost() {
+  const { passwordAsk } = useAppStore();
+  // a new prompt (also after a wrong password) starts with an empty field
+  return passwordAsk ? <PasswordPrompt key={`${passwordAsk.name}-${passwordAsk.wrong}`} /> : null;
 }
 
 function SaveSheetHost() {

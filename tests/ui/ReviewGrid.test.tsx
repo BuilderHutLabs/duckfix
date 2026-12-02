@@ -77,11 +77,7 @@ describe('review grid', () => {
     expect(thumbs()).toHaveLength(5);
     fireEvent.click(screen.getByRole('button', { name: /Pokaż tylko te/ }));
     expect(thumbs()).toHaveLength(3);
-    expect(thumbs().map((b) => b.getAttribute('aria-label')?.split(',')[0])).toEqual([
-      'Strona 1',
-      'Strona 3',
-      'Strona 5',
-    ]);
+    expect(thumbs().map((b) => b.getAttribute('aria-label')?.split(',')[0])).toEqual(['Strona 1', 'Strona 3', 'Strona 5']);
   });
 
   it('tapping a check-orientation page clears its flag from the counter', () => {
@@ -270,7 +266,7 @@ describe('home', () => {
       concurrency: 2,
       maxSide: 2000,
     });
-    expect(deps.importFiles).toHaveBeenCalledWith([file]);
+    expect(deps.importFiles).toHaveBeenCalledWith([file], { passwords: new Map() });
   });
 
   it('ImportError shows its Polish message and stays on home', async () => {

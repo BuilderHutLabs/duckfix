@@ -33,7 +33,7 @@ import {
   type Page,
 } from '../model/document';
 import { createHistory, type History } from '../model/history';
-import { importFiles, type SourceFile } from '../import/importFiles';
+import { importFiles, type ImportOptions, type SourceFile } from '../import/importFiles';
 import { ImportError } from '../import/errors';
 import { forgetPdf, releaseCanvas, renderPage } from '../imaging/render';
 import { ANALYSIS_MAX_SIDE, analyzePages, canvasToGrayImage, type PageAnalysis } from '../pipeline/analyze';
@@ -110,12 +110,14 @@ export interface AppState {
   preparing: boolean;
   /** The PDF tool in use. */
   tool: Tool | null;
+  /** A locked PDF waits for its password: its name, and whether the last one typed was wrong. */
+  passwordAsk: { name: string; wrong: boolean } | null;
 }
 
 type StorageLike = Pick<Storage, 'getItem' | 'setItem'>;
 
 export interface StoreDeps {
-  importFiles(files: File[]): Promise<{ sources: SourceFile[]; pages: Page[] }>;
+  importFiles(files: File[], opts?: ImportOptions): Promise<{ sources: SourceFile[]; pages: Page[] }>;
   analyzePages: typeof analyzePages;
   createDetector(): Promise<OrientationDetector>;
   exportPdf(
@@ -307,6 +309,7 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
     scanIndex: null,
     exportOptions: loadExportOptions(deps.storage),
     tool: null,
+    passwordAsk: null,
     notice: null,
     error: null,
     deskew: readDeskew(),
@@ -563,6 +566,9 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
     return [...ids].filter((id) => present.has(id));
   };
 
+  /** Files waiting for a locked PDF's password (and the passwords typed so far). */
+  let locked: { files: File[]; tool?: Tool; passwords: Map<File, string>; file: File } | null = null;
+
   const actions = {
     /** Shows a document right away and analyzes its unanalyzed pages in the background. */
     load(doc: Doc, sources: SourceFile[], opts: { deskew?: boolean } = {}) {
@@ -586,20 +592,40 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
     },
 
     /** Opens files as a new document; `tool` (a tile on the start screen) starts once it is open. */
-    async open(files: File[], tool?: Tool) {
+    async open(files: File[], tool?: Tool, passwords: Map<File, string> = new Map()) {
       if (files.length === 0 || state.busy) return;
       // The stored document is only replaced once the import succeeded (saveAll overwrites it).
-      set({ busy: 'opening', error: null, docsOpen: false });
+      set({ busy: 'opening', error: null, docsOpen: false, passwordAsk: null });
       try {
-        const { sources, pages } = await deps.importFiles(files);
+        const { sources, pages } = await deps.importFiles(files, { passwords });
         actions.load({ pages }, sources, { deskew: tool === 'fix' });
         docId = crypto.randomUUID();
         docName = null;
         saveAll();
         if (tool) actions.runTool(tool);
       } catch (e) {
+        // a locked PDF: its password is asked for, then the same files open again
+        if (e instanceof ImportError && (e.code === 'encrypted' || e.code === 'wrongPassword') && e.file) {
+          locked = { files, tool, passwords, file: e.file };
+          set({ busy: null, passwordAsk: { name: e.file.name, wrong: e.code === 'wrongPassword' } });
+          return;
+        }
         set({ busy: null, error: errorMessage(e), tool: null });
       }
+    },
+
+    /** The password typed for the locked PDF: the files are opened again with it. */
+    async unlockWith(password: string) {
+      if (!locked) return;
+      const { files, tool, passwords, file } = locked;
+      locked = null;
+      await actions.open(files, tool, new Map(passwords).set(file, password));
+    },
+
+    /** No password after all: nothing opens. */
+    cancelPassword() {
+      locked = null;
+      set({ passwordAsk: null, tool: null });
     },
 
     /** Starts a tool on the open document. */
@@ -612,7 +638,10 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
       } else if (tool === 'delete') set({ tool, selecting: true, selection: new Set() });
       else if (tool === 'reorder') set({ tool, selecting: false, selection: new Set() });
       else if (tool === 'merge') set({ tool: null, notice: strings.toolMergeHint });
-      else if (tool === 'fix') {
+      else if (tool === 'unlock') {
+        set({ tool: null, notice: strings.unlockedNotice });
+        actions.openSaveSheet();
+      } else if (tool === 'fix') {
         // the pages are being fixed: the result is told when they are done
         set({ tool });
         if (state.phase !== 'analyzing') finishFix();
