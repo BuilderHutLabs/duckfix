@@ -101,7 +101,8 @@ function HomeAction({
 
 /** How far the panel can be pulled (px) and how much it gives (harder and harder). */
 const PULL_MAX = 120;
-const pullOf = (dy: number) => PULL_MAX * (1 - Math.exp(-dy / 220));
+/** How far the panel follows a finger `dy` px down: ever harder, and never above its place. */
+const pullOf = (dy: number) => PULL_MAX * (1 - Math.exp(-Math.max(0, dy) / 220));
 
 /**
  * The panel can be pulled down with a finger, ever harder, and springs back when let go (just for

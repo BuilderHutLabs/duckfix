@@ -45,6 +45,16 @@ describe('home screen panel: pulled down, it springs back', () => {
     expect(click).not.toHaveBeenCalled();
   });
 
+  it('pulled down, then the finger goes up past where it started: the panel never goes above its place', () => {
+    render(<App store={createAppStore(fakeDeps())} />);
+    const panel = document.querySelector('.home-panel') as HTMLElement;
+    touch(panel, 'touchStart', 400);
+    touch(panel, 'touchMove', 460); // a pull starts
+    touch(panel, 'touchMove', 100); // then far up
+    expect(parseFloat(panel.style.getPropertyValue('--pull')) || 0).toBeGreaterThanOrEqual(0);
+    touch(panel, 'touchEnd', 100);
+  });
+
   it('moving up does nothing', () => {
     render(<App store={createAppStore(fakeDeps())} />);
     const panel = document.querySelector('.home-panel') as HTMLElement;
