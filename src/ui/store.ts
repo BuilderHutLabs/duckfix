@@ -50,6 +50,11 @@ import { strings } from './strings';
 
 export type Phase = 'home' | 'analyzing' | 'review';
 
+/** "Narzędzia PDF": what the user set out to do (a tile on the start screen, or ⋯ in the editor). */
+export type Tool = 'compress' | 'encrypt' | 'merge' | 'split' | 'delete' | 'reorder' | 'convert' | 'unlock';
+/** Tools shown as the save sheet with only their part of it. */
+export const SHEET_TOOLS: readonly Tool[] = ['compress', 'encrypt', 'split', 'convert'];
+
 export interface AppState {
   phase: Phase;
   doc: Doc;
@@ -103,6 +108,8 @@ export interface AppState {
   diagnostics: boolean;
   /** The text recognition is still getting ready (the first analysis waits for it). */
   preparing: boolean;
+  /** The PDF tool in use; one chosen on the start screen waits here for its file. */
+  tool: Tool | null;
 }
 
 type StorageLike = Pick<Storage, 'getItem' | 'setItem'>;
@@ -297,6 +304,7 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
     filterSheetIds: null,
     scanIndex: null,
     exportOptions: loadExportOptions(deps.storage),
+    tool: null,
     notice: null,
     error: null,
     deskew: readDeskew(),
@@ -570,9 +578,34 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
         docId = crypto.randomUUID();
         docName = null;
         saveAll();
+        // a tool chosen on the start screen starts on the file it waited for
+        if (state.tool) actions.runTool(state.tool);
       } catch (e) {
-        set({ busy: null, error: errorMessage(e) });
+        set({ busy: null, error: errorMessage(e), tool: null });
       }
+    },
+
+    /** Chooses a tool before its file is open (a tile on the start screen), or forgets it (null). */
+    setTool(tool: Tool | null) {
+      set({ tool });
+    },
+
+    /** Starts a tool on the open document. */
+    runTool(tool: Tool) {
+      if (history.present.pages.length === 0) return set({ tool: null });
+      if (SHEET_TOOLS.includes(tool)) {
+        set({ tool });
+        if (state.busy) return; // the sheet waits until the document is free
+        set({ saveSheetOpen: true, saveSheetIds: null });
+      } else if (tool === 'delete') set({ tool, selecting: true, selection: new Set() });
+      else if (tool === 'reorder') set({ tool, selecting: false, selection: new Set() });
+      else if (tool === 'merge') set({ tool: null, notice: strings.toolMergeHint });
+      else set({ tool: null });
+    },
+
+    /** Leaves the tool (its mode ends too). */
+    endTool() {
+      set({ tool: null, selecting: state.tool === 'delete' ? false : state.selecting, selection: new Set() });
     },
 
     /** Closes the document; it stays in "Moje dokumenty". */
@@ -594,6 +627,7 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
         previewId: null,
         busy: null,
         exportProgress: null,
+        tool: null,
       });
       void refreshLibrary();
     },
@@ -824,7 +858,7 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
     },
 
     closeSaveSheet() {
-      set({ saveSheetOpen: false, saveSheetIds: null });
+      set({ saveSheetOpen: false, saveSheetIds: null, tool: null });
     },
 
     /** Suggested file name (without extension): first file's name + " (poprawiony)". */
@@ -1008,7 +1042,7 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
     },
 
     toggleSelecting() {
-      set({ selecting: !state.selecting, selection: new Set() });
+      set({ selecting: !state.selecting, selection: new Set(), tool: null });
     },
 
     toggleSelected(id: string) {

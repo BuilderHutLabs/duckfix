@@ -14,6 +14,7 @@ export const es: Strings = {
 
   open: 'Elegir archivos',
   mergeHint: 'Varios archivos se unen en un solo PDF.',
+  toolMergeHint: 'Ordena las páginas y guarda el PDF.',
   opening: 'Abriendo…',
   close: 'Cerrar',
   confirmClose: '¿Cerrar el documento? Se perderán los cambios no guardados.',

@@ -21,6 +21,7 @@ export const pl = {
 
   open: 'Wybierz pliki',
   mergeHint: 'Kilka plików połączy się w jeden PDF.',
+  toolMergeHint: 'Ułóż strony w kolejności i zapisz PDF.',
   opening: 'Otwieram…',
   close: 'Zamknij',
   confirmClose: 'Zamknąć dokument? Niezapisane zmiany przepadną.',

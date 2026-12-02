@@ -14,6 +14,7 @@ export const de: Strings = {
 
   open: 'Dateien auswählen',
   mergeHint: 'Mehrere Dateien werden zu einem PDF zusammengefügt.',
+  toolMergeHint: 'Seiten ordnen und das PDF speichern.',
   opening: 'Wird geöffnet…',
   close: 'Schließen',
   confirmClose: 'Dokument schließen? Nicht gespeicherte Änderungen gehen verloren.',

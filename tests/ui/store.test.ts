@@ -48,10 +48,7 @@ describe('mergeAnalysis', () => {
   });
 
   it('keeps a rotation the user set before the result arrived and drops check-orientation', () => {
-    const d = mergeAnalysis(
-      { pages: [{ ...unanalyzed('a'), rotation: 90 }] },
-      result('a', { flags: ['check-orientation', 'low-text'] }),
-    );
+    const d = mergeAnalysis({ pages: [{ ...unanalyzed('a'), rotation: 90 }] }, result('a', { flags: ['check-orientation', 'low-text'] }));
     expect(d.pages[0]).toMatchObject({ rotation: 90, autoRotation: 180, skewDeg: 1.2, analyzed: true });
     expect(d.pages[0].flags).toEqual(['low-text']);
   });
@@ -225,7 +222,12 @@ describe('app store', () => {
   });
 
   it('a failed download shows the export error', async () => {
-    const deps = fakeDeps({ shareFirst: false, download: vi.fn(() => { throw new Error('x'); }) });
+    const deps = fakeDeps({
+      shareFirst: false,
+      download: vi.fn(() => {
+        throw new Error('x');
+      }),
+    });
     const store = createAppStore(deps);
     store.load(docWithFlags(1), [source]);
     await store.export();
@@ -286,5 +288,76 @@ describe('app store', () => {
     expect(s2.getState().deskew).toBe(true);
     s2.setDeskew(false);
     expect(s2.getState().deskew).toBe(false);
+  });
+});
+
+describe('PDF tools: one tool at a time', () => {
+  const opened = async () => {
+    const store = createAppStore(fakeDeps());
+    await store.open([new File(['x'], 'skan.pdf')]);
+    return store;
+  };
+
+  it('Kompresuj, Zaszyfruj, Podziel, Konwertuj open the save sheet with the tool set', async () => {
+    for (const tool of ['compress', 'encrypt', 'split', 'convert'] as const) {
+      const store = await opened();
+      store.runTool(tool);
+      expect(store.getState().tool).toBe(tool);
+      expect(store.getState().saveSheetOpen).toBe(true);
+      expect(store.getState().saveSheetIds).toBeNull();
+    }
+  });
+
+  it('closing the save sheet ends the tool', async () => {
+    const store = await opened();
+    store.runTool('compress');
+    store.closeSaveSheet();
+    expect(store.getState().tool).toBeNull();
+  });
+
+  it('Usuń strony turns on picking pages; leaving it ends the tool', async () => {
+    const store = await opened();
+    store.runTool('delete');
+    expect(store.getState().tool).toBe('delete');
+    expect(store.getState().selecting).toBe(true);
+    store.toggleSelecting();
+    expect(store.getState().tool).toBeNull();
+  });
+
+  it('Kolejność stron is a mode of its own, ended by endTool', async () => {
+    const store = await opened();
+    store.runTool('reorder');
+    expect(store.getState().tool).toBe('reorder');
+    expect(store.getState().selecting).toBe(false);
+    store.endTool();
+    expect(store.getState().tool).toBeNull();
+  });
+
+  it('back to the start ends any tool', async () => {
+    const store = await opened();
+    store.runTool('reorder');
+    store.goHome();
+    expect(store.getState().tool).toBeNull();
+  });
+
+  it('a tool chosen on the start screen waits for the file and starts when it is open', async () => {
+    const store = createAppStore(fakeDeps());
+    store.setTool('compress');
+    expect(store.getState().saveSheetOpen).toBe(false);
+    await store.open([new File(['x'], 'skan.pdf')]);
+    expect(store.getState().saveSheetOpen).toBe(true);
+    expect(store.getState().tool).toBe('compress');
+  });
+
+  it('a tool chosen on the start screen, but the file does not open: the tool ends', async () => {
+    const deps = fakeDeps();
+    deps.importFiles = vi.fn(async () => {
+      throw new Error('bad');
+    });
+    const store = createAppStore(deps);
+    store.setTool('compress');
+    await store.open([new File(['x'], 'zly.pdf')]);
+    expect(store.getState().tool).toBeNull();
+    expect(store.getState().saveSheetOpen).toBe(false);
   });
 });

@@ -14,6 +14,7 @@ export const en: Strings = {
 
   open: 'Choose files',
   mergeHint: 'Several files are merged into one PDF.',
+  toolMergeHint: 'Put the pages in order and save the PDF.',
   opening: 'Opening…',
   close: 'Close',
   confirmClose: 'Close the document? Unsaved changes will be lost.',
