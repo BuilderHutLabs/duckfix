@@ -5,6 +5,23 @@ import { strings } from './strings';
 export function ActionBar() {
   const s = useAppStore();
 
+  // "Usuń strony": only deleting here, never every page
+  if (s.selecting && s.tool === 'delete') {
+    const n = s.selection.size;
+    const all = n > 0 && n >= s.doc.pages.length;
+    return (
+      <footer className="action-bar action-bar-select action-bar-delete">
+        {all && <p className="action-bar-note">{strings.deleteKeepOne}</p>}
+        <button type="button" className="btn" onClick={() => s.endTool()}>
+          {strings.cancel}
+        </button>
+        <button type="button" className="btn btn-danger" disabled={n === 0 || all} onClick={() => s.remove(s.selection)}>
+          {strings.deleteCount(n)}
+        </button>
+      </footer>
+    );
+  }
+
   if (s.selecting) {
     const n = s.selection.size;
     return (
@@ -46,8 +63,8 @@ export function ActionBar() {
               : s.exportProgress.shrink
                 ? strings.shrinkProgress(s.exportProgress.done, s.exportProgress.total)
                 : s.exportProgress.ocr
-                ? strings.ocrProgress(s.exportProgress.done, s.exportProgress.total)
-                : strings.savingProgress(s.exportProgress.done, s.exportProgress.total)}
+                  ? strings.ocrProgress(s.exportProgress.done, s.exportProgress.total)
+                  : strings.savingProgress(s.exportProgress.done, s.exportProgress.total)}
           </button>
           <button type="button" className="btn" onClick={() => s.cancelExport()}>
             {strings.cancel}

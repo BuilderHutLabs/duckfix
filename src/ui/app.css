@@ -2738,6 +2738,37 @@ span.live-camera-side {
   to { transform: translateY(0); }
 }
 /* "Narzędzia PDF": a grid of tiles (start screen, and ⋯ in the editor) */
+/* "Usuń strony": the pages picked are marked red */
+.grid.deleting .thumb.selected .thumb-frame,
+.grid.deleting .thumb.selected img,
+.grid.deleting .thumb.selected canvas {
+  opacity: 0.55;
+}
+.grid.deleting .thumb.selected {
+  outline: 3px solid var(--danger);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+.grid.deleting .check.on {
+  background: var(--danger);
+  border-color: #fff;
+}
+.action-bar-delete {
+  flex-wrap: wrap;
+}
+.action-bar-delete .btn-danger {
+  flex: 2;
+}
+.action-bar-note {
+  flex-basis: 100%;
+  margin: 0 0 6px;
+  color: var(--danger-text);
+  font-size: 13px;
+  text-align: center;
+}
+.delete-hint {
+  margin-bottom: 4px;
+}
 .home-tools-head {
   display: flex;
   align-items: center;

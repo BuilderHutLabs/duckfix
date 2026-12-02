@@ -62,3 +62,59 @@ describe('PDF tools under ⋯ in the editor', () => {
     await waitFor(() => expect(store.getState().doc.pages.length).toBeGreaterThan(3));
   });
 });
+
+describe('Usuń strony', () => {
+  const start = (n = 3, flagged = {}) => {
+    const store = createAppStore(fakeDeps({ shareFirst: false }));
+    store.load(docWithFlags(n, flagged), [source]);
+    render(<App store={store} />);
+    act(() => store.runTool('delete'));
+    return store;
+  };
+  const pageBtn = (n: number) => screen.getByRole('button', { name: new RegExp(`^${strings.page(n)}`) });
+
+  it('picked pages are marked for deleting; the bar says how many go', () => {
+    start();
+    expect(document.querySelector('.grid.deleting')).not.toBeNull();
+    const go = () => screen.getByRole('button', { name: strings.deleteCount(0) }) as HTMLButtonElement;
+    expect(go().disabled).toBe(true);
+    fireEvent.click(pageBtn(2));
+    fireEvent.click(pageBtn(3));
+    expect(screen.getByRole('button', { name: strings.deleteCount(2) })).toBeTruthy();
+    expect(screen.getByRole('button', { name: strings.cancel })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: strings.rotate })).toBeNull(); // only deleting here
+  });
+
+  it('deleting removes the pages, ends the tool, and can be undone', () => {
+    const store = start();
+    fireEvent.click(pageBtn(2));
+    fireEvent.click(screen.getByRole('button', { name: strings.deleteCount(1) }));
+    expect(store.getState().doc.pages.map((p) => p.id)).toEqual(['p1', 'p3']);
+    expect(store.getState().tool).toBeNull();
+    expect(store.getState().selecting).toBe(false);
+    fireEvent.click(screen.getByRole('button', { name: strings.undo }));
+    expect(store.getState().doc.pages).toHaveLength(3);
+  });
+
+  it('every page picked: not allowed, at least one page stays', () => {
+    start(2);
+    fireEvent.click(pageBtn(1));
+    fireEvent.click(pageBtn(2));
+    expect((screen.getByRole('button', { name: strings.deleteCount(2) }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByText(strings.deleteKeepOne)).toBeTruthy();
+  });
+
+  it('Anuluj leaves without deleting', () => {
+    const store = start();
+    fireEvent.click(pageBtn(1));
+    fireEvent.click(screen.getByRole('button', { name: strings.cancel }));
+    expect(store.getState().doc.pages).toHaveLength(3);
+    expect(store.getState().tool).toBeNull();
+    expect(store.getState().selecting).toBe(false);
+  });
+
+  it('blank pages: "Usuń puste" is offered here too', () => {
+    start(3, { 1: ['blank'] });
+    expect(screen.getByRole('button', { name: strings.removeBlank(1) })).toBeTruthy();
+  });
+});

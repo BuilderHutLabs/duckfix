@@ -654,6 +654,7 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
       commit(deletePages(history.present, valid), {
         selection: new Set(),
         selecting: false,
+        tool: state.tool === 'delete' ? null : state.tool,
         previewId: state.previewId !== null && valid.includes(state.previewId) ? null : state.previewId,
       });
     },

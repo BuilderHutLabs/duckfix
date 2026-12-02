@@ -1,13 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  DndContext,
-  MouseSensor,
-  TouchSensor,
-  closestCenter,
-  useSensor,
-  useSensors,
-  type DragEndEvent,
-} from '@dnd-kit/core';
+import { DndContext, MouseSensor, TouchSensor, closestCenter, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core';
 import { SortableContext, rectSortingStrategy } from '@dnd-kit/sortable';
 import { isFlagged, useAppStore } from './store';
 import { createThumbnailCache } from './thumbnails';
@@ -58,9 +50,7 @@ export function ReviewGrid() {
   const flaggedCount = s.doc.pages.filter(isFlagged).length;
   const blankCount = s.doc.pages.filter((p) => p.flags.includes('blank')).length;
   const all = s.doc.pages.map((page, index) => ({ page, index }));
-  const visible = s.filterFlagged
-    ? all.filter(({ page }) => isFlagged(page) || pinned.ids.has(page.id))
-    : all;
+  const visible = s.filterFlagged ? all.filter(({ page }) => isFlagged(page) || pinned.ids.has(page.id)) : all;
   const visibleKey = visible.map(({ page }) => page.id).join('|');
   // Stable array identity: a new one would re-render every sortable thumb.
   const items = useMemo(() => (visibleKey ? visibleKey.split('|') : []), [visibleKey]);
@@ -94,10 +84,9 @@ export function ReviewGrid() {
   return (
     <main className="grid-wrap">
       {s.doc.pages.length === 0 && <p className="grid-note">{strings.emptyDoc}</p>}
-      {s.filterFlagged && flaggedCount === 0 && s.doc.pages.length > 0 && (
-        <p className="grid-note">{strings.nothingFlagged}</p>
-      )}
-      {blankCount > 0 && !s.selecting && (
+      {s.filterFlagged && flaggedCount === 0 && s.doc.pages.length > 0 && <p className="grid-note">{strings.nothingFlagged}</p>}
+      {s.tool === 'delete' && <p className="grid-note delete-hint">{strings.deleteHint}</p>}
+      {blankCount > 0 && (!s.selecting || s.tool === 'delete') && (
         <div className="blank-bar">
           <button type="button" className="capsule blank-capsule" onClick={() => s.removeBlankPages()}>
             {strings.removeBlank(blankCount)}
@@ -106,7 +95,7 @@ export function ReviewGrid() {
       )}
       <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
         <SortableContext items={items} strategy={rectSortingStrategy} disabled={SORTING_ENABLED}>
-          <div className="grid">
+          <div className={s.tool === 'delete' ? 'grid deleting' : 'grid'}>
             {visible.map(({ page, index }) => (
               <PageThumb
                 key={page.id}
@@ -122,12 +111,7 @@ export function ReviewGrid() {
               />
             ))}
             {!s.selecting && (
-              <button
-                type="button"
-                className="add-cell"
-                disabled={s.busy === 'opening'}
-                onClick={() => pickFiles(s.doc.pages.length)}
-              >
+              <button type="button" className="add-cell" disabled={s.busy === 'opening'} onClick={() => pickFiles(s.doc.pages.length)}>
                 <span className="add-plus" aria-hidden="true">
                   +
                 </span>
