@@ -34,47 +34,25 @@ const fullSheet = {
   light: 150,
 };
 
-// "Paragon": what the sweep sees and decides, set by each test (the real sums are tested in tests/scan)
-const sweepCtl = vi.hoisted(() => ({
-  strip: { topL: 60, topR: 180, botL: 60, botR: 180, y0: 0, y1: 180 } as null | {
-    topL: number;
-    topR: number;
-    botL: number;
-    botR: number;
-    y0: number;
-    y1: number;
-  },
-  light: 150,
-  out: { pos: 0, state: 'moving' as 'moving' | 'fast' | 'lost' | 'blank', capture: false },
-  /** Each push keeps a frame (for the "too many frames" case). */
-  alwaysKeep: false,
-  pushes: 0,
+// "Paragon": how the live picture matches the last part, set by each test (the real sums are tested in tests/scan)
+const guideCtl = vi.hoisted(() => ({ down: 0.6, ncc: 0.9, light: 150, agree: 0.9 }));
+vi.mock('../../src/scan/photoStitch', () => ({
+  grabGray: vi.fn(() => ({ gray: new Uint8ClampedArray(240 * 180), w: 240, h: 180, light: guideCtl.light })),
+  composePhotos: vi.fn(async () => new Blob(['receipt'], { type: 'image/jpeg' })),
 }));
-vi.mock('../../src/scan/sweepFrame', () => ({
-  grabGray: vi.fn(() => ({ gray: new Uint8ClampedArray(240 * 180), w: 240, h: 180, light: sweepCtl.light })),
-  cutKey: vi.fn(async () => ({ blob: new Blob(['key'], { type: 'image/jpeg' }), thumb: 'data:image/jpeg;base64,key' })),
-  composeSweep: vi.fn(async () => new Blob(['receipt'], { type: 'image/jpeg' })),
-}));
-vi.mock('../../src/scan/sweep', async (orig) => ({
-  ...(await orig<typeof import('../../src/scan/sweep')>()),
-  findStrip: vi.fn(() => sweepCtl.strip),
+vi.mock('../../src/scan/stitch', async (orig) => ({
+  ...(await orig<typeof import('../../src/scan/stitch')>()),
+  placePhotos: vi.fn((photos: unknown[]) => ({
+    placed: photos.map(() => ({ global: [1, 0, 0, 0, 1, 0], w: 240, h: 180 })),
+    cuts: photos.slice(1).map(() => 0),
+    agree: photos.slice(1).map(() => guideCtl.agree),
+  })),
 }));
 vi.mock('../../src/scan/track', async (orig) => ({
   ...(await orig<typeof import('../../src/scan/track')>()),
   prepare: vi.fn(() => ({ levels: [], spread: 10 })),
-  createTracker: vi.fn(() => {
-    let first = true;
-    return {
-      push: () => {
-        sweepCtl.pushes++;
-        const capture = first || sweepCtl.alwaysKeep || sweepCtl.out.capture;
-        first = false;
-        return { ...sweepCtl.out, capture, global: [1, 0, 0, 0, 1, sweepCtl.out.pos], ncc: 1 };
-      },
-      captured: vi.fn(),
-    };
-  }),
-  layoutKeys: vi.fn((keys: unknown[]) => ({ bands: keys.map(() => ({ from: 0, to: 1 })), left: 0, right: 1, top: 0, bottom: 1 })),
+  // the live picture's top lies `down` of the way down the last part
+  align: vi.fn(() => ({ m: [1, 0, 0, 0, 1, -guideCtl.down * 180], ncc: guideCtl.ncc })),
 }));
 
 vi.mock('../../src/scan/card', async (orig) => ({
@@ -485,179 +463,83 @@ describe('built-in camera', () => {
     await waitFor(() => expect(vi.mocked(warp.warpToBlob).mock.calls.at(-1)![2]).toBe('auto-card'));
   });
 
-  describe('"Paragon": the receipt is filmed while the phone moves', () => {
+  describe('"Paragon": photo by photo, put together into one', () => {
     beforeEach(() => {
-      sweepCtl.strip = { topL: 60, topR: 180, botL: 60, botR: 180, y0: 0, y1: 180 };
-      sweepCtl.light = 150;
-      sweepCtl.out = { pos: 0, state: 'moving', capture: false };
-      sweepCtl.alwaysKeep = false;
-      sweepCtl.pushes = 0;
+      Object.assign(guideCtl, { down: 0.6, ncc: 0.9, light: 150, agree: 0.9 });
     });
     const openReceipt = async () => {
       const deps = await openLive();
+      const video = document.querySelector('video') as HTMLVideoElement;
+      Object.defineProperty(video, 'clientWidth', { value: 400, configurable: true });
+      Object.defineProperty(video, 'clientHeight', { value: 800, configurable: true });
       fireEvent.click(screen.getByRole('button', { name: strings.modeReceipt }));
       return deps;
     };
-    const shutter = () => screen.getByRole('button', { name: new RegExp(`^(${strings.cameraShoot}|${strings.sweepStop})$`) });
 
-    it('aim, press: the shutter becomes "Zakończ paragon" and says to move down; no photo is taken by itself', async () => {
+    it('the first part is taken by hand; no sheet is looked for (nothing is taken by itself)', async () => {
       const liveFrame = await import('../../src/scan/liveFrame');
       vi.mocked(liveFrame.analyzeFrame).mockClear();
-      frame.current = fullSheet; // a sheet held still would be taken by itself in "Auto"
+      frame.current = fullSheet;
       await openReceipt();
-      expect(await screen.findByText(strings.sweepStart)).toBeTruthy();
-      await act(async () => fireEvent.click(shutter()));
-      expect(shutter().getAttribute('aria-label')).toBe(strings.sweepStop);
-      expect(await screen.findByText(strings.sweepMove)).toBeTruthy();
+      expect(await screen.findByText(strings.receiptFirst)).toBeTruthy();
       await new Promise((r) => setTimeout(r, 300));
       expect(vi.mocked(liveFrame.analyzeFrame)).not.toHaveBeenCalled();
-      expect(screen.queryByText('1')).toBeNull(); // no photo counted
+      expect(screen.queryByText('1')).toBeNull();
     });
 
-    it('too fast: "Wolniej" and a short buzz; lost: "Wróć trochę wyżej"', async () => {
-      const vibrate = vi.fn();
-      Object.defineProperty(navigator, 'vibrate', { value: vibrate, configurable: true });
+    it('after a part: its bottom shows see-through at the top, and the guide says where to move', async () => {
+      guideCtl.down = 0.3;
+      vi.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockReturnValue('data:image/jpeg;base64,part');
       await openReceipt();
-      await act(async () => fireEvent.click(shutter()));
-      sweepCtl.out = { pos: 30, state: 'fast', capture: false };
-      expect(await screen.findByText(strings.sweepFast)).toBeTruthy();
-      expect(vibrate).toHaveBeenCalled();
-      sweepCtl.out = { pos: 30, state: 'lost', capture: false };
-      expect(await screen.findByText(strings.sweepLost)).toBeTruthy();
+      await shoot();
+      expect(document.querySelector('.receipt-ghost img')?.getAttribute('src')).toBe('data:image/jpeg;base64,part');
+      expect(screen.getByText(strings.receiptParts(1))).toBeTruthy();
+      expect(await screen.findByText(strings.receiptMore)).toBeTruthy();
+      guideCtl.down = 0.92;
+      expect(await screen.findByText(strings.receiptBack)).toBeTruthy();
+      guideCtl.ncc = 0.3;
+      expect(await screen.findByText(strings.receiptLost)).toBeTruthy();
     });
 
-    it('no receipt edges to be seen (it fills the frame): still followed, the picture is enough', async () => {
-      sweepCtl.strip = null;
+    it('a good overlap held still: the next part is taken by itself', async () => {
       await openReceipt();
-      await act(async () => fireEvent.click(shutter()));
-      await waitFor(() => expect(sweepCtl.pushes).toBeGreaterThan(1));
-      expect(await screen.findByText(strings.sweepMove)).toBeTruthy();
+      await shoot();
+      expect(await screen.findByText(strings.receiptHold)).toBeTruthy();
+      expect(await screen.findByText(strings.receiptParts(2), undefined, { timeout: 3000 })).toBeTruthy();
     });
 
-    it('"Zakończ paragon": one photo; "Gotowe" and "Dodaj": one page made of the kept frames', async () => {
-      const sf = await import('../../src/scan/sweepFrame');
-      vi.mocked(sf.composeSweep).mockClear();
+    it('"Gotowe" with three parts: one page made of them', async () => {
+      const ps = await import('../../src/scan/photoStitch');
+      vi.mocked(ps.composePhotos).mockClear();
+      guideCtl.down = 0.3; // nothing taken by itself
       const deps = await openReceipt();
-      await act(async () => fireEvent.click(shutter()));
-      await waitFor(() => expect(sweepCtl.pushes).toBeGreaterThan(1));
-      await act(async () => fireEvent.click(shutter()));
-      expect(shutter().getAttribute('aria-label')).toBe(strings.cameraShoot);
-      expect(await screen.findByText('1')).toBeTruthy(); // one photo in the series
-      await act(async () => fireEvent.click(screen.getByRole('button', { name: strings.cameraDone(1) })));
+      await shoot();
+      await shoot();
+      await shoot();
+      await act(async () => fireEvent.click(screen.getByRole('button', { name: strings.cameraDone(3) })));
       await screen.findByRole('dialog', { name: strings.cropTitle });
+      expect(vi.mocked(ps.composePhotos)).toHaveBeenCalledTimes(1);
+      expect(vi.mocked(ps.composePhotos).mock.calls[0][0]).toHaveLength(3);
+      expect(screen.queryByText(strings.cropPageOf(1, 3))).toBeNull(); // one photo to crop, not three
       await act(async () => fireEvent.click(screen.getByRole('button', { name: strings.cropDone })));
       await waitFor(() => expect(deps.importFiles).toHaveBeenCalledTimes(1));
-      expect(vi.mocked(sf.composeSweep)).toHaveBeenCalledTimes(1);
     });
 
-    it('"Gotowe" while filming: the receipt is finished first, then the crop screen with it', async () => {
+    it('parts that do not match: they stay separate photos (better than a wrong receipt)', async () => {
+      guideCtl.down = 0.3;
+      guideCtl.agree = 0.4;
       await openReceipt();
-      await act(async () => fireEvent.click(shutter()));
-      await waitFor(() => expect(sweepCtl.pushes).toBeGreaterThan(1));
-      await act(async () => fireEvent.click(screen.getByRole('button', { name: strings.cameraDone(1) })));
-      expect(await screen.findByRole('dialog', { name: strings.cropTitle })).toBeTruthy();
-    });
-
-    it('"Dodaj wszystkie" with a filmed receipt waiting: the receipt is kept whole, not cut like a sheet', async () => {
-      const warp = await import('../../src/scan/warp');
-      const { fullQuad } = await import('../../src/scan/quad');
-      const deps = await openLive();
-      await shoot(); // an ordinary page first
-      fireEvent.click(screen.getByRole('button', { name: strings.modeReceipt }));
-      await act(async () => fireEvent.click(shutter()));
-      await waitFor(() => expect(sweepCtl.pushes).toBeGreaterThan(1));
-      await act(async () => fireEvent.click(shutter()));
+      await shoot();
+      await shoot();
       await act(async () => fireEvent.click(screen.getByRole('button', { name: strings.cameraDone(2) })));
       await screen.findByRole('dialog', { name: strings.cropTitle });
-      vi.mocked(warp.warpToBlob).mockClear();
-      await act(async () => fireEvent.click(screen.getByRole('button', { name: strings.cropAddAll })));
-      await waitFor(() => expect(deps.importFiles).toHaveBeenCalledTimes(2));
-      expect(vi.mocked(warp.warpToBlob).mock.calls[1][1]).toEqual(fullQuad(4000, 3000));
+      expect(screen.getByText(strings.cropPageOf(1, 2))).toBeTruthy();
     });
 
-    it('Stop takes the bottom frame from a fresh look at that moment, not from a look before', async () => {
-      const sf = await import('../../src/scan/sweepFrame');
+    it('too dark: says to turn on the torch', async () => {
+      guideCtl.light = 20;
       await openReceipt();
-      await act(async () => fireEvent.click(shutter()));
-      await waitFor(() => expect(sweepCtl.pushes).toBeGreaterThan(1));
-      vi.mocked(sf.cutKey).mockClear();
-      sweepCtl.out = { pos: 40, state: 'moving', capture: false }; // moved on since the last look
-      const before = sweepCtl.pushes;
-      await act(async () => fireEvent.click(shutter()));
-      expect(sweepCtl.pushes).toBe(before + 1); // one more look, right at "Stop"
-      expect(vi.mocked(sf.cutKey)).toHaveBeenCalledTimes(1);
-    });
-
-    it('Stop while lost: no bottom frame is guessed', async () => {
-      const sf = await import('../../src/scan/sweepFrame');
-      await openReceipt();
-      await act(async () => fireEvent.click(shutter()));
-      await waitFor(() => expect(sweepCtl.pushes).toBeGreaterThan(1));
-      sweepCtl.out = { pos: 20, state: 'moving', capture: false };
-      let n = sweepCtl.pushes;
-      await waitFor(() => expect(sweepCtl.pushes).toBeGreaterThan(n));
-      sweepCtl.out = { pos: 40, state: 'lost', capture: false }; // the last looks were lost
-      n = sweepCtl.pushes;
-      await waitFor(() => expect(sweepCtl.pushes).toBeGreaterThan(n + 1));
-      vi.mocked(sf.cutKey).mockClear();
-      await act(async () => fireEvent.click(shutter()));
-      expect(vi.mocked(sf.cutKey)).not.toHaveBeenCalled();
-    });
-
-    it('the receipt’s end in view while filming: "press Stop"', async () => {
-      await openReceipt();
-      await act(async () => fireEvent.click(shutter()));
-      sweepCtl.out = { pos: 40, state: 'moving', capture: false };
-      sweepCtl.strip = { topL: 60, topR: 180, botL: 60, botR: 180, y0: 0, y1: 100 };
-      expect(await screen.findByText(strings.sweepEnd)).toBeTruthy();
-    });
-
-    it('putting the receipt together fails: it says so, and no empty photo is left', async () => {
-      const sf = await import('../../src/scan/sweepFrame');
-      vi.mocked(sf.composeSweep).mockRejectedValueOnce(new Error('too big'));
-      await openReceipt();
-      await act(async () => fireEvent.click(shutter()));
-      await waitFor(() => expect(sweepCtl.pushes).toBeGreaterThan(1));
-      await act(async () => fireEvent.click(shutter()));
-      expect(await screen.findByText(strings.sweepFailed)).toBeTruthy();
-      await waitFor(() => expect(screen.queryByRole('button', { name: strings.cameraDone(1) })).toBeNull());
-    });
-
-    it('a long receipt keeps its full size through the crop screen (not shrunk to 2400 px on its long side)', async () => {
-      const warp = await import('../../src/scan/warp');
-      vi.mocked(warp.loadPhoto).mockImplementation(
-        async () => ({ width: 1240, height: 7800, url: 'blob:long', bitmap: {}, close: vi.fn() }) as never,
-      );
-      const deps = await openReceipt();
-      await act(async () => fireEvent.click(shutter()));
-      await waitFor(() => expect(sweepCtl.pushes).toBeGreaterThan(1));
-      await act(async () => fireEvent.click(shutter()));
-      await act(async () => fireEvent.click(screen.getByRole('button', { name: strings.cameraDone(1) })));
-      await screen.findByRole('dialog', { name: strings.cropTitle });
-      vi.mocked(warp.warpToBlob).mockClear();
-      await act(async () => fireEvent.click(screen.getByRole('button', { name: strings.cropDone })));
-      await waitFor(() => expect(deps.importFiles).toHaveBeenCalledTimes(1));
-      const call = vi.mocked(warp.warpToBlob).mock.calls[0];
-      expect(call[3]).toBeGreaterThanOrEqual(7800);
-      expect(call[4]).toBeGreaterThanOrEqual(7800);
-      vi.mocked(warp.loadPhoto).mockImplementation(
-        async () => ({ width: 4000, height: 3000, url: 'blob:photo', bitmap: {}, close: vi.fn() }) as never,
-      );
-    });
-
-    it('the modes cannot be changed while filming', async () => {
-      await openReceipt();
-      await act(async () => fireEvent.click(shutter()));
-      expect((screen.getByRole('button', { name: strings.modeAuto }) as HTMLButtonElement).disabled).toBe(true);
-    });
-
-    it('a very long receipt: after 30 frames the filming ends by itself and says so', async () => {
-      sweepCtl.alwaysKeep = true;
-      await openReceipt();
-      await act(async () => fireEvent.click(shutter()));
-      expect(await screen.findByText(strings.sweepFull, undefined, { timeout: 5000 })).toBeTruthy();
-      expect(shutter().getAttribute('aria-label')).toBe(strings.cameraShoot);
-      expect(await screen.findByText('1')).toBeTruthy();
+      expect(await screen.findByText(strings.receiptDark)).toBeTruthy();
     });
   });
 

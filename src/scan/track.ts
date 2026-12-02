@@ -1,9 +1,8 @@
 /**
- * "Paragon": following the camera over a long receipt, the way a panorama is put together. Each
- * small grey frame is matched with the last kept one by a move, a change of size (the phone comes
- * closer or goes away) and a small turn; the kept frames then sit in one picture of the receipt.
- * The receipt's edges are not needed, so receipts of different widths one under another, a hand
- * that sways left and right, or a phone that bobs up and down do not throw it off.
+ * "Paragon": matching two pictures of a receipt the way a panorama is put together: by a move, a
+ * change of size (the phone came closer or went away) and a small turn of the whole picture. The
+ * receipt's edges are not needed, so receipts of different widths one under another, a hand that
+ * sways, or a phone that bobs up and down do not throw it off. Also: where the paper is in a picture.
  */
 
 /** A picture prepared for matching: details kept, light and shadows taken away. Two sizes. */
@@ -274,109 +273,6 @@ function agreement(T: Pyr['levels'][0], I: Pyr['levels'][0], m: Mat): number {
   const vt = stt - (st * st) / n;
   const vi = sii - (si * si) / n;
   return vt > 0 && vi > 0 ? cov / Math.sqrt(vt * vi) : 0;
-}
-
-export type SweepState = 'moving' | 'fast' | 'lost' | 'blank';
-
-/** Below this spread the frame shows only blank paper (or nothing): nothing to follow. */
-const BLANK = 4;
-/** Agreement below this is no match. */
-const GOOD = 0.5;
-
-/**
- * Follows the camera frame by frame. Each frame is matched with the last kept one (no small errors
- * adding up); `global` places the frame in the receipt's picture (the first frame's pixels).
- * `pos`: how far down the receipt the frame's top is (small-frame px).
- */
-export function createTracker({ keyFrac = 0.45, forceFrac = 0.6, fastFrac = 0.12, lostTicks = 3 } = {}) {
-  let key: Pyr | null = null;
-  let keyG: Mat = IDENTITY;
-  let rel: Mat = IDENTITY; // key → current
-  let vy = 0; // change of rel's ty per frame
-  let bad = 0;
-  let lost = false;
-  let state: SweepState = 'moving';
-  let h = 1;
-  const top = (g: Mat) => apply(g, 0, -h / 2).y + h / 2;
-  return {
-    push(cur: Pyr): { pos: number; state: SweepState; capture: boolean; global: Mat; ncc: number } {
-      h = cur.levels[0].h * 2;
-      if (!key) return { pos: 0, state: 'moving', capture: true, global: IDENTITY, ncc: 1 };
-      const g = () => compose(keyG, invert(rel));
-      if (cur.spread < BLANK || key.spread < BLANK) {
-        if (!lost) state = 'blank';
-        return { pos: top(g()), state, capture: false, global: g(), ncc: 0 };
-      }
-      let best = { m: rel, ncc: -1 };
-      const tries: number[] = lost ? [0, -0.15, 0.15, -0.3, 0.3] : [0];
-      for (const d of tries) {
-        const init: Mat = [rel[0], rel[1], rel[2], rel[3], rel[4], rel[5] + (lost ? d * h : vy)];
-        const r = align(key, cur, init, lost ? 0.6 : 0.35);
-        if (r.ncc > best.ncc) best = r;
-        if (best.ncc >= GOOD && !lost) break;
-      }
-      if (best.ncc < GOOD) {
-        if (!lost && ++bad >= lostTicks) {
-          lost = true;
-          vy = 0;
-        }
-        if (lost) state = 'lost';
-        return { pos: top(g()), state, capture: false, global: g(), ncc: best.ncc };
-      }
-      bad = 0;
-      const step = best.m[5] - rel[5];
-      vy = lost ? 0 : vy * 0.5 + step * 0.5;
-      lost = false;
-      rel = best.m;
-      state = Math.abs(step) > fastFrac * h ? 'fast' : 'moving';
-      // how far the current frame's top is down the key frame
-      const down = apply(invert(rel), 0, -h / 2).y + h / 2;
-      const capture = down >= forceFrac * h || (down >= keyFrac * h && state !== 'fast');
-      const gl = g();
-      return { pos: top(gl), state, capture, global: gl, ncc: best.ncc };
-    },
-    /** The frame `cur` (just pushed, at `global`) was kept: the next ones are matched with it. */
-    captured(cur: Pyr, global: Mat) {
-      key = cur;
-      keyG = global;
-      rel = IDENTITY;
-    },
-  };
-}
-
-/** A kept frame: where it sits in the receipt's picture, and its size (small-frame px). */
-export type TrackKey = { global: Mat; w: number; h: number };
-
-/**
- * Which rows of the receipt's picture each kept frame gives (neighbours meet in the middle of their
- * overlap), and the columns any of them covers (a hand that swayed cuts nothing off).
- */
-export function layoutKeys(keys: TrackKey[]): {
-  bands: { from: number; to: number }[];
-  left: number;
-  right: number;
-  top: number;
-  bottom: number;
-} {
-  const tops = keys.map((k) => apply(k.global, 0, -k.h / 2).y);
-  const bots = keys.map((k) => apply(k.global, 0, k.h / 2).y);
-  const cuts: number[] = [];
-  for (let i = 0; i + 1 < keys.length; i++) cuts.push(bots[i] > tops[i + 1] ? (tops[i + 1] + bots[i]) / 2 : tops[i + 1]);
-  const bands = keys.map((_, i) => ({ from: i === 0 ? tops[0] : cuts[i - 1], to: i === keys.length - 1 ? bots[i] : cuts[i] }));
-  let left = Infinity;
-  let right = -Infinity;
-  keys.forEach((k, i) => {
-    for (const y of [bands[i].from, bands[i].to]) {
-      // the frame's left and right edge at this row of the picture
-      const inv = invert(k.global);
-      const p = apply(inv, 0, y);
-      const l = apply(k.global, -k.w / 2, p.y).x;
-      const r = apply(k.global, k.w / 2, p.y).x;
-      left = Math.min(left, l);
-      right = Math.max(right, r);
-    }
-  });
-  return { bands, left, right, top: bands[0]?.from ?? 0, bottom: bands.at(-1)?.to ?? 0 };
 }
 
 /**

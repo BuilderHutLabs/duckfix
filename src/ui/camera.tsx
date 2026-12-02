@@ -3,7 +3,10 @@ import { useAppStore } from './store';
 import { strings } from './strings';
 import { useBackLayer } from './backStack';
 import { isWeakDevice, nextLookDelay } from './device';
-import { useReceiptSweep, type SweepResult } from './receiptSweep';
+import { useReceiptGuide } from './receiptGuide';
+import { composePhotos, grabGray } from '../scan/photoStitch';
+import { placePhotos, type StitchPhoto } from '../scan/stitch';
+import { prepare } from '../scan/track';
 import { storageKey } from '../config';
 import { analyzeFrame } from '../scan/liveFrame';
 import { createOutline, createSteady, quadToView, type LiveState } from '../scan/liveScan';
@@ -177,8 +180,32 @@ interface Shot {
   id: number;
   url: string;
   card: boolean;
+  /** A part of a long receipt ("Paragon"), with its small grey copy for putting the parts together. */
+  receipt?: StitchPhoto;
   file: Promise<File | null>;
   saved: boolean;
+}
+
+/** "Paragon": how much of the last part shows at the top (the overlap aimed at). */
+const GHOST = 0.3;
+
+/** Where the live picture is drawn in the camera (object-fit: contain). */
+function videoBox(v: HTMLVideoElement | null): { left: number; top: number; width: number; height: number } | null {
+  if (!v || !v.videoWidth || !v.clientWidth) return null;
+  const k = Math.min(v.clientWidth / v.videoWidth, v.clientHeight / v.videoHeight);
+  const width = v.videoWidth * k;
+  const height = v.videoHeight * k;
+  return { left: (v.clientWidth - width) / 2, top: (v.clientHeight - height) / 2, width, height };
+}
+
+/** "Paragon": a small grey copy of a part, for matching it with the next part and putting them together. */
+function stitchCopy(frame: HTMLCanvasElement): StitchPhoto | undefined {
+  try {
+    const g = grabGray(frame, document.createElement('canvas'), isWeakDevice() ? 160 : 240);
+    return g ? { gray: g.gray, w: g.w, h: g.h, pic: prepare(g.gray, g.w, g.h) } : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 /** A small picture of the frame for the counter, made at once (empty where the canvas cannot). */
@@ -319,6 +346,7 @@ export function LiveCamera({
       id: ++shotIds,
       url: thumbnail(canvas),
       card: modeRef.current === 'card',
+      receipt: modeRef.current === 'receipt' ? stitchCopy(canvas) : undefined,
       file,
       saved: false,
     };
@@ -335,12 +363,33 @@ export function LiveCamera({
     if (finishingRef.current) return;
     finishingRef.current = true;
     setFinishing(true);
-    if (sweepRef.current.recording)
-      sweepRef.current.stop(); // "Gotowe" while filming a receipt: that receipt first
-    else if (autoRef.current && modeRef.current !== 'receipt' && liveRef.current === 'hold' && !busy.current) shootRef.current();
+    if (autoRef.current && modeRef.current !== 'receipt' && liveRef.current === 'hold' && !busy.current) shootRef.current();
     const list = taken.current;
     const files = await Promise.all(list.map((x) => x.file));
-    const kept = list.map((x, i) => ({ card: x.card, file: files[i] })).filter((x): x is { card: boolean; file: File } => !!x.file);
+    let kept = list
+      .map((x, i) => ({ card: x.card, receipt: x.receipt, file: files[i] }))
+      .filter((x): x is { card: boolean; receipt: StitchPhoto | undefined; file: File } => !!x.file);
+    // "Paragon": its parts become one photo, where the first part was
+    const parts = kept.filter((x) => x.receipt);
+    if (parts.length > 1) {
+      setJoining(true);
+      try {
+        const { placed, cuts, agree } = placePhotos(parts.map((x) => x.receipt!));
+        if (agree.some((a) => a < 0.65)) throw new Error('parts do not match'); // better separate photos than a wrong receipt
+        const blob = await composePhotos(
+          parts.map((x) => x.file),
+          placed,
+          cuts,
+        );
+        const whole = new File([blob], `paragon-${Date.now()}.jpg`, { type: 'image/jpeg', lastModified: Date.now() });
+        takenByHand.add(whole); // cut to the paper already: the crop screen starts from the whole picture
+        const at = kept.indexOf(parts[0]);
+        kept = kept.filter((x) => !x.receipt);
+        kept.splice(at, 0, { card: false, receipt: undefined, file: whole });
+      } catch {
+        // could not be put together: the parts stay separate photos
+      }
+    }
     onDone(
       kept.map((x) => x.file),
       kept.filter((x) => x.card).map((x) => x.file),
@@ -351,28 +400,13 @@ export function LiveCamera({
   const shootRef = useRef(shoot);
   shootRef.current = shoot;
 
-  /** "Paragon": a finished receipt is one photo of the series (its file is written in the background). */
-  const addReceipt = (r: SweepResult) => {
-    const shot: Shot = {
-      id: ++shotIds,
-      url: r.thumb,
-      card: false,
-      file: r.file.then((f) => {
-        if (f) takenByHand.add(f); // the crop screen starts from the whole picture: it is cut already
-        return f;
-      }),
-      saved: false,
-    };
-    taken.current = [...taken.current, shot];
-    void shot.file.then((f) => {
-      if (!f) removeShot(shot.id);
-      else setShots((list) => list.map((x) => (x.id === shot.id ? { ...x, saved: true } : x)));
-    });
-    setShots((list) => [...list, shot]);
-  };
-  const sweep = useReceiptSweep(video, state === 'ready' && mode === 'receipt', addReceipt);
-  const sweepRef = useRef(sweep);
-  sweepRef.current = sweep;
+  /** "Paragon": the last part taken (the next one is matched against it). */
+  const lastPart = [...shots].reverse().find((x) => x.receipt)?.receipt ?? null;
+  const lastPartUrl = [...shots].reverse().find((x) => x.receipt)?.url ?? '';
+  const [joining, setJoining] = useState(false);
+  const guide = useReceiptGuide(video, lastPart, state === 'ready' && mode === 'receipt' && !finishing, () => {
+    if (!busy.current && !finishingRef.current) shootRef.current(true);
+  });
 
   // look for the sheet a few times a second: outline, hint, and the picture taken by itself when still
   useEffect(() => {
@@ -442,8 +476,7 @@ export function LiveCamera({
   };
 
   const close = () => {
-    const lose = shots.length + (sweep.recording ? 1 : 0);
-    if (lose && !window.confirm(strings.cameraDiscard(lose))) return false;
+    if (shots.length && !window.confirm(strings.cameraDiscard(shots.length))) return false;
     onClose();
     return true;
   };
@@ -452,7 +485,9 @@ export function LiveCamera({
   const last = shots.at(-1);
   const counting = live.state === 'hold' || live.state === 'ready';
   const receipt = mode === 'receipt';
-  const hint = receipt ? sweep.hint : live.hint;
+  const hint = receipt ? guide.hint : live.hint;
+  const receiptParts = shots.filter((x) => x.receipt).length;
+  const ghost = receipt && lastPartUrl ? videoBox(video.current) : null;
 
   return (
     <div className="live-camera" role="dialog" aria-modal="true" aria-label={strings.cameraTitle}>
@@ -465,23 +500,15 @@ export function LiveCamera({
           ))}
         </svg>
       )}
-      {receipt && sweep.edges && state === 'ready' && (
-        <svg className="live-camera-edges" aria-hidden="true">
-          <line x1={sweep.edges[0].x} y1={sweep.edges[0].y} x2={sweep.edges[1].x} y2={sweep.edges[1].y} />
-          <line x1={sweep.edges[3].x} y1={sweep.edges[3].y} x2={sweep.edges[2].x} y2={sweep.edges[2].y} />
-        </svg>
-      )}
-      {receipt && sweep.recording && (
-        <>
-          <p className="live-camera-rec" aria-hidden="true">
-            ● {Math.floor(sweep.seconds / 60)}:{String(sweep.seconds % 60).padStart(2, '0')}
-          </p>
-          <div className="live-camera-sweep" aria-hidden="true">
-            {sweep.thumbs.map((t, i) => (
-              <img key={i} src={t} alt="" />
-            ))}
-          </div>
-        </>
+      {receipt && lastPartUrl && state === 'ready' && ghost && (
+        // the bottom of the last part, see-through at the top of the picture: lay it over the receipt
+        <div
+          className="receipt-ghost"
+          style={{ left: ghost.left, top: ghost.top, width: ghost.width, height: ghost.height * GHOST }}
+          aria-hidden="true"
+        >
+          <img src={lastPartUrl} alt="" style={{ width: ghost.width, height: ghost.height, top: -ghost.height * (1 - GHOST) }} />
+        </div>
       )}
       {flash > 0 && <div className="live-camera-flash" key={flash} aria-hidden="true" />}
       {state === 'starting' && <p className="live-camera-msg">{strings.cameraStarting}</p>}
@@ -499,7 +526,7 @@ export function LiveCamera({
         </button>
         {state === 'ready' && hint && (
           <p
-            className={`live-camera-hint${counting || (receipt && sweep.recording) ? ' counting' : ''}${receipt && sweep.warn ? ' warn' : ''}`}
+            className={`live-camera-hint${counting || (receipt && guide.state === 'ok') ? ' counting' : ''}${receipt && guide.warn ? ' warn' : ''}`}
             role="status"
           >
             <span className="live-camera-hint-dot" aria-hidden="true" />
@@ -515,6 +542,7 @@ export function LiveCamera({
         </div>
       </div>
       {mode === 'card' && cardShots < 2 && <p className="live-camera-step">{cardShots === 0 ? strings.cardFront : strings.cardBack}</p>}
+      {receipt && receiptParts > 0 && <p className="live-camera-step">{strings.receiptParts(receiptParts)}</p>}
       {reviewing && (
         <div className="shots-review" role="dialog" aria-modal="true" aria-label={strings.shotsTitle(shots.length)}>
           <div className="shots-review-top">
@@ -549,7 +577,6 @@ export function LiveCamera({
               key={m}
               type="button"
               aria-pressed={mode === m}
-              disabled={sweep.recording}
               onClick={() => {
                 setMode(m);
                 saveMode(m);
@@ -578,17 +605,23 @@ export function LiveCamera({
           )}
           <button
             type="button"
-            className={`live-camera-shutter${sweep.recording ? ' stop' : ''}`}
-            aria-label={sweep.recording ? strings.sweepStop : strings.cameraShoot}
+            className="live-camera-shutter"
+            aria-label={strings.cameraShoot}
             disabled={state !== 'ready'}
-            onClick={() => (!receipt ? shoot() : sweep.recording ? sweep.stop() : sweep.start())}
+            onClick={() => shoot()}
           >
             {/* the ring fills while the sheet is held still (the picture is then taken by itself) */}
-            {counting && <span className="live-camera-progress" style={{ ['--p' as string]: live.progress }} aria-hidden="true" />}
+            {(counting || (receipt && guide.state === 'ok')) && (
+              <span
+                className="live-camera-progress"
+                style={{ ['--p' as string]: receipt ? guide.progress : live.progress }}
+                aria-hidden="true"
+              />
+            )}
           </button>
-          {shots.length || sweep.recording ? (
+          {shots.length ? (
             <button type="button" className="live-camera-done" disabled={finishing} onClick={() => void finish()}>
-              {finishing ? strings.cameraSaving : strings.cameraDone(shots.length + (sweep.recording ? 1 : 0))}
+              {joining ? strings.receiptJoining : finishing ? strings.cameraSaving : strings.cameraDone(shots.length)}
             </button>
           ) : (
             <span className="live-camera-side" aria-hidden="true" />
