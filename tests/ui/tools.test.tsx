@@ -3,6 +3,7 @@ import { App } from '../../src/ui/App';
 import { createAppStore } from '../../src/ui/store';
 import { strings } from '../../src/ui/strings';
 import { docWithFlags, fakeDeps, source } from './fixtures';
+import { dragEndAction } from '../../src/ui/ReviewGrid';
 
 vi.mock('../../src/imaging/render', () => ({
   renderPage: vi.fn(() => new Promise(() => {})),
@@ -116,5 +117,45 @@ describe('Usuń strony', () => {
   it('blank pages: "Usuń puste" is offered here too', () => {
     start(3, { 1: ['blank'] });
     expect(screen.getByRole('button', { name: strings.removeBlank(1) })).toBeTruthy();
+  });
+});
+
+describe('Kolejność stron', () => {
+  const start = () => {
+    const store = createAppStore(fakeDeps({ shareFirst: false }));
+    store.load(docWithFlags(3), [source]);
+    render(<App store={store} />);
+    act(() => store.runTool('reorder'));
+    return store;
+  };
+  const pageBtn = (n: number) => screen.getByRole('button', { name: new RegExp(`^${strings.page(n)}`) });
+
+  it('says how to move a page; a tap does not turn the page here', () => {
+    const store = start();
+    expect(screen.getByText(strings.reorderHint)).toBeTruthy();
+    expect(document.querySelector('.grid.reordering')).not.toBeNull();
+    fireEvent.click(pageBtn(1));
+    expect(store.getState().doc.pages[0].rotation).toBe(0);
+  });
+
+  it('"Gotowe" ends it; afterwards a tap turns a page again', () => {
+    const store = start();
+    fireEvent.click(screen.getByRole('button', { name: strings.selectDone }));
+    expect(store.getState().tool).toBeNull();
+    expect(document.querySelector('.grid.reordering')).toBeNull();
+    fireEvent.click(pageBtn(1));
+    expect(store.getState().doc.pages[0].rotation).toBe(90);
+  });
+});
+
+describe('what letting go of a dragged page does', () => {
+  const base = { reordering: false, selecting: false, mouse: false, holdRelease: false, moved: true };
+  it('let go where it started (a hold): the preview — but not while reordering', () => {
+    expect(dragEndAction({ ...base, holdRelease: true, moved: false })).toBe('preview');
+    expect(dragEndAction({ ...base, holdRelease: true, moved: false, reordering: true })).toBe('none');
+  });
+  it('let go over another page: the page moves', () => {
+    expect(dragEndAction(base)).toBe('move');
+    expect(dragEndAction({ ...base, reordering: true })).toBe('move');
   });
 });

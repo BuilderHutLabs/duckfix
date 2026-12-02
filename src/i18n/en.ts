@@ -21,6 +21,7 @@ export const en: Strings = {
   deleteCount: (n) => `Delete ${n} ${s(n, 'page', 'pages')}`,
   deleteKeepOne: 'Keep at least one page.',
   deleteHint: 'Pick the pages to delete',
+  reorderHint: 'Hold a page and move it to its new place',
   toolCompress: 'Compress',
   toolEncrypt: 'Encrypt',
   toolMerge: 'Merge',

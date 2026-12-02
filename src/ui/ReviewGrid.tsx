@@ -17,9 +17,26 @@ const SORTING_ENABLED = { draggable: false, droppable: false };
 const MOUSE_OPTIONS = { activationConstraint: { distance: 8 } };
 // long press (250 ms) starts a drag; a quick tap stays a click
 const TOUCH_OPTIONS = { activationConstraint: { delay: 250, tolerance: 8 } };
+/** "Kolejność stron": moving pages is the point here, so a shorter hold starts it. */
+const TOUCH_OPTIONS_REORDER = { activationConstraint: { delay: 120, tolerance: 8 } };
 const HOLD_SLOP_PX = 8;
 /** The click that follows the touchend of a hold must not rotate the page. */
 const CLICK_SUPPRESS_MS = 400;
+
+/**
+ * What letting go of a dragged page does: a touch hold let go where it started opens the preview
+ * (never while reordering: there a hold is the start of a move); over another page, it moves.
+ */
+export function dragEndAction(o: {
+  reordering: boolean;
+  selecting: boolean;
+  mouse: boolean;
+  holdRelease: boolean;
+  moved: boolean;
+}): 'preview' | 'move' | 'none' {
+  if (!o.reordering && !o.selecting && !o.mouse && o.holdRelease) return 'preview';
+  return o.moved ? 'move' : 'none';
+}
 
 /** A touch hold released (almost) where it started: a preview, not a move. */
 export function isHoldRelease(
@@ -39,7 +56,11 @@ export function ReviewGrid() {
   useEffect(() => () => cache.clear(), [cache]);
   useEffect(() => cache.retain(new Set(s.doc.pages.map((p) => p.id))), [cache, s.doc]);
 
-  const sensors = useSensors(useSensor(MouseSensor, MOUSE_OPTIONS), useSensor(TouchSensor, TOUCH_OPTIONS));
+  const reordering = s.tool === 'reorder';
+  const sensors = useSensors(
+    useSensor(MouseSensor, MOUSE_OPTIONS),
+    useSensor(TouchSensor, reordering ? TOUCH_OPTIONS_REORDER : TOUCH_OPTIONS),
+  );
 
   // Pages flagged when the filter was switched on stay visible after a tap clears their flag,
   // so the user can keep turning them until they look right.
@@ -62,11 +83,13 @@ export function ReviewGrid() {
   const onTap = useCallback((id: string) => {
     if (Date.now() < suppressTapUntil.current) return;
     const st = latest.current;
+    if (st.tool === 'reorder') return; // moving pages here: a tap must not turn one
     if (st.selecting) st.toggleSelected(id);
     else st.rotate([id], 90);
   }, []);
   const onPreview = useCallback((id: string) => {
     suppressTapUntil.current = Date.now() + CLICK_SUPPRESS_MS;
+    if (latest.current.tool === 'reorder') return; // a hold starts a move here
     latest.current.openPreview(id);
   }, []);
   const pickFiles = useCallback((index: number) => {
@@ -76,9 +99,15 @@ export function ReviewGrid() {
 
   const onDragEnd = ({ active, over, delta, activatorEvent }: DragEndEvent) => {
     // a mouse drag only starts after 8 px of movement; a mouse hold opens the preview in PageThumb
-    if (!s.selecting && activatorEvent.type !== 'mousedown' && isHoldRelease(active.id, over?.id, delta)) {
-      onPreview(String(active.id));
-    } else if (over && active.id !== over.id) s.moveById(String(active.id), String(over.id));
+    const what = dragEndAction({
+      reordering,
+      selecting: s.selecting,
+      mouse: activatorEvent.type === 'mousedown',
+      holdRelease: isHoldRelease(active.id, over?.id, delta),
+      moved: !!over && active.id !== over.id,
+    });
+    if (what === 'preview') onPreview(String(active.id));
+    else if (what === 'move' && over) s.moveById(String(active.id), String(over.id));
   };
 
   return (
@@ -86,6 +115,7 @@ export function ReviewGrid() {
       {s.doc.pages.length === 0 && <p className="grid-note">{strings.emptyDoc}</p>}
       {s.filterFlagged && flaggedCount === 0 && s.doc.pages.length > 0 && <p className="grid-note">{strings.nothingFlagged}</p>}
       {s.tool === 'delete' && <p className="grid-note delete-hint">{strings.deleteHint}</p>}
+      {reordering && <p className="grid-note delete-hint">{strings.reorderHint}</p>}
       {blankCount > 0 && (!s.selecting || s.tool === 'delete') && (
         <div className="blank-bar">
           <button type="button" className="capsule blank-capsule" onClick={() => s.removeBlankPages()}>
@@ -95,7 +125,7 @@ export function ReviewGrid() {
       )}
       <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
         <SortableContext items={items} strategy={rectSortingStrategy} disabled={SORTING_ENABLED}>
-          <div className={s.tool === 'delete' ? 'grid deleting' : 'grid'}>
+          <div className={s.tool === 'delete' ? 'grid deleting' : reordering ? 'grid reordering' : 'grid'}>
             {visible.map(({ page, index }) => (
               <PageThumb
                 key={page.id}

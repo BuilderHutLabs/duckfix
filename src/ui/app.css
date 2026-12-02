@@ -2753,6 +2753,23 @@ span.live-camera-side {
   background: var(--danger);
   border-color: #fff;
 }
+/* "Kolejność stron": the pages wobble a little, as things that can be moved */
+.grid.reordering .thumb {
+  animation: thumb-wobble 0.5s ease-in-out infinite alternate;
+}
+.grid.reordering .thumb:nth-child(2n) {
+  animation-delay: -0.25s;
+}
+/* the own "rotate" property: it adds to the drag's transform instead of replacing it */
+@keyframes thumb-wobble {
+  from { rotate: -0.8deg; }
+  to { rotate: 0.8deg; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .grid.reordering .thumb {
+    animation: none;
+  }
+}
 .action-bar-delete {
   flex-wrap: wrap;
 }

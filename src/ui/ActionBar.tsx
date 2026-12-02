@@ -5,6 +5,17 @@ import { strings } from './strings';
 export function ActionBar() {
   const s = useAppStore();
 
+  // "Kolejność stron": the pages are moved by hand; one button ends it
+  if (s.tool === 'reorder') {
+    return (
+      <footer className="action-bar">
+        <button type="button" className="btn btn-primary" onClick={() => s.endTool()}>
+          {strings.selectDone}
+        </button>
+      </footer>
+    );
+  }
+
   // "Usuń strony": only deleting here, never every page
   if (s.selecting && s.tool === 'delete') {
     const n = s.selection.size;

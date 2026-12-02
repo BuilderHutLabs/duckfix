@@ -28,6 +28,7 @@ export const pl = {
   deleteCount: (n: number) => `Usuń ${n} ${plural(n, 'stronę', 'strony', 'stron')}`,
   deleteKeepOne: 'Zostaw co najmniej jedną stronę.',
   deleteHint: 'Zaznacz strony do usunięcia',
+  reorderHint: 'Przytrzymaj stronę i przesuń ją w nowe miejsce',
   toolCompress: 'Kompresuj',
   toolEncrypt: 'Zaszyfruj',
   toolMerge: 'Połącz',

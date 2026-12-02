@@ -21,6 +21,7 @@ export const es: Strings = {
   deleteCount: (n) => `Borrar ${n} ${s(n, 'página', 'páginas')}`,
   deleteKeepOne: 'Deja al menos una página.',
   deleteHint: 'Elige las páginas que quieres borrar',
+  reorderHint: 'Mantén pulsada una página y muévela a su nuevo sitio',
   toolCompress: 'Comprimir',
   toolEncrypt: 'Cifrar',
   toolMerge: 'Unir',

@@ -21,6 +21,7 @@ export const de: Strings = {
   deleteCount: (n) => `${n} ${s(n, 'Seite', 'Seiten')} löschen`,
   deleteKeepOne: 'Mindestens eine Seite muss bleiben.',
   deleteHint: 'Seiten zum Löschen auswählen',
+  reorderHint: 'Seite gedrückt halten und an die neue Stelle ziehen',
   toolCompress: 'Komprimieren',
   toolEncrypt: 'Verschlüsseln',
   toolMerge: 'Zusammenfügen',
