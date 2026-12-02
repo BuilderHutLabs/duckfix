@@ -40,7 +40,7 @@ export function invert(m: Mat): Mat {
   return [a, b, -(a * m[2] + b * m[5]), d, e, -(d * m[2] + e * m[5])];
 }
 
-function blurBox(src: Float32Array, w: number, h: number, r: number): Float32Array {
+export function blurBox(src: Float32Array, w: number, h: number, r: number): Float32Array {
   const tmp = new Float32Array(src.length);
   const out = new Float32Array(src.length);
   for (let y = 0; y < h; y++) {
@@ -108,7 +108,8 @@ export function prepare(gray: Uint8ClampedArray, w: number, h: number): Pyr {
  * How `cur` sits against `key` (key points → cur points, from `init`), and how well they then agree
  * (0..1; 0 when they overlap too little). Gauss-Newton on two sizes, inverse compositional.
  */
-export function align(key: Pyr, cur: Pyr, init: Mat, reach = 0.35): { m: Mat; ncc: number } {
+export function align(key: Pyr, cur: Pyr, init: Mat, reach = 0.35, band?: { y0: number; y1: number }): { m: Mat; ncc: number } {
+  // `band`: only the key's rows y0..y1 (small-frame px from its top) count, so the match is exact there
   let m: Mat = search(key, cur, init, reach);
   for (let l = key.levels.length - 1; l >= 0; l--) {
     const T = key.levels[l];
@@ -126,7 +127,9 @@ export function align(key: Pyr, cur: Pyr, init: Mat, reach = 0.35): { m: Mat; nc
       const H = new Float64Array(16);
       const g = new Float64Array(4);
       let n = 0;
-      for (let y = 2; y < T.h - 2; y += step) {
+      const yFrom = band ? Math.max(2, Math.floor(band.y0 / sc)) : 2;
+      const yTo = band ? Math.min(T.h - 2, Math.ceil(band.y1 / sc)) : T.h - 2;
+      for (let y = yFrom; y < yTo; y += step) {
         const py = y - cyT;
         for (let x = 2; x < T.w - 2; x += step) {
           const px = x - cxT;
