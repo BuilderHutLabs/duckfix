@@ -392,6 +392,7 @@ export const en: Strings = {
   addAtEnd: 'Add files',
 
   settings: 'Settings',
+  back: 'Back',
   more: 'More',
   diagnostics: 'Diagnostics',
   deskew: 'Straighten tilted pages',

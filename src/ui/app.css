@@ -510,6 +510,67 @@ button.capsule.on {
   min-height: 70px;
   font-size: 10.5px;
 }
+/* ⋯: the document's things as rows with an icon, in one rounded block */
+.menu-rows {
+  margin: 0 0 10px;
+  overflow: hidden;
+  border-radius: 14px;
+  background: var(--fill);
+}
+.menu-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 0 12px;
+  border: 0;
+  border-top: 1px solid color-mix(in srgb, var(--text) 8%, transparent);
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 16px;
+  text-align: left;
+  cursor: pointer;
+}
+.menu-row:first-child {
+  border-top: 0;
+}
+.menu-row span:not(.menu-row-icon) {
+  flex: 1;
+}
+.menu-row-icon {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: var(--card);
+  color: var(--accent);
+}
+.menu-row-chev {
+  color: var(--text-2);
+  opacity: 0.6;
+}
+.menu-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0 6px;
+  font-size: 17px;
+  font-weight: 700;
+}
+.menu-back {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--fill);
+  color: var(--text);
+  cursor: pointer;
+}
 .menu-panel.menu-floating {
   position: fixed;
   z-index: 60;

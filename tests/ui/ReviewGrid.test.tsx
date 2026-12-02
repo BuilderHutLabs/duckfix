@@ -188,26 +188,48 @@ describe('review grid', () => {
 });
 
 describe('review chrome', () => {
-  it('⋯ menu holds Zaznacz, deskew and Diagnostyka and closes after choosing', () => {
+  it('⋯ menu: the tools, Zaznacz, Wygląd stron, Mój podpis; the app settings wait behind "Ustawienia"', () => {
     setup(docWithFlags(3));
     openMenu();
     expect(screen.getByRole('button', { name: strings.select })).toBeTruthy();
+    expect(screen.getByRole('button', { name: strings.pageLook })).toBeTruthy();
+    expect(screen.getByRole('button', { name: strings.mySignature })).toBeTruthy();
+    expect(screen.queryByRole('checkbox', { name: strings.deskew })).toBeNull();
+    expect(screen.queryByRole('button', { name: strings.diagnostics })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: strings.settings }));
     expect(screen.getByRole('checkbox', { name: strings.deskew })).toBeTruthy();
     expect(screen.getByRole('button', { name: strings.diagnostics })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: strings.select })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: strings.back }));
+    expect(screen.getByRole('button', { name: strings.select })).toBeTruthy();
+  });
+
+  it('⋯ → Zaznacz: picking pages, the menu closes', () => {
+    setup(docWithFlags(3));
+    openMenu();
     fireEvent.click(screen.getByRole('button', { name: strings.select }));
     expect(screen.getByText(strings.selectedCount(0))).toBeTruthy();
-    expect(screen.queryByRole('checkbox', { name: strings.deskew })).toBeNull();
+    expect(screen.queryByRole('button', { name: strings.mySignature })).toBeNull(); // the menu is closed
+  });
+
+  it('⋯ opens on its first page again after the settings page was left open', () => {
+    setup(docWithFlags(3));
+    openMenu();
+    fireEvent.click(screen.getByRole('button', { name: strings.settings }));
+    fireEvent.keyDown(document, { key: 'Escape' });
+    openMenu();
+    expect(screen.getByRole('button', { name: strings.select })).toBeTruthy();
   });
 
   it('⋯ menu closes on Escape and on outside tap', () => {
     setup(docWithFlags(3));
     openMenu();
     fireEvent.keyDown(document, { key: 'Escape' });
-    expect(screen.queryByRole('checkbox', { name: strings.deskew })).toBeNull();
+    expect(screen.queryByRole('button', { name: strings.select })).toBeNull();
     openMenu();
-    expect(screen.getByRole('checkbox', { name: strings.deskew })).toBeTruthy();
+    expect(screen.getByRole('button', { name: strings.select })).toBeTruthy();
     fireEvent.pointerDown(document.body);
-    expect(screen.queryByRole('checkbox', { name: strings.deskew })).toBeNull();
+    expect(screen.queryByRole('button', { name: strings.select })).toBeNull();
   });
 
   it('filter capsule shows the count and toggles the filter', () => {
@@ -228,6 +250,7 @@ describe('review chrome', () => {
   it('⋯ → Diagnostyka opens diagnostics and Zamknij returns to review', async () => {
     setup(docWithFlags(3));
     openMenu();
+    fireEvent.click(screen.getByRole('button', { name: strings.settings }));
     fireEvent.click(screen.getByRole('button', { name: strings.diagnostics }));
     expect(await screen.findByTestId('diag-report')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: strings.close }));

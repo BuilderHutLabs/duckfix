@@ -392,6 +392,7 @@ export const es: Strings = {
   addAtEnd: 'Añadir archivos',
 
   settings: 'Ajustes',
+  back: 'Atrás',
   more: 'Más',
   diagnostics: 'Diagnóstico',
   deskew: 'Enderezar páginas inclinadas',

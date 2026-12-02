@@ -399,6 +399,7 @@ export const pl = {
   addAtEnd: 'Dodaj pliki',
 
   settings: 'Ustawienia',
+  back: 'Wstecz',
   more: 'Więcej',
   diagnostics: 'Diagnostyka',
   deskew: 'Prostuj przekrzywienie',

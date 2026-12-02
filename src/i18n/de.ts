@@ -393,6 +393,7 @@ export const de: Strings = {
   addAtEnd: 'Dateien hinzufügen',
 
   settings: 'Einstellungen',
+  back: 'Zurück',
   more: 'Mehr',
   diagnostics: 'Diagnose',
   deskew: 'Schräge Seiten begradigen',
