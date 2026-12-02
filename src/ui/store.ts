@@ -6,7 +6,7 @@ import { exportImages } from '../export/images';
 import { pageLines, pageText } from '../export/pageText';
 import { watermarkLine, watermarkPng } from '../export/watermark';
 import { findPersonal, type OcrLine } from '../edit/personal';
-import { SIZE_LIMIT, SIZE_START, loadExportOptions, saveExportOptions, type ExportOptions } from '../export/options';
+import { loadExportOptions, saveExportOptions, sizeLimit, sizeStart, type ExportOptions } from '../export/options';
 import { createContext, createElement, useContext, useMemo, useSyncExternalStore, type ReactNode } from 'react';
 import {
   applyAnalysis,
@@ -899,6 +899,9 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
       const ready = send || deps.shareFirst;
       if (doc.pages.length === 0) return;
       const base = (extra.name ?? '').trim().replace(/[\\/:*?"<>|]+/g, '-') || actions.defaultFileName();
+      // "Kompresuj": afterwards say how big the file was and is
+      const compressing = state.tool === 'compress';
+      const sizeBefore = [...state.sources.values()].reduce((n, f) => n + f.blob.size, 0);
       const ctrl = new AbortController();
       exportCtrl = ctrl;
       set({
@@ -911,11 +914,12 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
         saveSheetOpen: false,
         saveSheetIds: null,
         exportOptions: opts,
+        tool: null,
       });
       try {
         // a size with a limit: saved again smaller until it fits (or the smallest is reached)
-        const limit = SIZE_LIMIT[opts.size] ?? Infinity;
-        let level = SIZE_START[opts.size] ?? 0;
+        const limit = sizeLimit(opts);
+        let level = sizeStart(opts);
         const smaller = (bytes: number) => {
           if (bytes <= limit || level >= MAX_LEVEL || pass >= MAX_LEVEL) return false; // never more tries than levels
           level = Math.min(MAX_LEVEL, level + (bytes / limit > 2.5 ? 2 : 1));
@@ -998,7 +1002,10 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
         } else {
           const done = downloadAll(files);
           const size = formatSize(files.reduce((n, f) => n + f.size, 0));
-          const saved = strings.savedNotice(done.length === 1 ? done[0].name : `${base} (${done.length})`, size);
+          const savedName = done.length === 1 ? done[0].name : `${base} (${done.length})`;
+          const saved = compressing
+            ? strings.compressedNotice(savedName, formatSize(sizeBefore), size)
+            : strings.savedNotice(savedName, size);
           set({
             busy: null,
             exportProgress: null,

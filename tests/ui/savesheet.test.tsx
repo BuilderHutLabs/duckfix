@@ -342,7 +342,6 @@ describe('Więcej opcji', () => {
     openSave();
     expect(screen.getByRole('switch', { name: strings.searchableText }).getAttribute('aria-checked')).toBe('true');
   });
-
 });
 
 describe('saving the same file twice', () => {
@@ -367,3 +366,78 @@ describe('saving the same file twice', () => {
   });
 });
 
+describe('PDF tools in the save sheet: only their part of it', () => {
+  const sheet = () => screen.getByRole('dialog', { name: /./ });
+  const open = (tool: 'compress' | 'encrypt' | 'split' | 'convert', over = {}) => {
+    const r = setup(over);
+    act(() => r.store.runTool(tool));
+    return r;
+  };
+
+  it('Kompresuj: its title, the size now, the sizes with "Własny limit", one button; nothing else', async () => {
+    const { deps } = open('compress');
+    expect(sheet().getAttribute('aria-label')).toBe(strings.compressTitle);
+    expect(screen.getByText(strings.compressNow(formatSize(1)))).toBeTruthy(); // the source fixture is 1 byte
+    expect(screen.queryByRole('switch', { name: strings.passwordSwitch })).toBeNull();
+    expect(screen.queryByRole('button', { name: strings.moreSaveOptions })).toBeNull();
+    expect(screen.queryByRole('group', { name: strings.format })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${strings.sizeCustom}`) }));
+    fireEvent.change(screen.getByRole('spinbutton', { name: strings.sizeCustomField }), { target: { value: '3' } });
+    fireEvent.click(screen.getByRole('button', { name: strings.compressGo }));
+    await waitFor(() => expect(deps.download).toHaveBeenCalled());
+    expect(vi.mocked(deps.exportPdf).mock.calls[0][3]).toMatchObject({ compress: 1 }); // a small own limit starts a step smaller
+  });
+
+  it('Kompresuj: afterwards it says how big the file was and is', async () => {
+    const { deps, store } = open('compress', { exportPdf: vi.fn(async () => new Uint8Array(400)) });
+    fireEvent.click(screen.getByRole('button', { name: strings.compressGo }));
+    await waitFor(() => expect(deps.download).toHaveBeenCalled());
+    expect(store.getState().notice).toContain(strings.compressedNotice('x', formatSize(1), formatSize(400)).split('„')[0]);
+    expect(store.getState().notice).toContain(formatSize(400));
+    expect(store.getState().tool).toBeNull();
+  });
+
+  it('Zaszyfruj: the password field at once; no saving without a password; the password reaches the file', async () => {
+    const { deps } = open('encrypt');
+    expect(sheet().getAttribute('aria-label')).toBe(strings.encryptTitle);
+    const go = screen.getByRole('button', { name: strings.encryptGo });
+    expect((go as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText(strings.passwordField), { target: { value: 'tajne' } });
+    fireEvent.click(go);
+    await waitFor(() => expect(deps.encryptPdf).toHaveBeenCalled());
+    expect(vi.mocked(deps.encryptPdf).mock.calls[0][1]).toBe('tajne');
+  });
+
+  it('Podziel: every page its own file, or the chosen pages in one file', async () => {
+    const { deps } = open('split');
+    expect(sheet().getAttribute('aria-label')).toBe(strings.splitTitle);
+    fireEvent.click(screen.getByRole('button', { name: strings.splitGo }));
+    await waitFor(() => expect(deps.download).toHaveBeenCalledTimes(2)); // 2 pages: 2 files
+  });
+
+  it('Podziel → Wybrane strony: a range saved as one file', async () => {
+    const { deps } = open('split');
+    fireEvent.click(screen.getByRole('button', { name: strings.splitPick }));
+    fireEvent.change(screen.getByLabelText(strings.pagesFrom), { target: { value: '2' } });
+    fireEvent.click(screen.getByRole('button', { name: strings.saveCount(1) }));
+    await waitFor(() => expect(deps.download).toHaveBeenCalledTimes(1));
+    expect(vi.mocked(deps.exportPdf).mock.calls[0][0].pages).toHaveLength(1);
+  });
+
+  it('Konwertuj: a PDF becomes JPG pictures (Na JPG chosen for a PDF)', async () => {
+    const { deps } = open('convert');
+    expect(sheet().getAttribute('aria-label')).toBe(strings.convertTitle);
+    expect(screen.getByRole('button', { name: strings.convertToJpg }).getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(screen.getByRole('button', { name: strings.convertGo }));
+    await waitFor(() => expect(deps.exportImages).toHaveBeenCalled());
+  });
+
+  it('no tool: the sheet is as before (all its parts), with "Własny limit" among the sizes', () => {
+    setup();
+    fireEvent.click(saveButton());
+    expect(sheet().getAttribute('aria-label')).toBe(strings.saveOptions);
+    expect(screen.getByRole('group', { name: strings.format })).toBeTruthy();
+    expect(screen.getByRole('switch', { name: strings.passwordSwitch })).toBeTruthy();
+    expect(screen.getByRole('button', { name: new RegExp(`^${strings.sizeCustom}`) })).toBeTruthy();
+  });
+});

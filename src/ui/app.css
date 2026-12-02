@@ -3847,7 +3847,8 @@ span.live-camera-side {
 /* ---------- "Rozmiar pliku" ---------- */
 .size-options {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  /* four sizes (with "Własny limit"): two rows of two */
+  grid-template-columns: repeat(2, 1fr);
   gap: 4px;
   padding: 4px;
   border-radius: 12px;
@@ -3867,6 +3868,13 @@ span.live-camera-side {
   color: var(--text);
   font: inherit;
   cursor: pointer;
+}
+/* "Własny limit": the MB field under the sizes */
+.size-custom {
+  margin-top: 8px;
+}
+.size-custom input {
+  width: 96px;
 }
 .size-options button strong {
   font-size: 13.5px;

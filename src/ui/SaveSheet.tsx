@@ -1,7 +1,9 @@
 import { useBackdropClose } from './backdrop';
 import { useEffect, useState } from 'react';
 import { parsePageRange } from '../model/pageRange';
-import { useAppStore } from './store';
+import { SHEET_TOOLS, useAppStore } from './store';
+import { CUSTOM_MB_DEFAULT, CUSTOM_MB_MAX, CUSTOM_MB_MIN } from '../export/options';
+import { formatSize } from '../i18n';
 import { strings } from './strings';
 import { storageKey } from '../config';
 
@@ -33,19 +35,31 @@ function rememberMore(open: boolean): void {
   }
 }
 
-/** Bottom sheet opened by "Zapisz PDF": smaller file / searchable text, then save. */
+/**
+ * Bottom sheet opened by "Zapisz PDF": smaller file / searchable text, then save. A PDF tool
+ * (Kompresuj, Zaszyfruj, Podziel, Konwertuj) shows only its part of it, with its own title and button.
+ */
 export function SaveSheet() {
   const backdrop = useBackdropClose(() => s.closeSaveSheet());
   const s = useAppStore();
+  const tool = s.tool && SHEET_TOOLS.includes(s.tool) ? s.tool : null;
   /** "Więcej opcji" unfolded: remembered, and always when something inside is on (the searchable text). */
   const [more, setMore] = useState(() => loadMore() || (s.exportOptions.ocr && s.exportOptions.format === 'pdf'));
-  const [opts, setOpts] = useState(s.exportOptions);
+  const [opts, setOpts] = useState(() => {
+    const o = { ...s.exportOptions, customMb: s.exportOptions.customMb ?? CUSTOM_MB_DEFAULT };
+    // "Konwertuj": a PDF becomes pictures, pictures become a PDF; the other tools make a PDF
+    if (tool === 'convert')
+      return { ...o, format: [...s.sources.values()].every((f) => f.type === 'pdf') ? ('jpg' as const) : ('pdf' as const) };
+    return tool ? { ...o, format: 'pdf' as const } : o;
+  });
   const [name, setName] = useState(() => s.defaultFileName());
   const ids = s.saveSheetIds;
   const all = s.doc.pages;
   // "Strony" (whole document only; in select mode the chosen pages are saved):
   // all of them, a range "od – do", or typed numbers ("2-4, 7")
   const [pagesMode, setPagesMode] = useState<'all' | 'range' | 'type'>('all');
+  /** "Podziel": every page its own file, or the chosen pages in one file. */
+  const [splitMode, setSplitMode] = useState<'each' | 'pick'>('each');
   const [range, setRange] = useState('');
   const [from, setFrom] = useState('1');
   const [to, setTo] = useState(() => String(all.length));
@@ -65,7 +79,7 @@ export function SaveSheet() {
   const some = !ids && pagesMode !== 'all' && !!picked?.length;
   const count = ids ? ids.length : some ? picked!.length : all.length;
   const [split, setSplit] = useState(false);
-  const [locked, setLocked] = useState(false);
+  const [locked, setLocked] = useState(tool === 'encrypt');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [marked, setMarked] = useState(false);
@@ -79,7 +93,7 @@ export function SaveSheet() {
     void s.export(opts, {
       name,
       ids: chosen,
-      split: pdf && split,
+      split: pdf && (tool === 'split' ? splitMode === 'each' : split),
       password: pdf && locked ? password : undefined,
       watermark: marked ? markText : undefined,
       send,
@@ -92,11 +106,101 @@ export function SaveSheet() {
     return () => window.removeEventListener('keydown', onKey);
   }, [s]);
 
+  const title = tool
+    ? { compress: strings.compressTitle, encrypt: strings.encryptTitle, split: strings.splitTitle, convert: strings.convertTitle }[
+        tool as 'compress'
+      ]
+    : strings.saveOptions;
+  const goLabel =
+    tool && !some
+      ? { compress: strings.compressGo, encrypt: strings.encryptGo, split: strings.splitGo, convert: strings.convertGo }[tool as 'compress']
+      : null;
+  /** The document's size now (its files as they came), for "Kompresuj". */
+  const sizeNow = [...s.sources.values()].reduce((n, f) => n + f.blob.size, 0);
+
+  const pagesBlock = (
+    <>
+      {pagesMode === 'range' && (
+        <div className="pages-span">
+          <label>
+            <span>{strings.pagesFrom}</span>
+            <input
+              type="number"
+              className="sheet-input"
+              aria-label={strings.pagesFrom}
+              aria-invalid={rangeBad}
+              min={1}
+              max={all.length}
+              inputMode="numeric"
+              value={from}
+              onChange={(e) => setFrom(e.target.value)}
+            />
+          </label>
+          <label>
+            <span>{strings.pagesTo}</span>
+            <input
+              type="number"
+              className="sheet-input"
+              aria-label={strings.pagesTo}
+              aria-invalid={rangeBad}
+              min={1}
+              max={all.length}
+              inputMode="numeric"
+              value={to}
+              onChange={(e) => setTo(e.target.value)}
+            />
+          </label>
+        </div>
+      )}
+      {pagesMode === 'range' && rangeBad && <span className="sheet-error">{strings.pagesRangeInvalid(all.length)}</span>}
+      {pagesMode === 'type' && (
+        <input
+          type="text"
+          className="sheet-input pages-typed"
+          aria-label={strings.pagesField}
+          aria-invalid={rangeBad}
+          placeholder={strings.pagesTypePlaceholder}
+          value={range}
+          onChange={(e) => setRange(e.target.value)}
+          inputMode="numeric"
+          autoComplete="off"
+          enterKeyHint="done"
+          autoFocus
+        />
+      )}
+      {pagesMode === 'type' && rangeBad && <span className="sheet-error">{strings.pagesInvalid(all.length)}</span>}
+    </>
+  );
+
+  const passwordField = (
+    <span className="sheet-name sheet-password">
+      <input
+        type={showPassword ? 'text' : 'password'}
+        aria-label={strings.passwordField}
+        placeholder={strings.passwordField}
+        value={password}
+        onChange={(e) => setPassword(e.target.value)}
+        autoComplete="new-password"
+        enterKeyHint="done"
+        autoFocus
+      />
+      <button
+        type="button"
+        className="sheet-eye"
+        aria-label={showPassword ? strings.passwordHide : strings.passwordShow}
+        aria-pressed={showPassword}
+        onClick={() => setShowPassword(!showPassword)}
+      >
+        {showPassword ? '🙈' : '👁'}
+      </button>
+    </span>
+  );
+
   return (
     <div className="sheet-backdrop" {...backdrop}>
-      <div className="sheet" role="dialog" aria-modal="true" aria-label={strings.saveOptions}>
+      <div className="sheet" role="dialog" aria-modal="true" aria-label={title}>
         <div className="sheet-grabber" aria-hidden="true" />
-        <h2 className="sheet-title">{strings.saveOptions}</h2>
+        <h2 className="sheet-title">{title}</h2>
         {ids && <p className="sheet-sub">{strings.pageLookCount(ids.length)}</p>}
         <label className="sheet-field">
           <span className="sheet-option-hint">{strings.fileName}</span>
@@ -114,7 +218,55 @@ export function SaveSheet() {
             </span>
           </span>
         </label>
-        {
+        {tool === 'convert' && (
+          <div className="sheet-field">
+            <div className="segmented sheet-format" role="group" aria-label={strings.convertTitle}>
+              {(
+                [
+                  ['jpg', strings.convertToJpg],
+                  ['pdf', strings.convertToPdf],
+                ] as const
+              ).map(([f, label]) => (
+                <button key={f} type="button" aria-pressed={opts.format === f} onClick={() => setOpts((o) => ({ ...o, format: f }))}>
+                  {label}
+                </button>
+              ))}
+            </div>
+            <span className="sheet-option-hint">{opts.format === 'jpg' ? strings.convertJpgHint : strings.convertPdfHint}</span>
+          </div>
+        )}
+        {tool === 'encrypt' && (
+          <div className="sheet-field">
+            <span className="sheet-option-hint">{strings.passwordSwitchHint}</span>
+            {passwordField}
+          </div>
+        )}
+        {tool === 'split' && all.length > 1 && (
+          <div className="sheet-field">
+            <div className="segmented" role="group" aria-label={strings.splitTitle}>
+              {(
+                [
+                  ['each', strings.splitEach],
+                  ['pick', strings.splitPick],
+                ] as const
+              ).map(([v, label]) => (
+                <button
+                  key={v}
+                  type="button"
+                  aria-pressed={splitMode === v}
+                  onClick={() => {
+                    setSplitMode(v);
+                    setPagesMode(v === 'each' ? 'all' : 'range');
+                  }}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            {splitMode === 'pick' && pagesBlock}
+          </div>
+        )}
+        {!tool && (
           <div className="segmented sheet-format" role="group" aria-label={strings.format}>
             {(['pdf', 'jpg'] as const).map((f) => (
               <button key={f} type="button" aria-pressed={opts.format === f} onClick={() => setOpts((o) => ({ ...o, format: f }))}>
@@ -122,16 +274,17 @@ export function SaveSheet() {
               </button>
             ))}
           </div>
-        }
-        {
+        )}
+        {(!tool || tool === 'compress') && (
           <div className="sheet-field">
-            <span className="sheet-option-hint">{strings.fileSize}</span>
+            <span className="sheet-option-hint">{tool === 'compress' ? strings.compressNow(formatSize(sizeNow)) : strings.fileSize}</span>
             <div className="size-options" role="group" aria-label={strings.fileSize}>
               {(
                 [
                   ['best', strings.sizeBest, ''],
                   ['mail', strings.sizeMail, strings.sizeMailHint],
                   ['office', strings.sizeOffice, strings.sizeOfficeHint],
+                  ['custom', strings.sizeCustom, `${opts.customMb} MB`],
                 ] as const
               ).map(([v, label, hint]) => (
                 <button key={v} type="button" aria-pressed={opts.size === v} onClick={() => setOpts((o) => ({ ...o, size: v }))}>
@@ -140,24 +293,46 @@ export function SaveSheet() {
                 </button>
               ))}
             </div>
+            {opts.size === 'custom' && (
+              <label className="pages-span size-custom">
+                <span>{strings.sizeCustomField}</span>
+                <input
+                  type="number"
+                  className="sheet-input"
+                  aria-label={strings.sizeCustomField}
+                  min={CUSTOM_MB_MIN}
+                  max={CUSTOM_MB_MAX}
+                  step={0.5}
+                  inputMode="decimal"
+                  value={opts.customMb}
+                  onChange={(e) => {
+                    const v = Number(e.target.value);
+                    if (Number.isFinite(v) && v > 0)
+                      setOpts((o) => ({ ...o, customMb: Math.min(CUSTOM_MB_MAX, Math.max(CUSTOM_MB_MIN, v)) }));
+                  }}
+                />
+              </label>
+            )}
             {opts.size !== 'best' && <span className="sheet-option-hint size-hint">{strings.sizeHint}</span>}
           </div>
-        }
-        <button
-          type="button"
-          className="save-more"
-          aria-expanded={more}
-          onClick={() => {
-            setMore(!more);
-            rememberMore(!more);
-          }}
-        >
-          <span>{strings.moreSaveOptions}</span>
-          <span className="save-more-chev" aria-hidden="true">
-            ▾
-          </span>
-        </button>
-        {more && (
+        )}
+        {!tool && (
+          <button
+            type="button"
+            className="save-more"
+            aria-expanded={more}
+            onClick={() => {
+              setMore(!more);
+              rememberMore(!more);
+            }}
+          >
+            <span>{strings.moreSaveOptions}</span>
+            <span className="save-more-chev" aria-hidden="true">
+              ▾
+            </span>
+          </button>
+        )}
+        {!tool && more && (
           <div className="save-more-body">
             {!ids && all.length > 1 && (
               <div className="sheet-field">
@@ -175,55 +350,7 @@ export function SaveSheet() {
                     </button>
                   ))}
                 </div>
-                {pagesMode === 'range' && (
-                  <div className="pages-span">
-                    <label>
-                      <span>{strings.pagesFrom}</span>
-                      <input
-                        type="number"
-                        className="sheet-input"
-                        aria-label={strings.pagesFrom}
-                        aria-invalid={rangeBad}
-                        min={1}
-                        max={all.length}
-                        inputMode="numeric"
-                        value={from}
-                        onChange={(e) => setFrom(e.target.value)}
-                      />
-                    </label>
-                    <label>
-                      <span>{strings.pagesTo}</span>
-                      <input
-                        type="number"
-                        className="sheet-input"
-                        aria-label={strings.pagesTo}
-                        aria-invalid={rangeBad}
-                        min={1}
-                        max={all.length}
-                        inputMode="numeric"
-                        value={to}
-                        onChange={(e) => setTo(e.target.value)}
-                      />
-                    </label>
-                  </div>
-                )}
-                {pagesMode === 'range' && rangeBad && <span className="sheet-error">{strings.pagesRangeInvalid(all.length)}</span>}
-                {pagesMode === 'type' && (
-                  <input
-                    type="text"
-                    className="sheet-input pages-typed"
-                    aria-label={strings.pagesField}
-                    aria-invalid={rangeBad}
-                    placeholder={strings.pagesTypePlaceholder}
-                    value={range}
-                    onChange={(e) => setRange(e.target.value)}
-                    inputMode="numeric"
-                    autoComplete="off"
-                    enterKeyHint="done"
-                    autoFocus
-                  />
-                )}
-                {pagesMode === 'type' && rangeBad && <span className="sheet-error">{strings.pagesInvalid(all.length)}</span>}
+                {pagesBlock}
               </div>
             )}
             {pdf && (
@@ -250,29 +377,7 @@ export function SaveSheet() {
               />
             )}
             {pdf && <Switch label={strings.passwordSwitch} hint={strings.passwordSwitchHint} on={locked} onChange={setLocked} />}
-            {pdf && locked && (
-              <span className="sheet-name sheet-password">
-                <input
-                  type={showPassword ? 'text' : 'password'}
-                  aria-label={strings.passwordField}
-                  placeholder={strings.passwordField}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  autoComplete="new-password"
-                  enterKeyHint="done"
-                  autoFocus
-                />
-                <button
-                  type="button"
-                  className="sheet-eye"
-                  aria-label={showPassword ? strings.passwordHide : strings.passwordShow}
-                  aria-pressed={showPassword}
-                  onClick={() => setShowPassword(!showPassword)}
-                >
-                  {showPassword ? '🙈' : '👁'}
-                </button>
-              </span>
-            )}
+            {pdf && locked && passwordField}
           </div>
         )}
         <div className="sheet-actions">
@@ -285,7 +390,7 @@ export function SaveSheet() {
             </button>
           )}
           <button type="button" className="btn btn-primary" disabled={blocked} onClick={() => go(false)}>
-            {some ? strings.saveCount(count) : strings.saveConfirm}
+            {goLabel ?? (some ? strings.saveCount(count) : strings.saveConfirm)}
           </button>
         </div>
       </div>
