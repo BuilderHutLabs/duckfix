@@ -17,6 +17,7 @@ export const de: Strings = {
   toolMergeHint: 'Seiten ordnen und das PDF speichern.',
   toolsTitle: 'PDF-Werkzeuge',
   toolsForDoc: 'Werkzeuge für dieses Dokument',
+  toolsAll: 'Alle',
   toolCompress: 'Komprimieren',
   toolEncrypt: 'Verschlüsseln',
   toolMerge: 'Zusammenfügen',

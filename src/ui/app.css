@@ -2738,10 +2738,50 @@ span.live-camera-side {
   to { transform: translateY(0); }
 }
 /* "Narzędzia PDF": a grid of tiles (start screen, and ⋯ in the editor) */
+.home-tools-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 4px 2px 0;
+}
 .home-tools-title {
-  margin: 6px 4px 0;
+  margin: 0 2px;
   font-size: 14px;
   font-weight: 700;
+}
+.home-tools-all {
+  min-height: 32px;
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+/* one row that scrolls sideways; the next tile peeks in at the edge, so it shows there is more */
+.tool-row {
+  display: flex;
+  gap: 8px;
+  margin: 0 -16px;
+  padding: 0 16px 2px;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scroll-padding-inline: 16px;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+.tool-row::-webkit-scrollbar {
+  display: none;
+}
+.tool-row .tool-tile {
+  flex: none;
+  width: 74px;
+  scroll-snap-align: start;
+}
+.tools-sheet .tool-grid {
+  margin: 4px 0 8px;
 }
 .tool-grid {
   display: grid;

@@ -10,6 +10,8 @@ import { DuckTour } from './DuckTour';
 import { DocsSheet } from './DocsSheet';
 import { IconCamera } from './icons';
 import { ToolGrid } from './ToolGrid';
+import { useBackdropClose } from './backdrop';
+import { useBackLayer } from './backStack';
 import type { Tool } from './store';
 
 export const FILE_ACCEPT = 'application/pdf,image/*';
@@ -18,7 +20,7 @@ export const FILE_ACCEPT = 'application/pdf,image/*';
  * "Narzędzia PDF" on the start screen. "Kolejność stron" joins with the dragging mode, "Odblokuj" once
  * PDFs with a password can be opened.
  */
-export const HOME_TOOLS: readonly Tool[] = ['compress', 'encrypt', 'merge', 'split', 'delete', 'convert'];
+export const HOME_TOOLS: readonly Tool[] = ['compress', 'merge', 'split', 'encrypt', 'delete', 'convert'];
 
 let introPlayed = false;
 /** The panel comes up when the "Kwa kwa!" bubble is out (the quack starts the bubble at ~0.4 s). */
@@ -163,10 +165,31 @@ function useSpringPull(ref: React.RefObject<HTMLElement | null>) {
   }, [ref]);
 }
 
+/** "Wszystkie": every PDF tool in a sheet from the bottom. */
+function ToolsSheet({ onPick, onClose }: { onPick(tool: Tool): void; onClose(): void }) {
+  const backdrop = useBackdropClose(onClose);
+  useBackLayer(true, onClose); // the phone's Back closes it
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [onClose]);
+  return (
+    <div className="sheet-backdrop" {...backdrop}>
+      <div className="sheet tools-sheet" role="dialog" aria-modal="true" aria-label={strings.toolsTitle}>
+        <div className="sheet-grabber" aria-hidden="true" />
+        <h2 className="sheet-title">{strings.toolsTitle}</h2>
+        <ToolGrid tools={HOME_TOOLS} onPick={onPick} />
+      </div>
+    </div>
+  );
+}
+
 export function Home() {
   const { open, setScanPhoto, busy, openDiagnostics, library, docsOpen, openDocs } = useAppStore();
   /** The tool tile tapped: it goes with the files chosen next, and only with them. */
   const pendingTool = useRef<Tool | null>(null);
+  const [allTools, setAllTools] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const onTitleTap = useSecretTaps(openDiagnostics);
   // the duck quacks once per app start, not every time the user comes back to the home screen
@@ -243,8 +266,13 @@ export function Home() {
           disabled={busy === 'opening'}
           onClick={pickFiles}
         />
-        <h2 className="home-tools-title">{strings.toolsTitle}</h2>
-        <ToolGrid tools={HOME_TOOLS} onPick={pickForTool} disabled={busy === 'opening'} />
+        <div className="home-tools-head">
+          <h2 className="home-tools-title">{strings.toolsTitle}</h2>
+          <button type="button" className="home-tools-all" onClick={() => setAllTools(true)}>
+            {strings.toolsAll} <span aria-hidden="true">›</span>
+          </button>
+        </div>
+        <ToolGrid tools={HOME_TOOLS} onPick={pickForTool} disabled={busy === 'opening'} row />
         <div className="home-privacy">
           <span className="home-privacy-icon">
             <IconShield />
@@ -256,6 +284,15 @@ export function Home() {
         </div>
       </section>
       {docsOpen && <DocsSheet />}
+      {allTools && (
+        <ToolsSheet
+          onClose={() => setAllTools(false)}
+          onPick={(t) => {
+            setAllTools(false);
+            pickForTool(t);
+          }}
+        />
+      )}
       <DuckTour delayed={isStandaloneLaunch()} />
       <input
         ref={input}

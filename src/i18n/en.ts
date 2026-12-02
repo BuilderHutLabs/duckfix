@@ -17,6 +17,7 @@ export const en: Strings = {
   toolMergeHint: 'Put the pages in order and save the PDF.',
   toolsTitle: 'PDF tools',
   toolsForDoc: 'Tools for this document',
+  toolsAll: 'All',
   toolCompress: 'Compress',
   toolEncrypt: 'Encrypt',
   toolMerge: 'Merge',

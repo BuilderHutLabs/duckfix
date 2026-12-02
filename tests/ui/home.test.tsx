@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { App } from '../../src/ui/App';
 import { createAppStore } from '../../src/ui/store';
 import { strings } from '../../src/ui/strings';
@@ -84,6 +84,32 @@ describe('Home: PDF tools', () => {
       expect(tile(name)).toBeTruthy();
     expect(screen.queryByRole('button', { name: strings.toolReorder })).toBeNull();
     expect(screen.queryByRole('button', { name: strings.toolUnlock })).toBeNull();
+  });
+
+  it('the tools sit in one row that scrolls sideways, the most used first', () => {
+    render(<App store={createAppStore(fakeDeps())} />);
+    const row = document.querySelector('.home-panel .tool-row') as HTMLElement;
+    expect(row).not.toBeNull();
+    const names = [...row.querySelectorAll('.tool-tile')].map((b) => b.getAttribute('aria-label'));
+    expect(names.slice(0, 4)).toEqual([strings.toolCompress, strings.toolMerge, strings.toolSplit, strings.toolEncrypt]);
+  });
+
+  it('"Wszystkie" opens every tool in a sheet; a tool from it asks for the file and the sheet closes', () => {
+    render(<App store={createAppStore(fakeDeps())} />);
+    fireEvent.click(screen.getByRole('button', { name: strings.toolsAll }));
+    const sheet = screen.getByRole('dialog', { name: strings.toolsTitle });
+    expect(sheet.querySelectorAll('.tool-grid .tool-tile').length).toBeGreaterThanOrEqual(6);
+    const click = vi.spyOn(picker(), 'click');
+    fireEvent.click(within(sheet).getByRole('button', { name: strings.toolSplit }));
+    expect(click).toHaveBeenCalled();
+    expect(screen.queryByRole('dialog', { name: strings.toolsTitle })).toBeNull();
+  });
+
+  it('"Wszystkie" closes with Escape', () => {
+    render(<App store={createAppStore(fakeDeps())} />);
+    fireEvent.click(screen.getByRole('button', { name: strings.toolsAll }));
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.queryByRole('dialog', { name: strings.toolsTitle })).toBeNull();
   });
 
   it('Kompresuj: a file is picked, then the editor opens with the Kompresuj sheet', async () => {

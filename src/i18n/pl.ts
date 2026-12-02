@@ -24,6 +24,7 @@ export const pl = {
   toolMergeHint: 'Ułóż strony w kolejności i zapisz PDF.',
   toolsTitle: 'Narzędzia PDF',
   toolsForDoc: 'Narzędzia dla tego dokumentu',
+  toolsAll: 'Wszystkie',
   toolCompress: 'Kompresuj',
   toolEncrypt: 'Zaszyfruj',
   toolMerge: 'Połącz',

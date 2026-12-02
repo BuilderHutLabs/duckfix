@@ -28,20 +28,25 @@ export const toolName = (t: Tool): string =>
     unlock: strings.toolUnlock,
   })[t];
 
-/** "Narzędzia PDF": a grid of tiles, four in a row. `names` may rename a tile (in the editor). */
+/**
+ * "Narzędzia PDF": tiles in a grid, four in a row, or (`row`) in one row that scrolls sideways.
+ * `names` may rename a tile (in the editor).
+ */
 export function ToolGrid({
   tools,
   onPick,
   names = {},
   disabled = false,
+  row = false,
 }: {
   tools: readonly Tool[];
   onPick(tool: Tool): void;
   names?: Partial<Record<Tool, string>>;
   disabled?: boolean;
+  row?: boolean;
 }) {
   return (
-    <div className="tool-grid">
+    <div className={row ? 'tool-row' : 'tool-grid'}>
       {tools.map((t) => {
         const name = names[t] ?? toolName(t);
         return (
