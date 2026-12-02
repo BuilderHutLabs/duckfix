@@ -2675,6 +2675,26 @@ span.live-camera-side {
     gap: 6px;
     padding: 40px 0 14px;
   }
+  /* the tools take room in the panel: a smaller duck, closer buttons */
+  .home-hero {
+    padding: 50px 0 8px;
+  }
+  .home-hero .duck,
+  .home-hero .duck-svg {
+    width: 64px;
+    height: 64px;
+  }
+  .home-panel {
+    gap: 8px;
+  }
+  .home-panel .home-action {
+    min-height: 58px;
+    padding-block: 8px;
+  }
+  .tool-tile {
+    min-height: 68px;
+    padding-block: 8px 6px;
+  }
 }
 .home-panel {
   width: calc(100% + 2 * max(16px, env(safe-area-inset-left)));
@@ -2702,6 +2722,76 @@ span.live-camera-side {
   from { transform: translateY(110%); }
   to { transform: translateY(0); }
 }
+/* "Narzędzia PDF": a grid of tiles (start screen, and ⋯ in the editor) */
+.home-tools-title {
+  margin: 6px 4px 0;
+  font-size: 14px;
+  font-weight: 700;
+}
+.tool-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+.tool-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-height: 76px;
+  padding: 10px 2px 8px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--fill);
+  color: var(--text);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.15;
+  text-align: center;
+  cursor: pointer;
+  transition: transform 0.12s;
+}
+.tool-tile:active:not(:disabled) {
+  transform: scale(0.96);
+}
+.tool-tile:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.tool-icon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+}
+.tint-1 { background: rgba(255, 159, 64, 0.18); color: #d46a00; }
+.tint-2 { background: rgba(48, 209, 88, 0.16); color: #1d8a3a; }
+.tint-3 { background: rgba(10, 132, 255, 0.16); color: #0a6ad6; }
+.tint-4 { background: rgba(191, 90, 242, 0.16); color: #8e3fc0; }
+.tint-5 { background: rgba(255, 69, 58, 0.15); color: #d0302a; }
+.tint-6 { background: rgba(255, 204, 0, 0.2); color: #a07800; }
+.tint-7 { background: rgba(50, 173, 230, 0.16); color: #1683b4; }
+.tint-8 { background: rgba(172, 142, 104, 0.2); color: #8a6a43; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .tint-1 { color: #ffb366; }
+  :root:not([data-theme='light']) .tint-2 { color: #5ce07f; }
+  :root:not([data-theme='light']) .tint-3 { color: #5aa9ff; }
+  :root:not([data-theme='light']) .tint-4 { color: #d08cf5; }
+  :root:not([data-theme='light']) .tint-5 { color: #ff7a70; }
+  :root:not([data-theme='light']) .tint-6 { color: #ffd84a; }
+  :root:not([data-theme='light']) .tint-7 { color: #7fd8ff; }
+  :root:not([data-theme='light']) .tint-8 { color: #d2b48c; }
+}
+:root[data-theme='dark'] .tint-1 { color: #ffb366; }
+:root[data-theme='dark'] .tint-2 { color: #5ce07f; }
+:root[data-theme='dark'] .tint-3 { color: #5aa9ff; }
+:root[data-theme='dark'] .tint-4 { color: #d08cf5; }
+:root[data-theme='dark'] .tint-5 { color: #ff7a70; }
+:root[data-theme='dark'] .tint-6 { color: #ffd84a; }
+:root[data-theme='dark'] .tint-7 { color: #7fd8ff; }
+:root[data-theme='dark'] .tint-8 { color: #d2b48c; }
 .home-action {
   display: flex;
   align-items: center;

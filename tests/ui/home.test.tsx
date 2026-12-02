@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { App } from '../../src/ui/App';
 import { createAppStore } from '../../src/ui/store';
 import { strings } from '../../src/ui/strings';
@@ -63,5 +63,63 @@ describe('panel slides in after the quack', () => {
     render(<App store={createAppStore(fakeDeps())} />);
     const first = document.querySelector('.home-panel') as HTMLElement;
     expect(parseInt(first.style.animationDelay)).toBeGreaterThan(0);
+  });
+});
+
+describe('Home: PDF tools', () => {
+  const picker = () => document.querySelector('.home input[type=file]:not([capture])') as HTMLInputElement;
+  const tile = (name: string) => screen.getByRole('button', { name });
+
+  it('shows the tools under the two big buttons (Odblokuj comes later)', () => {
+    render(<App store={createAppStore(fakeDeps())} />);
+    expect(screen.getByRole('heading', { name: strings.toolsTitle })).toBeTruthy();
+    for (const name of [
+      strings.toolCompress,
+      strings.toolEncrypt,
+      strings.toolMerge,
+      strings.toolSplit,
+      strings.toolDelete,
+      strings.toolReorder,
+      strings.toolConvert,
+    ])
+      expect(tile(name)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: strings.toolUnlock })).toBeNull();
+  });
+
+  it('Kompresuj: a file is picked, then the editor opens with the Kompresuj sheet', async () => {
+    const store = createAppStore(fakeDeps());
+    render(<App store={store} />);
+    const click = vi.spyOn(picker(), 'click');
+    fireEvent.click(tile(strings.toolCompress));
+    expect(click).toHaveBeenCalled();
+    await act(async () => fireEvent.change(picker(), { target: { files: [new File(['x'], 'a.pdf')] } }));
+    expect(await screen.findByRole('dialog', { name: strings.compressTitle })).toBeTruthy();
+  });
+
+  it('Usuń strony: the editor opens picking pages', async () => {
+    const store = createAppStore(fakeDeps());
+    render(<App store={store} />);
+    fireEvent.click(tile(strings.toolDelete));
+    await act(async () => fireEvent.change(picker(), { target: { files: [new File(['x'], 'a.pdf')] } }));
+    await waitFor(() => expect(store.getState().selecting).toBe(true));
+    expect(store.getState().tool).toBe('delete');
+  });
+
+  it('the file chooser closed without a file: no tool waits', () => {
+    const store = createAppStore(fakeDeps());
+    render(<App store={store} />);
+    fireEvent.click(tile(strings.toolCompress));
+    expect(store.getState().tool).toBe('compress');
+    fireEvent(picker(), new Event('cancel'));
+    expect(store.getState().tool).toBeNull();
+  });
+
+  it('the usual "Otwórz PDF lub zdjęcia" starts no tool', async () => {
+    const store = createAppStore(fakeDeps());
+    render(<App store={store} />);
+    fireEvent.click(tile(strings.homeOpen));
+    await act(async () => fireEvent.change(picker(), { target: { files: [new File(['x'], 'a.pdf')] } }));
+    expect(store.getState().tool).toBeNull();
+    expect(store.getState().saveSheetOpen).toBe(false);
   });
 });

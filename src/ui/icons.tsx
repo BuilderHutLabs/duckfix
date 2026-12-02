@@ -83,3 +83,56 @@ export const IconCamera = (p: IconProps) => (
     <circle cx="12" cy="13" r="3.5" />
   </Svg>
 );
+
+/* ---- PDF tools ---- */
+export const IconCompress = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7" />
+  </Svg>
+);
+
+export const IconLock = (p: IconProps) => (
+  <Svg {...p}>
+    <rect x="4" y="11" width="16" height="10" rx="2" />
+    <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+  </Svg>
+);
+
+export const IconUnlock = (p: IconProps) => (
+  <Svg {...p}>
+    <rect x="4" y="11" width="16" height="10" rx="2" />
+    <path d="M8 11V7a4 4 0 0 1 7.5-2" />
+  </Svg>
+);
+
+export const IconMerge = (p: IconProps) => (
+  <Svg {...p}>
+    <rect x="3" y="4" width="8" height="11" rx="1.5" />
+    <rect x="13" y="9" width="8" height="11" rx="1.5" />
+  </Svg>
+);
+
+export const IconSplit = (p: IconProps) => (
+  <Svg {...p}>
+    <rect x="4" y="3" width="16" height="18" rx="2" />
+    <path d="M4 12h3M10 12h4M17 12h3" />
+  </Svg>
+);
+
+export const IconTrash = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />
+  </Svg>
+);
+
+export const IconOrder = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M7 4v16M4 7l3-3 3 3M17 20V4M14 17l3 3 3-3" />
+  </Svg>
+);
+
+export const IconConvert = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M4 9h13l-3-3M20 15H7l3 3" />
+  </Svg>
+);

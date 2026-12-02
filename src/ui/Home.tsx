@@ -9,8 +9,13 @@ import { isSinglePhoto, openCamera } from './camera';
 import { DuckTour } from './DuckTour';
 import { DocsSheet } from './DocsSheet';
 import { IconCamera } from './icons';
+import { ToolGrid } from './ToolGrid';
+import type { Tool } from './store';
 
 export const FILE_ACCEPT = 'application/pdf,image/*';
+
+/** "Narzędzia PDF" on the start screen ("Odblokuj" joins once PDFs with a password can be opened). */
+const HOME_TOOLS: readonly Tool[] = ['compress', 'encrypt', 'merge', 'split', 'delete', 'reorder', 'convert'];
 
 let introPlayed = false;
 /** The panel comes up when the "Kwa kwa!" bubble is out (the quack starts the bubble at ~0.4 s). */
@@ -156,7 +161,7 @@ function useSpringPull(ref: React.RefObject<HTMLElement | null>) {
 }
 
 export function Home() {
-  const { open, setScanPhoto, busy, openDiagnostics, library, docsOpen, openDocs } = useAppStore();
+  const { open, setScanPhoto, busy, openDiagnostics, library, docsOpen, openDocs, setTool } = useAppStore();
   const input = useRef<HTMLInputElement>(null);
   const onTitleTap = useSecretTaps(openDiagnostics);
   // the duck quacks once per app start, not every time the user comes back to the home screen
@@ -168,7 +173,23 @@ export function Home() {
 
   // the panel slides up from the bottom once the duck has said "Kwa kwa!" (first start), else at once
   const panelDelay = intro ? (isStandaloneLaunch() ? SPLASH_TOTAL_MS : 0) + PANEL_AFTER_QUACK_MS : 80;
-  const pickFiles = () => input.current?.click();
+  const pickFiles = () => {
+    setTool(null);
+    input.current?.click();
+  };
+  /** A tool tile: the tool waits for the file chosen next. */
+  const pickForTool = (tool: Tool) => {
+    setTool(tool);
+    input.current?.click();
+  };
+  // the chooser closed without a file: no tool waits for one
+  useEffect(() => {
+    const el = input.current;
+    if (!el) return;
+    const onCancel = () => setTool(null);
+    el.addEventListener('cancel', onCancel);
+    return () => el.removeEventListener('cancel', onCancel);
+  }, [setTool]);
   const panel = useRef<HTMLElement>(null);
   useSpringPull(panel);
 
@@ -217,6 +238,8 @@ export function Home() {
           disabled={busy === 'opening'}
           onClick={pickFiles}
         />
+        <h2 className="home-tools-title">{strings.toolsTitle}</h2>
+        <ToolGrid tools={HOME_TOOLS} onPick={pickForTool} disabled={busy === 'opening'} />
         <div className="home-privacy">
           <span className="home-privacy-icon">
             <IconShield />
@@ -240,8 +263,11 @@ export function Home() {
         onChange={(e) => {
           const files = Array.from(e.target.files ?? []);
           e.target.value = ''; // allow picking the same file again
-          if (isSinglePhoto(files)) setScanPhoto(files[0]);
-          else void open(files);
+          if (files.length === 0) setTool(null);
+          else if (isSinglePhoto(files)) {
+            setTool(null); // one photo goes through the crop screen, as a scan
+            setScanPhoto(files[0]);
+          } else void open(files);
         }}
       />
     </main>
