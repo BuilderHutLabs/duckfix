@@ -108,7 +108,7 @@ export interface AppState {
   diagnostics: boolean;
   /** The text recognition is still getting ready (the first analysis waits for it). */
   preparing: boolean;
-  /** The PDF tool in use; one chosen on the start screen waits here for its file. */
+  /** The PDF tool in use. */
   tool: Tool | null;
 }
 
@@ -568,7 +568,8 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
       void runAnalysis(doc.pages);
     },
 
-    async open(files: File[]) {
+    /** Opens files as a new document; `tool` (a tile on the start screen) starts once it is open. */
+    async open(files: File[], tool?: Tool) {
       if (files.length === 0 || state.busy) return;
       // The stored document is only replaced once the import succeeded (saveAll overwrites it).
       set({ busy: 'opening', error: null, docsOpen: false });
@@ -578,16 +579,10 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
         docId = crypto.randomUUID();
         docName = null;
         saveAll();
-        // a tool chosen on the start screen starts on the file it waited for
-        if (state.tool) actions.runTool(state.tool);
+        if (tool) actions.runTool(tool);
       } catch (e) {
         set({ busy: null, error: errorMessage(e), tool: null });
       }
-    },
-
-    /** Chooses a tool before its file is open (a tile on the start screen), or forgets it (null). */
-    setTool(tool: Tool | null) {
-      set({ tool });
     },
 
     /** Starts a tool on the open document. */
@@ -889,7 +884,9 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
       } = {},
     ) {
       if (state.busy || history.present.pages.length === 0) return;
-      saveExportOptions(deps.storage, opts);
+      // a PDF tool's choices are for that once: the usual save keeps its own
+      const byTool = state.tool !== null;
+      if (!byTool) saveExportOptions(deps.storage, opts);
       const own = session;
       const byId = new Map(history.present.pages.map((p) => [p.id, p]));
       // the chosen pages in the chosen order ("5-3" saves 5, 4, 3)
@@ -913,7 +910,7 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
         notice: null,
         saveSheetOpen: false,
         saveSheetIds: null,
-        exportOptions: opts,
+        exportOptions: byTool ? state.exportOptions : opts,
         tool: null,
       });
       try {

@@ -164,7 +164,9 @@ function useSpringPull(ref: React.RefObject<HTMLElement | null>) {
 }
 
 export function Home() {
-  const { open, setScanPhoto, busy, openDiagnostics, library, docsOpen, openDocs, setTool } = useAppStore();
+  const { open, setScanPhoto, busy, openDiagnostics, library, docsOpen, openDocs } = useAppStore();
+  /** The tool tile tapped: it goes with the files chosen next, and only with them. */
+  const pendingTool = useRef<Tool | null>(null);
   const input = useRef<HTMLInputElement>(null);
   const onTitleTap = useSecretTaps(openDiagnostics);
   // the duck quacks once per app start, not every time the user comes back to the home screen
@@ -177,22 +179,22 @@ export function Home() {
   // the panel slides up from the bottom once the duck has said "Kwa kwa!" (first start), else at once
   const panelDelay = intro ? (isStandaloneLaunch() ? SPLASH_TOTAL_MS : 0) + PANEL_AFTER_QUACK_MS : 80;
   const pickFiles = () => {
-    setTool(null);
+    pendingTool.current = null;
     input.current?.click();
   };
-  /** A tool tile: the tool waits for the file chosen next. */
+  /** A tool tile: the files chosen next open with the tool. */
   const pickForTool = (tool: Tool) => {
-    setTool(tool);
+    pendingTool.current = tool;
     input.current?.click();
   };
-  // the chooser closed without a file: no tool waits for one
+  // the chooser closed without a file: the tool is forgotten
   useEffect(() => {
     const el = input.current;
     if (!el) return;
-    const onCancel = () => setTool(null);
+    const onCancel = () => (pendingTool.current = null);
     el.addEventListener('cancel', onCancel);
     return () => el.removeEventListener('cancel', onCancel);
-  }, [setTool]);
+  }, []);
   const panel = useRef<HTMLElement>(null);
   useSpringPull(panel);
 
@@ -266,11 +268,12 @@ export function Home() {
         onChange={(e) => {
           const files = Array.from(e.target.files ?? []);
           e.target.value = ''; // allow picking the same file again
-          if (files.length === 0) setTool(null);
-          else if (isSinglePhoto(files)) {
-            setTool(null); // one photo goes through the crop screen, as a scan
-            setScanPhoto(files[0]);
-          } else void open(files);
+          const tool = pendingTool.current;
+          pendingTool.current = null;
+          if (files.length === 0) return;
+          if (isSinglePhoto(files))
+            setScanPhoto(files[0]); // one photo goes through the crop screen, as a scan
+          else void open(files, tool ?? undefined);
         }}
       />
     </main>

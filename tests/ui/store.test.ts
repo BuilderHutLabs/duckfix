@@ -292,6 +292,16 @@ describe('app store', () => {
 });
 
 describe('PDF tools: one tool at a time', () => {
+  it('a document opened without a tool never starts one', async () => {
+    const store = createAppStore(fakeDeps());
+    await store.open([new File(['x'], 'skan.pdf')], 'compress');
+    store.closeSaveSheet();
+    store.goHome();
+    await store.open([new File(['x'], 'inny.pdf')]);
+    expect(store.getState().tool).toBeNull();
+    expect(store.getState().saveSheetOpen).toBe(false);
+  });
+
   const opened = async () => {
     const store = createAppStore(fakeDeps());
     await store.open([new File(['x'], 'skan.pdf')]);
@@ -340,11 +350,9 @@ describe('PDF tools: one tool at a time', () => {
     expect(store.getState().tool).toBeNull();
   });
 
-  it('a tool chosen on the start screen waits for the file and starts when it is open', async () => {
+  it('a tool chosen on the start screen comes with its file and starts when it is open', async () => {
     const store = createAppStore(fakeDeps());
-    store.setTool('compress');
-    expect(store.getState().saveSheetOpen).toBe(false);
-    await store.open([new File(['x'], 'skan.pdf')]);
+    await store.open([new File(['x'], 'skan.pdf')], 'compress');
     expect(store.getState().saveSheetOpen).toBe(true);
     expect(store.getState().tool).toBe('compress');
   });
@@ -355,8 +363,7 @@ describe('PDF tools: one tool at a time', () => {
       throw new Error('bad');
     });
     const store = createAppStore(deps);
-    store.setTool('compress');
-    await store.open([new File(['x'], 'zly.pdf')]);
+    await store.open([new File(['x'], 'zly.pdf')], 'compress');
     expect(store.getState().tool).toBeNull();
     expect(store.getState().saveSheetOpen).toBe(false);
   });

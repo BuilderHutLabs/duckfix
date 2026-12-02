@@ -105,13 +105,15 @@ describe('Home: PDF tools', () => {
     expect(store.getState().tool).toBe('delete');
   });
 
-  it('the file chooser closed without a file: no tool waits', () => {
+  it('the file chooser closed without a file: the tool does not wait for a later file', async () => {
     const store = createAppStore(fakeDeps());
     render(<App store={store} />);
     fireEvent.click(tile(strings.toolCompress));
-    expect(store.getState().tool).toBe('compress');
     fireEvent(picker(), new Event('cancel'));
+    fireEvent.click(tile(strings.homeOpen));
+    await act(async () => fireEvent.change(picker(), { target: { files: [new File(['x'], 'a.pdf')] } }));
     expect(store.getState().tool).toBeNull();
+    expect(store.getState().saveSheetOpen).toBe(false);
   });
 
   it('the usual "Otwórz PDF lub zdjęcia" starts no tool', async () => {

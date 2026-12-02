@@ -448,3 +448,15 @@ describe('PDF tools in the save sheet: only their part of it', () => {
     expect(screen.getByRole('button', { name: new RegExp(`^${strings.sizeCustom}`) })).toBeTruthy();
   });
 });
+
+describe('PDF tools leave the usual save choices alone', () => {
+  it('Konwertuj → JPG does not make the next usual save a JPG', async () => {
+    const { deps, store } = setup();
+    act(() => store.runTool('convert'));
+    fireEvent.click(screen.getByRole('button', { name: strings.convertGo }));
+    await waitFor(() => expect(deps.exportImages).toHaveBeenCalled());
+    expect(store.getState().exportOptions.format).toBe('pdf');
+    fireEvent.click(saveButton());
+    expect(screen.getByRole('button', { name: 'PDF' }).getAttribute('aria-pressed')).toBe('true');
+  });
+});
