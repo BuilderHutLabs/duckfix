@@ -1,9 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { currentLanguage, formatSize } from '../i18n';
 import type { DocMeta } from '../storage/library';
 import { useBackdropClose } from './backdrop';
 import { useAppStore } from './store';
 import { strings } from './strings';
+import { storageKey } from '../config';
+import { IconCompress } from './icons';
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -17,6 +19,42 @@ export function docWhen(ts: number, now = Date.now()): string {
   if (ts >= start.getTime() - DAY) return strings.docYesterday;
   const sameYear = d.getFullYear() === start.getFullYear();
   return d.toLocaleDateString(lang, sameYear ? { day: 'numeric', month: 'short' } : { day: 'numeric', month: 'short', year: 'numeric' });
+}
+
+type Day = 'today' | 'yesterday' | 'earlier';
+/** Which date group a document falls in. */
+export function docDay(ts: number, now = Date.now()): Day {
+  const start = new Date(now);
+  start.setHours(0, 0, 0, 0);
+  return ts >= start.getTime() ? 'today' : ts >= start.getTime() - DAY ? 'yesterday' : 'earlier';
+}
+
+/** Inside a date group the day is said by the group: today and yesterday show the hour only. */
+function docTime(ts: number, day: Day | null): string {
+  if (day === 'today' || day === 'yesterday')
+    return new Date(ts).toLocaleTimeString(currentLanguage(), { hour: '2-digit', minute: '2-digit' });
+  return docWhen(ts);
+}
+
+/** Lower case, without accents ("Żabka" is found by "zabka"). */
+const plain = (s: string) => s.toLocaleLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ł/g, 'l');
+
+type Sort = 'new' | 'name' | 'size';
+const SORT_KEY = storageKey('duckfix-docs-sort');
+function loadSort(): Sort {
+  try {
+    const v = localStorage.getItem(SORT_KEY);
+    return v === 'name' || v === 'size' ? v : 'new';
+  } catch {
+    return 'new';
+  }
+}
+function saveSort(s: Sort): void {
+  try {
+    localStorage.setItem(SORT_KEY, s);
+  } catch {
+    /* private mode */
+  }
 }
 
 const IconPage = () => (
@@ -35,104 +73,245 @@ const IconPage = () => (
   </svg>
 );
 
+const Icon = ({ d }: { d: string }) => (
+  <svg
+    width="21"
+    height="21"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
+    <path d={d} />
+  </svg>
+);
+const OPEN = 'M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5';
+const SHARE = 'M12 3v12M8 7l4-4 4 4M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6';
+const SAVE = 'M12 3v12M7 10l5 5 5-5M5 21h14';
+const EDIT = 'M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z';
+const COPY = 'M8 8h12v12H8zM16 8V4H4v12h4';
+const TRASH = 'M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3';
+
+function Thumb({ m }: { m: DocMeta }) {
+  return (
+    <span className="doc-thumb">
+      {m.thumb ? <img src={m.thumb} alt="" /> : <IconPage />}
+      {m.pages > 1 && <span className="doc-pages">{m.pages}</span>}
+    </span>
+  );
+}
+
+/** ⋯ of a document: a sheet with its quick actions and the rest. */
+function DocActions({ m, onClose }: { m: DocMeta; onClose(): void }) {
+  const s = useAppStore();
+  const backdrop = useBackdropClose(onClose);
+  const run = (fn: () => unknown) => () => {
+    onClose();
+    void fn();
+  };
+  const rename = () => {
+    const name = window.prompt(strings.docRenamePrompt, m.name);
+    if (name && name.trim() && name.trim() !== m.name) void s.renameStored(m.id, name);
+  };
+  const remove = () => {
+    if (window.confirm(strings.docRemoveConfirm(m.name))) void s.removeStored(m.id);
+  };
+  return (
+    <div className="sheet-backdrop doc-actions-backdrop" {...backdrop}>
+      <div className="sheet doc-actions" role="menu" aria-label={m.name}>
+        <div className="sheet-grabber" aria-hidden="true" />
+        <div className="doc-actions-head">
+          <Thumb m={m} />
+          <span className="doc-text">
+            <strong>{m.name}</strong>
+            <span>
+              {strings.docPages(m.pages)} · {formatSize(m.size || 0)} · {docWhen(m.updatedAt)}
+            </span>
+          </span>
+        </div>
+        <div className="doc-quick">
+          <button type="button" role="menuitem" onClick={run(() => s.openStored(m.id))}>
+            <Icon d={OPEN} />
+            {strings.docOpen}
+          </button>
+          {s.canShareFiles && (
+            <button type="button" role="menuitem" onClick={run(() => s.shareStored(m.id))}>
+              <Icon d={SHARE} />
+              {strings.docShare}
+            </button>
+          )}
+          <button type="button" role="menuitem" onClick={run(() => s.saveStored(m.id))}>
+            <Icon d={SAVE} />
+            {strings.save}
+          </button>
+          <button type="button" role="menuitem" onClick={run(() => s.compressStored(m.id))}>
+            <IconCompress size={21} />
+            {strings.toolCompress}
+          </button>
+        </div>
+        <div className="doc-more-list">
+          <button type="button" role="menuitem" onClick={run(rename)}>
+            <Icon d={EDIT} />
+            {strings.docRename}
+          </button>
+          <button type="button" role="menuitem" onClick={run(() => s.duplicateStored(m.id))}>
+            <Icon d={COPY} />
+            {strings.docDuplicate}
+          </button>
+          <button type="button" role="menuitem" className="danger" onClick={run(remove)}>
+            <Icon d={TRASH} />
+            {strings.docRemove}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 /**
- * "Moje dokumenty": every document kept on this phone, newest first. A tap opens one where it was
- * left; ⋯ renames it or deletes it for good.
+ * "Moje dokumenty": every document kept on this phone. Search by name, sort (newest, name, size),
+ * newest grouped by day. A tap opens one where it was left; ⋯ shows its actions.
  */
 export function DocsSheet() {
-  const { library, closeDocs, openStored, renameStored, removeStored } = useAppStore();
-  const [menu, setMenu] = useState<string | null>(null);
-  /** The open menu goes up from its row when the row is low on the screen. */
-  const [up, setUp] = useState(false);
+  const { library, closeDocs, openStored } = useAppStore();
+  const [actionsFor, setActionsFor] = useState<string | null>(null);
+  const [query, setQuery] = useState('');
+  const [sort, setSort] = useState<Sort>(loadSort);
   const backdrop = useBackdropClose(closeDocs);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
-      if (menu) setMenu(null);
+      if (actionsFor) setActionsFor(null);
       else closeDocs();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [menu, closeDocs]);
+  }, [actionsFor, closeDocs]);
 
   const size = library.reduce((n, m) => n + (m.size || 0), 0);
-  const rename = (m: DocMeta) => {
-    setMenu(null);
-    const name = window.prompt(strings.docRenamePrompt, m.name);
-    if (name && name.trim() && name.trim() !== m.name) void renameStored(m.id, name);
-  };
-  const remove = (m: DocMeta) => {
-    setMenu(null);
-    if (window.confirm(strings.docRemoveConfirm(m.name))) void removeStored(m.id);
-  };
+  const shown = useMemo(() => {
+    const q = plain(query.trim());
+    const found = q ? library.filter((m) => plain(m.name).includes(q)) : library;
+    const lang = currentLanguage();
+    return [...found].sort((a, b) =>
+      sort === 'name' ? a.name.localeCompare(b.name, lang) : sort === 'size' ? (b.size || 0) - (a.size || 0) : b.updatedAt - a.updatedAt,
+    );
+  }, [library, query, sort]);
+  const chosen = library.find((m) => m.id === actionsFor) ?? null;
+  const now = Date.now();
+  const groupLabel = { today: strings.docGroupToday, yesterday: strings.docGroupYesterday, earlier: strings.docGroupEarlier };
+
+  const rows: ReactNode[] = [];
+  let lastDay: Day | null = null;
+  for (const m of shown) {
+    const day = sort === 'new' ? docDay(m.updatedAt, now) : null;
+    if (day && day !== lastDay) {
+      rows.push(
+        <li key={`g-${day}`} className="docs-group" role="presentation">
+          {groupLabel[day]}
+        </li>,
+      );
+      lastDay = day;
+    }
+    rows.push(
+      <li key={m.id} className="doc-row">
+        <button type="button" className="doc-open" onClick={() => void openStored(m.id)}>
+          <Thumb m={m} />
+          <span className="doc-text">
+            <strong>{m.name}</strong>
+            <span>
+              {strings.docPages(m.pages)} · {formatSize(m.size || 0)} · {docTime(m.updatedAt, day)}
+            </span>
+          </span>
+        </button>
+        <button
+          type="button"
+          className="doc-more"
+          aria-label={strings.docMore(m.name)}
+          title={strings.docMore(m.name)}
+          aria-haspopup="menu"
+          aria-expanded={actionsFor === m.id}
+          onClick={() => setActionsFor(m.id)}
+        >
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <circle cx="5" cy="12" r="2" />
+            <circle cx="12" cy="12" r="2" />
+            <circle cx="19" cy="12" r="2" />
+          </svg>
+        </button>
+      </li>,
+    );
+  }
 
   return (
     <div className="sheet-backdrop" {...backdrop}>
-      <div
-        className="sheet docs-sheet"
-        role="dialog"
-        aria-modal="true"
-        aria-label={strings.docsTitle}
-        onPointerDown={(e) => {
-          if (menu && !(e.target as Element).closest('.doc-menu, .doc-more')) setMenu(null);
-        }}
-      >
+      <div className="sheet docs-sheet" role="dialog" aria-modal="true" aria-label={strings.docsTitle}>
         <div className="sheet-grabber" aria-hidden="true" />
-        <h2 className="sheet-title">{strings.docsTitle}</h2>
+        <div className="docs-head">
+          <h2 className="docs-title">{strings.docsTitle}</h2>
+          {library.length > 0 && <p className="docs-summary">{strings.docsSummary(library.length, formatSize(size))}</p>}
+        </div>
         {library.length ? (
           <>
-            <p className="sheet-sub docs-summary">{strings.docsSummary(library.length, formatSize(size))}</p>
-            <ul className="docs-list">
-              {library.map((m) => (
-                <li key={m.id} className="doc-row">
-                  <button type="button" className="doc-open" onClick={() => void openStored(m.id)}>
-                    <span className="doc-thumb">{m.thumb ? <img src={m.thumb} alt="" /> : <IconPage />}</span>
-                    <span className="doc-text">
-                      <strong>{m.name}</strong>
-                      <span>
-                        {strings.docPages(m.pages)} · {docWhen(m.updatedAt)}
-                      </span>
-                    </span>
-                  </button>
-                  <button
-                    type="button"
-                    className="doc-more"
-                    aria-label={strings.docMore(m.name)}
-                    title={strings.docMore(m.name)}
-                    aria-haspopup="menu"
-                    aria-expanded={menu === m.id}
-                    onClick={(e) => {
-                      setUp(e.currentTarget.getBoundingClientRect().top > window.innerHeight * 0.6);
-                      setMenu(menu === m.id ? null : m.id);
-                    }}
-                  >
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                      <circle cx="5" cy="12" r="2" />
-                      <circle cx="12" cy="12" r="2" />
-                      <circle cx="19" cy="12" r="2" />
-                    </svg>
-                  </button>
-                  {menu === m.id && (
-                    <div className={up ? 'doc-menu up' : 'doc-menu'} role="menu">
-                      <button type="button" role="menuitem" onClick={() => void openStored(m.id)}>
-                        {strings.docOpen}
-                      </button>
-                      <button type="button" role="menuitem" onClick={() => rename(m)}>
-                        {strings.docRename}
-                      </button>
-                      <button type="button" role="menuitem" className="danger" onClick={() => remove(m)}>
-                        {strings.docRemove}
-                      </button>
-                    </div>
-                  )}
-                </li>
+            <label className="docs-search">
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                aria-hidden="true"
+              >
+                <circle cx="11" cy="11" r="7" />
+                <path d="M20 20l-3.5-3.5" />
+              </svg>
+              <input
+                type="search"
+                aria-label={strings.docsSearch}
+                placeholder={strings.docsSearch}
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                autoComplete="off"
+                enterKeyHint="search"
+              />
+            </label>
+            <div className="docs-sort" role="group" aria-label={strings.docsSort}>
+              {(
+                [
+                  ['new', strings.docsSortNew],
+                  ['name', strings.docsSortName],
+                  ['size', strings.docsSortSize],
+                ] as const
+              ).map(([v, label]) => (
+                <button
+                  key={v}
+                  type="button"
+                  aria-pressed={sort === v}
+                  onClick={() => {
+                    setSort(v);
+                    saveSort(v);
+                  }}
+                >
+                  {label}
+                </button>
               ))}
-            </ul>
+            </div>
+            {shown.length ? (
+              <ul className="docs-list">{rows}</ul>
+            ) : (
+              <p className="sheet-sub docs-none">{strings.docsNoMatch(query.trim())}</p>
+            )}
           </>
         ) : (
           <p className="sheet-sub">{strings.docsEmpty}</p>
         )}
       </div>
+      {chosen && <DocActions m={chosen} onClose={() => setActionsFor(null)} />}
     </div>
   );
 }

@@ -1156,6 +1156,35 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
       set({ docsOpen: false });
     },
 
+    /** "Zapisz PDF" from the list: the document opens with the save sheet. */
+    async saveStored(id: string) {
+      await actions.openStored(id);
+      if (state.phase !== 'home') actions.openSaveSheet();
+    },
+
+    /** "Kompresuj" from the list. */
+    async compressStored(id: string) {
+      await actions.openStored(id);
+      if (state.phase !== 'home') actions.runTool('compress');
+    },
+
+    /** "Udostępnij" from the list: the document opens and is made ready to send (one more tap sends it). */
+    async shareStored(id: string) {
+      await actions.openStored(id);
+      if (state.phase !== 'home') await actions.export(state.exportOptions, { send: true });
+    },
+
+    /** "Duplikuj": a copy kept beside it, "… (kopia)". */
+    async duplicateStored(id: string) {
+      if (!deps.library) return;
+      const meta = state.library.find((m) => m.id === id);
+      const s = await deps.library.load(id);
+      if (!meta || !s) return;
+      libraryChanges++;
+      await deps.library.save({ ...meta, id: crypto.randomUUID(), name: strings.docCopyName(meta.name), updatedAt: Date.now() }, s);
+      await refreshLibrary();
+    },
+
     async renameStored(id: string, name: string) {
       const clean = name.trim();
       if (!clean || !deps.library) return;

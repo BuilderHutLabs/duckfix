@@ -38,6 +38,25 @@ const IconFolder = () => (
     <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
   </svg>
 );
+/** Documents: a page with a second one behind it. */
+const IconDocs = () => (
+  <svg
+    width="18"
+    height="18"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
+    <path d="M8 3h7l4 4v11a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" />
+    <path d="M15 3v4h4M9.5 12h5M9.5 15.5h5" />
+    <path d="M3.5 7.5V19a3 3 0 0 0 3 3h8.5" />
+  </svg>
+);
+
 const IconShield = () => (
   <svg
     width="20"
@@ -230,9 +249,12 @@ export function Home() {
       </div>
       <div className="home-top">
         {library.length > 0 && (
-          <button type="button" className="home-docs" onClick={openDocs}>
-            <IconFolder />
-            {strings.docsShort(library.length)}
+          <button type="button" className="home-docs" aria-label={strings.docsShort(library.length)} onClick={openDocs}>
+            <IconDocs />
+            {strings.docsButton}
+            <span className="home-docs-count" aria-hidden="true">
+              {library.length}
+            </span>
           </button>
         )}
         <Settings />

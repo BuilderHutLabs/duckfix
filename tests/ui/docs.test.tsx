@@ -1,0 +1,117 @@
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+
+vi.mock('../../src/imaging/render', () => ({
+  renderPage: vi.fn(() => new Promise(() => {})),
+  releaseCanvas: vi.fn(),
+  getPdf: vi.fn(),
+  forgetPdf: vi.fn(async () => {}),
+}));
+
+import { App } from '../../src/ui/App';
+import { createAppStore } from '../../src/ui/store';
+import { strings } from '../../src/ui/strings';
+import { formatSize } from '../../src/i18n';
+import type { StoredSession } from '../../src/storage/session';
+import { docMeta, fakeDeps, memoryLibrary, page, source } from './fixtures';
+
+const s1: StoredSession = { doc: { pages: [page('a'), page('b')] }, sources: [source] };
+const DAY = 86_400_000;
+const today = new Date();
+today.setHours(12, 0, 0, 0);
+const t0 = today.getTime();
+
+function setup(canShareFiles = false) {
+  const { library, docs } = memoryLibrary([
+    { meta: docMeta('u', 'Umowa najmu', t0, { pages: 6, size: 2_400_000 }), s: s1 },
+    { meta: docMeta('f', 'Faktura VAT', t0 - DAY, { pages: 1, size: 300_000 }), s: s1 },
+    { meta: docMeta('p', 'Paragon Żabka', t0 - 9 * DAY, { pages: 2, size: 900_000 }), s: s1 },
+  ]);
+  const store = createAppStore(fakeDeps({ library, canShareFiles, shareFirst: false }));
+  render(<App store={store} />);
+  return { store, docs };
+}
+const openList = async () => {
+  fireEvent.click(await screen.findByRole('button', { name: strings.docsShort(3) }));
+  return screen.getByRole('dialog', { name: strings.docsTitle });
+};
+const names = (list: HTMLElement) => [...list.querySelectorAll('.doc-text strong')].map((e) => e.textContent);
+
+describe('Dokumenty', () => {
+  it('the start screen button says "Dokumenty" with how many', async () => {
+    setup();
+    const btn = await screen.findByRole('button', { name: strings.docsShort(3) });
+    expect(btn.textContent).toContain(strings.docsButton);
+    expect(btn.textContent).toContain('3');
+  });
+
+  it('the list: grouped Dziś / Wczoraj / Wcześniej, with size and pages', async () => {
+    setup();
+    const list = await openList();
+    const groups = [...list.querySelectorAll('.docs-group')].map((g) => g.textContent);
+    expect(groups).toEqual([strings.docGroupToday, strings.docGroupYesterday, strings.docGroupEarlier]);
+    expect(list.textContent).toContain(formatSize(2_400_000));
+    expect(list.textContent).toContain(strings.docPages(6));
+  });
+
+  it('search finds by name, also without Polish letters; nothing found says so', async () => {
+    setup();
+    const list = await openList();
+    fireEvent.change(within(list).getByRole('searchbox', { name: strings.docsSearch }), { target: { value: 'zabka' } });
+    expect(names(list)).toEqual(['Paragon Żabka']);
+    fireEvent.change(within(list).getByRole('searchbox', { name: strings.docsSearch }), { target: { value: 'xyz' } });
+    expect(within(list).getByText(strings.docsNoMatch('xyz'))).toBeTruthy();
+  });
+
+  it('sorting by name and by size (no date groups then)', async () => {
+    setup();
+    const list = await openList();
+    fireEvent.click(within(list).getByRole('button', { name: strings.docsSortName }));
+    expect(names(list)).toEqual(['Faktura VAT', 'Paragon Żabka', 'Umowa najmu']);
+    expect(list.querySelector('.docs-group')).toBeNull();
+    fireEvent.click(within(list).getByRole('button', { name: strings.docsSortSize }));
+    expect(names(list)).toEqual(['Umowa najmu', 'Paragon Żabka', 'Faktura VAT']);
+  });
+
+  it('⋯ opens the actions for that document: open, save, compress, rename, duplicate, delete', async () => {
+    setup();
+    await openList();
+    fireEvent.click(screen.getByRole('button', { name: strings.docMore('Faktura VAT') }));
+    const menu = screen.getByRole('menu', { name: 'Faktura VAT' });
+    for (const n of [strings.docOpen, strings.save, strings.toolCompress, strings.docRename, strings.docDuplicate, strings.docRemove])
+      expect(within(menu).getByRole('menuitem', { name: n })).toBeTruthy();
+    expect(within(menu).queryByRole('menuitem', { name: strings.docShare })).toBeNull(); // this phone cannot share files
+  });
+
+  it('Zapisz PDF from the list: the document opens with the save sheet', async () => {
+    const { store } = setup();
+    await openList();
+    fireEvent.click(screen.getByRole('button', { name: strings.docMore('Faktura VAT') }));
+    await act(async () => fireEvent.click(screen.getByRole('menuitem', { name: strings.save })));
+    await waitFor(() => expect(store.getState().saveSheetOpen).toBe(true));
+    expect(store.getState().phase).not.toBe('home');
+  });
+
+  it('Kompresuj from the list: the document opens with the Kompresuj sheet', async () => {
+    setup();
+    await openList();
+    fireEvent.click(screen.getByRole('button', { name: strings.docMore('Faktura VAT') }));
+    await act(async () => fireEvent.click(screen.getByRole('menuitem', { name: strings.toolCompress })));
+    expect(await screen.findByRole('dialog', { name: strings.compressTitle })).toBeTruthy();
+  });
+
+  it('Duplikuj: a copy is kept beside it', async () => {
+    const { docs } = setup();
+    const list = await openList();
+    fireEvent.click(screen.getByRole('button', { name: strings.docMore('Faktura VAT') }));
+    await act(async () => fireEvent.click(screen.getByRole('menuitem', { name: strings.docDuplicate })));
+    expect([...docs.values()].map((d) => d.meta.name)).toContain(strings.docCopyName('Faktura VAT'));
+    await waitFor(() => expect(names(list)).toContain(strings.docCopyName('Faktura VAT')));
+  });
+
+  it('Udostępnij is there where the phone can share files', async () => {
+    setup(true);
+    await openList();
+    fireEvent.click(screen.getByRole('button', { name: strings.docMore('Umowa najmu') }));
+    expect(screen.getByRole('menuitem', { name: strings.docShare })).toBeTruthy();
+  });
+});

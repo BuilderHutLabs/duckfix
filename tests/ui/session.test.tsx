@@ -52,7 +52,10 @@ afterEach(() => {
   window.location.hash = '';
 });
 
-const kept = (id: string, name: string, at: number, s: StoredSession = stored) => ({ meta: docMeta(id, name, at, { pages: s.doc.pages.length }), s });
+const kept = (id: string, name: string, at: number, s: StoredSession = stored) => ({
+  meta: docMeta(id, name, at, { pages: s.doc.pages.length }),
+  s,
+});
 const other: StoredSession = { doc: { pages: [page('x1')] }, sources: [{ ...source, id: 'f9', name: 'umowa.pdf' }] };
 
 describe('Moje dokumenty', () => {
@@ -71,11 +74,11 @@ describe('Moje dokumenty', () => {
     expect(screen.getAllByRole('button', { name: /^Strona \d+/ })).toHaveLength(3);
   });
 
-  it('nothing kept: no "Moje" button and no "Wróć"', async () => {
+  it('nothing kept: no "Dokumenty" button and no "Wróć"', async () => {
     const { library } = memoryLibrary();
     render(<App store={createAppStore(fakeDeps({ library }))} />);
     await act(async () => {});
-    expect(screen.queryByRole('button', { name: /Moje \(/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Dokumenty \(/ })).toBeNull();
     expect(screen.queryByRole('button', { name: strings.restoreSession })).toBeNull();
   });
 
@@ -84,7 +87,9 @@ describe('Moje dokumenty', () => {
     render(<App store={createAppStore(fakeDeps({ library }))} />);
     fireEvent.click(await screen.findByRole('button', { name: strings.docsShort(2) }));
     const list = screen.getByRole('dialog', { name: strings.docsTitle });
-    const rows = within(list).getAllByRole('button', { name: /Faktura VAT|Umowa/ }).filter((b) => b.classList.contains('doc-open'));
+    const rows = within(list)
+      .getAllByRole('button', { name: /Faktura VAT|Umowa/ })
+      .filter((b) => b.classList.contains('doc-open'));
     expect(rows.map((r) => r.textContent)).toEqual([expect.stringContaining('Faktura VAT'), expect.stringContaining('Umowa')]);
     expect(rows[0].textContent).toContain(strings.docPages(3));
     fireEvent.click(rows[1]);

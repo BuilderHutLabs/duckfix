@@ -221,6 +221,16 @@ button {
   font-weight: 650;
   cursor: pointer;
 }
+.home-docs-count {
+  min-width: 22px;
+  padding: 1px 7px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+}
 .home-docs svg {
   width: 18px;
   height: 18px;
@@ -3777,8 +3787,76 @@ span.live-camera-side {
 }
 
 /* ---------- "Moje dokumenty" ---------- */
+.docs-head {
+  margin: 2px 2px 12px;
+  text-align: left;
+}
+.docs-title {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -0.3px;
+}
 .docs-summary {
-  margin-top: -2px;
+  margin: 2px 0 0;
+  color: var(--text-2);
+  font-size: 13px;
+}
+.docs-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 42px;
+  padding: 0 12px;
+  border-radius: 12px;
+  background: var(--fill);
+  color: var(--text-2);
+}
+.docs-search input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 15px;
+  outline: none;
+}
+.docs-sort {
+  display: flex;
+  gap: 6px;
+  margin: 10px 0 2px;
+}
+.docs-sort button {
+  height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--fill);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.docs-sort button[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  color: var(--accent);
+}
+.docs-group {
+  margin: 14px 2px 2px;
+  color: var(--text-2);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  text-align: left;
+  text-transform: uppercase;
+  list-style: none;
+}
+.docs-none {
+  margin-top: 18px;
+  text-align: center;
 }
 .docs-list {
   list-style: none;
@@ -3791,7 +3869,8 @@ span.live-camera-side {
   align-items: center;
   border-bottom: 1px solid color-mix(in srgb, var(--text) 10%, transparent);
 }
-.doc-row:last-child {
+.doc-row:last-child,
+.doc-row:has(+ .docs-group) {
   border-bottom: 0;
 }
 .doc-open {
@@ -3809,6 +3888,7 @@ span.live-camera-side {
   cursor: pointer;
 }
 .doc-thumb {
+  position: relative;
   flex: none;
   display: grid;
   place-items: center;
@@ -3832,11 +3912,90 @@ span.live-camera-side {
   flex-direction: column;
   gap: 2px;
 }
+.doc-pages {
+  position: absolute;
+  right: 3px;
+  bottom: 3px;
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: rgba(20, 20, 25, 0.78);
+  color: #fff;
+  font-size: 9.5px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+/* a long name gets two lines before it is cut */
 .doc-text strong {
+  display: -webkit-box;
   overflow: hidden;
   font-size: 15px;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  line-height: 1.25;
+  word-break: break-word;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+/* ⋯ of a document: its actions in a sheet */
+.doc-actions-backdrop {
+  z-index: 70;
+}
+.doc-actions {
+  text-align: left;
+}
+.doc-actions-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 2px 14px;
+  border-bottom: 1px solid var(--sep);
+}
+.doc-quick {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(68px, 1fr));
+  gap: 8px;
+  margin: 12px 0 6px;
+}
+.doc-quick button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 12px 2px 10px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--fill);
+  color: var(--text);
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.doc-quick button svg {
+  color: var(--accent);
+}
+.doc-more-list button {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 13px 6px;
+  border: 0;
+  border-top: 1px solid var(--sep);
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 16px;
+  text-align: left;
+  cursor: pointer;
+}
+.doc-more-list button:first-child {
+  border-top: 0;
+}
+.doc-more-list button svg {
+  color: var(--text-2);
+}
+.doc-more-list button.danger,
+.doc-more-list button.danger svg {
+  color: var(--danger);
 }
 .doc-text span {
   font-size: 12.5px;
