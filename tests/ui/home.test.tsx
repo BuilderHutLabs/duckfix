@@ -27,6 +27,14 @@ describe('Home screen', () => {
     expect(picker.multiple).toBe(true);
   });
 
+  it('the settings button shows a cog (teeth around a ring), not a sun (rays)', () => {
+    render(<App store={createAppStore(fakeDeps())} />);
+    const svg = screen.getByRole('button', { name: strings.settings }).querySelector('svg')!;
+    const d = [...svg.querySelectorAll('path')].map((p) => p.getAttribute('d') ?? '').join(' ');
+    expect(d).not.toContain('M12 2.5v3M12 18.5v3'); // the sun's rays
+    expect(d).toMatch(/[Aa]/); // a cog's outline has arcs
+  });
+
   it('settings popover closes on outside pointerdown and on Escape', () => {
     render(<App store={createAppStore(fakeDeps())} />);
     const gear = () => screen.getByRole('button', { name: strings.settings });
