@@ -99,6 +99,8 @@ export const pl = {
   cropRetake: 'Powtórz',
   cropHint: 'Przeciągnij kółka do rogów kartki.',
   cropCorner: (n: number) => `Róg ${n}`,
+  cropEdgeTop: 'Górna krawędź paragonu',
+  cropEdgeBottom: 'Dolna krawędź paragonu',
 
   cropPreview: 'Podgląd strony',
   previewHide: 'Zwiń podgląd',

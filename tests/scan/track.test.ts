@@ -41,3 +41,102 @@ describe('Paragon: the paper in a picture', () => {
     expect(paperBox(new Uint8ClampedArray(100 * 100).fill(90), 100, 100)).toBeNull();
   });
 });
+
+describe('Paragon: the paper in a long put-together picture', () => {
+  /** A long receipt on a table: paper from `px0` to `px1`, rows `py0`..`py1`, lit `topLight`..`bottomLight`. */
+  const longPicture = (o: {
+    w: number;
+    h: number;
+    px0: number;
+    px1: number;
+    py0: number;
+    py1: number;
+    topLight: number;
+    bottomLight: number;
+    shadow?: (t: number) => number;
+    noise?: number;
+  }) => {
+    const g = new Uint8ClampedArray(o.w * o.h);
+    let seed = 7;
+    const rnd = () => (seed = (seed * 1103515245 + 12345) >>> 0) / 2 ** 32;
+    for (let y = 0; y < o.h; y++) {
+      const t = y / o.h;
+      const light = (o.topLight + (o.bottomLight - o.topLight) * t) * (o.shadow ? o.shadow(t) : 1); // less light at the top (the phone's shadow)
+      for (let x = 0; x < o.w; x++) {
+        const onPaper = x >= o.px0 && x < o.px1 && y >= o.py0 && y < o.py1;
+        // the table a little darker too where the light is less; wood grain in stripes
+        const table = (60 + 40 * Math.sin(x * 0.7 + y * 0.05) ** 2) * (light / 235);
+        const text = onPaper && y % 14 < 3 && (x * 13 + y) % 7 < 4; // short lines of print
+        g[y * o.w + x] = Math.round((onPaper ? (text ? 70 : light) : table) + (rnd() - 0.5) * (o.noise ?? 12));
+      }
+    }
+    return g;
+  };
+
+  it('a receipt darker at the top than at the bottom: its top is kept', () => {
+    const o = { w: 140, h: 900, px0: 25, px1: 120, py0: 60, py1: 860, topLight: 165, bottomLight: 240 };
+    const b = paperBox(longPicture(o), o.w, o.h)!;
+    expect(Math.abs(b.y0 - o.py0)).toBeLessThanOrEqual(6);
+    expect(Math.abs(b.y1 - o.py1)).toBeLessThanOrEqual(6);
+    expect(Math.abs(b.x0 - o.px0)).toBeLessThanOrEqual(4);
+    expect(Math.abs(b.x1 - o.px1)).toBeLessThanOrEqual(4);
+  });
+
+  it('a deep shadow over the top that fades quickly: the top is kept', () => {
+    // light at the top is 55% of the rest, back to full a quarter of the way down
+    const o = {
+      w: 140,
+      h: 900,
+      px0: 25,
+      px1: 120,
+      py0: 20,
+      py1: 880,
+      topLight: 235,
+      bottomLight: 235,
+      shadow: (t: number) => Math.min(1, 0.55 + 1.8 * t),
+    };
+    const b = paperBox(longPicture(o), o.w, o.h)!;
+    expect(Math.abs(b.y0 - o.py0)).toBeLessThanOrEqual(6);
+    expect(Math.abs(b.y1 - o.py1)).toBeLessThanOrEqual(6);
+  });
+
+  it('a dim, grainy top and black where no photo reached at the sides: the top is kept', () => {
+    const o = {
+      w: 140,
+      h: 900,
+      px0: 30,
+      px1: 110,
+      py0: 20,
+      py1: 880,
+      topLight: 235,
+      bottomLight: 235,
+      noise: 40,
+      shadow: (t: number) => Math.min(1, 0.5 + 1.5 * t),
+    };
+    const g = longPicture(o);
+    for (let y = 0; y < o.h; y++) for (let x = 0; x < o.w; x++) if (x < 8 || x >= o.w - 6) g[y * o.w + x] = 0;
+    const b = paperBox(g, o.w, o.h)!;
+    expect(Math.abs(b.y0 - o.py0)).toBeLessThanOrEqual(8);
+    expect(Math.abs(b.x0 - o.px0)).toBeLessThanOrEqual(5);
+    expect(Math.abs(b.x1 - o.px1)).toBeLessThanOrEqual(5);
+  });
+
+  it('a receipt that fills most of the width: its top and bottom are found, not cut into', () => {
+    const o = { w: 140, h: 900, px0: 8, px1: 134, py0: 40, py1: 870, topLight: 215, bottomLight: 230 };
+    const b = paperBox(longPicture(o), o.w, o.h)!;
+    expect(Math.abs(b.y0 - o.py0)).toBeLessThanOrEqual(6);
+    expect(Math.abs(b.y1 - o.py1)).toBeLessThanOrEqual(6);
+  });
+
+  it('light wood around the receipt: the wood is not taken for paper', () => {
+    const o = { w: 140, h: 600, px0: 30, px1: 110, py0: 80, py1: 540, topLight: 235, bottomLight: 235 };
+    const g = longPicture(o);
+    for (let y = 0; y < o.h; y++)
+      for (let x = 0; x < o.w; x++)
+        if (!(x >= o.px0 && x < o.px1 && y >= o.py0 && y < o.py1)) g[y * o.w + x] = 150 + 40 * (Math.sin(x * 0.5) > 0 ? 1 : 0);
+    const b = paperBox(g, o.w, o.h)!;
+    expect(Math.abs(b.y0 - o.py0)).toBeLessThanOrEqual(6);
+    expect(Math.abs(b.x0 - o.px0)).toBeLessThanOrEqual(4);
+    expect(Math.abs(b.x1 - o.px1)).toBeLessThanOrEqual(4);
+  });
+});

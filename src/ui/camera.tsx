@@ -4,7 +4,7 @@ import { strings } from './strings';
 import { useBackLayer } from './backStack';
 import { isWeakDevice, nextLookDelay } from './device';
 import { useReceiptGuide } from './receiptGuide';
-import { composePhotos, grabGray } from '../scan/photoStitch';
+import { composePhotos, grabGray, type Box } from '../scan/photoStitch';
 import { placePhotos, type StitchPhoto } from '../scan/stitch';
 import { prepare } from '../scan/track';
 import { storageKey } from '../config';
@@ -230,6 +230,12 @@ function thumbnail(frame: HTMLCanvasElement): string {
 export const takenByHand = new WeakSet<File>();
 
 /**
+ * "Paragon" put together from parts: where the receipt was found in it (shares of the width and
+ * height). The crop screen starts its frame there; the table kept around it is there to frame by hand.
+ */
+export const receiptPaper = new WeakMap<File, Box>();
+
+/**
  * Full-screen camera inside the app. The sheet is outlined live; with "Auto" the picture is taken by
  * itself once the phone is held still. Pages are collected in a row and go to the crop screen on "Gotowe".
  */
@@ -376,13 +382,14 @@ export function LiveCamera({
       try {
         const { placed, cuts, agree } = placePhotos(parts.map((x) => x.receipt!));
         if (agree.some((a) => a < 0.65)) throw new Error('parts do not match'); // better separate photos than a wrong receipt
-        const blob = await composePhotos(
+        const { blob, paper } = await composePhotos(
           parts.map((x) => x.file),
           placed,
           cuts,
         );
         const whole = new File([blob], `paragon-${Date.now()}.jpg`, { type: 'image/jpeg', lastModified: Date.now() });
-        takenByHand.add(whole); // cut to the paper already: the crop screen starts from the whole picture
+        takenByHand.add(whole); // no sheet to look for: the frame starts on the receipt found (or the whole picture)
+        if (paper) receiptPaper.set(whole, paper);
         const at = kept.indexOf(parts[0]);
         kept = kept.filter((x) => !x.receipt);
         kept.splice(at, 0, { card: false, receipt: undefined, file: whole });

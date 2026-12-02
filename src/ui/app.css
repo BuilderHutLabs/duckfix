@@ -1560,6 +1560,15 @@ body.splashing .home .duck {
   background: var(--accent);
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
 }
+/* a long receipt's top/bottom edge: a short bar that moves the whole edge */
+.scan-edge {
+  height: 32px;
+  margin-top: -16px;
+}
+.scan-edge::after {
+  inset: 11px 9px;
+  border-radius: 6px;
+}
 .scan-actions {
   display: grid;
   grid-template-columns: 1fr 1fr;

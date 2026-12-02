@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
-import { findSheet, loadPhoto, warpPreview, warpToBlob, type Photo } from '../scan/warp';
+import { findSheet, loadPhoto, previewScale, warpPreview, warpToBlob, type Photo } from '../scan/warp';
 import { defaultQuad, fullQuad, type Quad } from '../scan/quad';
-import { openCamera, takenByHand } from './camera';
+import { openCamera, receiptPaper, takenByHand } from './camera';
 import { storageKey } from '../config';
 import type { ScanFilter, ScanLook } from '../scan/enhance';
 
@@ -31,6 +31,30 @@ function sidesFor(p: { width: number; height: number }): [number, number] | [] {
   const long = Math.max(p.width, p.height);
   return long > 2 * Math.min(p.width, p.height) ? [Math.max(2400, long), Math.max(3200, long)] : [];
 }
+
+/** A put-together receipt: the frame around the receipt found in it. */
+function receiptQuad(file: File, p: { width: number; height: number }): Quad | null {
+  const r = receiptPaper.get(file);
+  if (!r) return null;
+  const [x0, x1, y0, y1] = [r.x0 * p.width, r.x1 * p.width, r.y0 * p.height, r.y1 * p.height];
+  return [
+    { x: x0, y: y0 },
+    { x: x1, y: y0 },
+    { x: x1, y: y1 },
+    { x: x0, y: y1 },
+  ];
+}
+
+/**
+ * Where the frame starts: around a put-together receipt, the whole photo for one taken by hand, else
+ * the sheet found in it.
+ */
+function startQuad(file: File, p: Photo): Quad {
+  return receiptQuad(file, p) ?? (takenByHand.has(file) ? fullQuad(p.width, p.height) : (findSheet(p) ?? defaultQuad(p.width, p.height)));
+}
+
+/** A long, narrow picture (a receipt): its top and bottom edges get a handle each. */
+const isLong = (p: { width: number; height: number }) => p.height > 2 * p.width;
 
 function saveFilter(f: CropFilter): void {
   try {
@@ -85,8 +109,8 @@ export function ScanCrop({ file }: { file: File }) {
         loaded = p;
         if (!alive) return p.close();
         setPhoto(p);
-        // "Ręcznie": the user frames the page by hand, from the whole photo
-        setQuad(takenByHand.has(file) ? fullQuad(p.width, p.height) : (findSheet(p) ?? defaultQuad(p.width, p.height)));
+        // "Ręcznie": the user frames the page by hand, from the whole photo (a receipt: from the receipt found)
+        setQuad(startQuad(file, p));
       })
       .catch(() => {
         if (alive) {
@@ -163,6 +187,39 @@ export function ScanCrop({ file }: { file: File }) {
     el.addEventListener('pointercancel', up);
   };
 
+  /**
+   * The top (0) or bottom (1) edge of a long receipt dragged up or down: both its corners move
+   * together, so the receipt's end is framed in one go.
+   */
+  const dragEdge = (edge: 0 | 1) => (e: ReactPointerEvent<HTMLButtonElement>) => {
+    if (!photo || !stage.current) return;
+    e.preventDefault();
+    const el = e.currentTarget;
+    el.setPointerCapture?.(e.pointerId);
+    setDragging(true);
+    const [a, b] = edge === 0 ? [0, 1] : [3, 2];
+    const move = (ev: PointerEvent) => {
+      if (ev.pointerType === 'touch') setLens(4 + edge);
+      const r = stage.current!.getBoundingClientRect();
+      const y = Math.min(photo.height, Math.max(0, (ev.clientY - r.top - box.top) / box.scale));
+      setQuad((q) => {
+        if (!q) return q;
+        const dy = y - (q[a].y + q[b].y) / 2;
+        return q.map((p, k) => (k === a || k === b ? { x: p.x, y: Math.min(photo.height, Math.max(0, p.y + dy)) } : p)) as Quad;
+      });
+    };
+    const up = () => {
+      setDragging(false);
+      setLens(null);
+      el.removeEventListener('pointermove', move);
+      el.removeEventListener('pointerup', up);
+      el.removeEventListener('pointercancel', up);
+    };
+    el.addEventListener('pointermove', move);
+    el.addEventListener('pointerup', up);
+    el.addEventListener('pointercancel', up);
+  };
+
   /** This photo is a side of the card ("Dowód"), and whether another side of it is still waiting. */
   const isCard = s.scanCardFiles.includes(file);
   const cardLater = s.scanQueue.some((f) => s.scanCardFiles.includes(f));
@@ -221,7 +278,7 @@ export function ScanCrop({ file }: { file: File }) {
         const p = await loadPhoto(f);
         try {
           // a photo cut already (taken by hand, a filmed receipt) is kept whole, as on its own crop screen
-          const q = takenByHand.has(f) ? fullQuad(p.width, p.height) : (findSheet(p) ?? defaultQuad(p.width, p.height));
+          const q = startQuad(f, p);
           const blob = await warpToBlob(p, q, lookFor(filter, card), ...sidesFor(p));
           if (card) cardSides.push(blob);
           else await s.addScan(blob, at);
@@ -245,6 +302,18 @@ export function ScanCrop({ file }: { file: File }) {
   const position = s.scanTotal - s.scanQueue.length;
 
   const pts = quad?.map((p) => ({ x: box.left + p.x * box.scale, y: box.top + p.y * box.scale }));
+  const long = !!photo && isLong(photo);
+  /** the corners, then the middles of the top and bottom edges (a long receipt's edge handles) */
+  const spots = pts && [
+    ...pts,
+    { x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 },
+    { x: (pts[3].x + pts[2].x) / 2, y: (pts[3].y + pts[2].y) / 2 },
+  ];
+  /**
+   * How much the magnifier enlarges: a long receipt is shown small, so its ends are enlarged until
+   * the print can be read (as far as the preview is sharp).
+   */
+  const zoom = photo && long ? Math.max(LOUPE.zoom, Math.min(previewScale(photo.width, photo.height), 0.6) / box.scale) : LOUPE.zoom;
 
   const close = () => {
     const left = s.scanQueue.length + 1;
@@ -255,7 +324,11 @@ export function ScanCrop({ file }: { file: File }) {
   useBackLayer(true, close); // the phone's Back closes the crop screen
   const toggleWhole = () => {
     if (!photo) return;
-    setQuad(whole ? (findSheet(photo) ?? defaultQuad(photo.width, photo.height)) : fullQuad(photo.width, photo.height));
+    setQuad(
+      whole
+        ? (receiptQuad(file, photo) ?? findSheet(photo) ?? defaultQuad(photo.width, photo.height))
+        : fullQuad(photo.width, photo.height),
+    );
   };
 
   return (
@@ -280,6 +353,17 @@ export function ScanCrop({ file }: { file: File }) {
             <svg className="scan-outline" aria-hidden="true">
               <polygon points={pts.map((p) => `${p.x},${p.y}`).join(' ')} />
             </svg>
+            {long &&
+              ([0, 1] as const).map((edge) => (
+                <button
+                  key={`edge${edge}`}
+                  type="button"
+                  aria-label={edge === 0 ? strings.cropEdgeTop : strings.cropEdgeBottom}
+                  className="scan-handle scan-edge"
+                  style={{ left: spots![4 + edge].x, top: spots![4 + edge].y }}
+                  onPointerDown={dragEdge(edge)}
+                />
+              ))}
             {pts.map((p, i) => (
               <button
                 key={i}
@@ -296,17 +380,17 @@ export function ScanCrop({ file }: { file: File }) {
           </>
         )}
         {preview && <ScanPreview src={preview} />}
-        {photo && pts && lens !== null && (
+        {photo && spots && lens !== null && (
           <div
             className="loupe"
             aria-hidden="true"
             style={{
-              ...loupeSpot(pts[lens].x, pts[lens].y, stage.current?.clientWidth ?? 0),
+              ...loupeSpot(spots[lens].x, spots[lens].y, stage.current?.clientWidth ?? 0),
               width: LOUPE.size,
               height: LOUPE.size,
               backgroundImage: `url("${photo.url}")`,
-              backgroundSize: `${photo.width * box.scale * LOUPE.zoom}px ${photo.height * box.scale * LOUPE.zoom}px`,
-              backgroundPosition: `${LOUPE.size / 2 - (pts[lens].x - box.left) * LOUPE.zoom}px ${LOUPE.size / 2 - (pts[lens].y - box.top) * LOUPE.zoom}px`,
+              backgroundSize: `${photo.width * box.scale * zoom}px ${photo.height * box.scale * zoom}px`,
+              backgroundPosition: `${LOUPE.size / 2 - (spots[lens].x - box.left) * zoom}px ${LOUPE.size / 2 - (spots[lens].y - box.top) * zoom}px`,
             }}
           />
         )}

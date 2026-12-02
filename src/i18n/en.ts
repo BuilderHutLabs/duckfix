@@ -92,6 +92,8 @@ export const en: Strings = {
   cropRetake: 'Retake',
   cropHint: 'Drag the circles to the corners of the page.',
   cropCorner: (n) => `Corner ${n}`,
+  cropEdgeTop: 'Top edge of the receipt',
+  cropEdgeBottom: 'Bottom edge of the receipt',
 
   cropPreview: 'Page preview',
   previewHide: 'Hide preview',

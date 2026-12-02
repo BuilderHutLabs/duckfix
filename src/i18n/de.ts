@@ -92,6 +92,8 @@ export const de: Strings = {
   cropRetake: 'Wiederholen',
   cropHint: 'Ziehe die Kreise auf die Ecken der Seite.',
   cropCorner: (n) => `Ecke ${n}`,
+  cropEdgeTop: 'Obere Kante des Kassenbons',
+  cropEdgeBottom: 'Untere Kante des Kassenbons',
 
   cropPreview: 'Seitenvorschau',
   previewHide: 'Vorschau ausblenden',

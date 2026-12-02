@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState, type RefObject } from "react";
-import { grabGray } from "../scan/photoStitch";
-import type { StitchPhoto } from "../scan/stitch";
-import { align, apply, invert, prepare, type Mat } from "../scan/track";
-import { isWeakDevice } from "./device";
-import { strings } from "./strings";
+import { useEffect, useRef, useState, type RefObject } from 'react';
+import { grabGray } from '../scan/photoStitch';
+import type { StitchPhoto } from '../scan/stitch';
+import { align, apply, invert, prepare, type Mat } from '../scan/track';
+import { isWeakDevice } from './device';
+import { strings } from './strings';
 
 /** Width of the small frame the overlap is checked in (px); narrower on a slow phone. */
 const GRAB_W = 240;
@@ -23,7 +23,7 @@ const MAX_DOWN = 0.8;
 /** Agreement below this is no match (the paper's edges alone give about 0.5). */
 const MATCH = 0.65;
 
-export type GuideState = "first" | "more" | "ok" | "back" | "lost" | "dark";
+export type GuideState = 'first' | 'more' | 'ok' | 'back' | 'lost' | 'dark';
 
 /** One look takes `ms`; the next comes after twice that, but at least 4 times a second. */
 export function guideDelay(ms: number): number {
@@ -35,24 +35,19 @@ export function guideDelay(ms: number): number {
  * last photo of the receipt (`last`) a few times a second. It says whether to move further down or
  * back up; on a good overlap held still for a moment, `onSteady` takes the next photo.
  */
-export function useReceiptGuide(
-  video: RefObject<HTMLVideoElement>,
-  last: StitchPhoto | null,
-  enabled: boolean,
-  onSteady: () => void,
-) {
-  const [state, setState] = useState<GuideState>("first");
+export function useReceiptGuide(video: RefObject<HTMLVideoElement>, last: StitchPhoto | null, enabled: boolean, onSteady: () => void) {
+  const [state, setState] = useState<GuideState>('first');
   const [progress, setProgress] = useState(0);
   const steadyRef = useRef(onSteady);
   steadyRef.current = onSteady;
 
   useEffect(() => {
     if (!enabled) {
-      setState("first");
+      setState('first');
       setProgress(0);
       return;
     }
-    const canvas = document.createElement("canvas");
+    const canvas = document.createElement('canvas');
     const side = isWeakDevice() ? GRAB_W_WEAK : GRAB_W;
     let alive = true;
     let t: ReturnType<typeof setTimeout> | undefined;
@@ -73,12 +68,12 @@ export function useReceiptGuide(
       }
       if (!g) return;
       if (g.light < DARK) {
-        setState("dark");
+        setState('dark');
         setProgress(0);
         return;
       }
       if (!last) {
-        setState("first");
+        setState('first');
         setProgress(0);
         return;
       }
@@ -86,14 +81,11 @@ export function useReceiptGuide(
       // the last photo's size may differ (a slower phone grabs smaller): match in its pixels
       const k = last.w / g.w;
       const init: Mat = m ?? [1, 0, 0, 0, 1, -0.6 * last.h];
-      const r =
-        last.w === g.w
-          ? align(last.pic, cur, init, m ? 0.2 : 0.45)
-          : { m: init, ncc: 0 };
+      const r = last.w === g.w ? align(last.pic, cur, init, m ? 0.2 : 0.45) : { m: init, ncc: 0 };
       if (r.ncc < MATCH) {
         m = null;
         if (++bad >= 2) {
-          setState("lost");
+          setState('lost');
           setProgress(0);
         }
         stillSince = 0;
@@ -102,24 +94,23 @@ export function useReceiptGuide(
       bad = 0;
       m = r.m;
       // how far down the last photo the live picture's top is (share of its height)
-      const down =
-        (apply(invert(r.m), 0, (-g.h * k) / 2).y + last.h / 2) / last.h;
+      const down = (apply(invert(r.m), 0, (-g.h * k) / 2).y + last.h / 2) / last.h;
       const now = performance.now();
       const still = prevDown >= 0 && Math.abs(down - prevDown) < STILL;
       prevDown = down;
       if (down < MIN_DOWN) {
-        setState("more");
+        setState('more');
         stillSince = 0;
         setProgress(0);
         return;
       }
       if (down > MAX_DOWN) {
-        setState("back");
+        setState('back');
         stillSince = 0;
         setProgress(0);
         return;
       }
-      setState("ok");
+      setState('ok');
       if (!still) {
         stillSince = now;
         setProgress(0);
@@ -148,21 +139,21 @@ export function useReceiptGuide(
   }, [enabled, last, video]);
 
   const hint =
-    state === "dark"
+    state === 'dark'
       ? strings.receiptDark
-      : state === "first"
+      : state === 'first'
         ? strings.receiptFirst
-        : state === "more"
+        : state === 'more'
           ? strings.receiptMore
-          : state === "back"
+          : state === 'back'
             ? strings.receiptBack
-            : state === "lost"
+            : state === 'lost'
               ? strings.receiptLost
               : strings.receiptHold;
   return {
     state,
     progress,
     hint,
-    warn: state === "back" || state === "lost" || state === "dark",
+    warn: state === 'back' || state === 'lost' || state === 'dark',
   };
 }

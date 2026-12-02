@@ -44,13 +44,26 @@ async function decodeFull(file: Blob): Promise<ImageBitmap> {
   }
 }
 
-/** Shrinks a bitmap whose longest side is over the working size; the big one is freed at once. */
+/** A long, narrow picture (a receipt): kept at full size, as far as this many pixels (a put-together receipt fits). */
+export const LONG_PIXELS = MAX_CANVAS_PIXELS * 0.9;
+const isLongNarrow = (w: number, h: number) => Math.max(w, h) > 2 * Math.min(w, h);
+
+/**
+ * Shrinks a bitmap that is over the working size (a long, narrow one: over LONG_PIXELS);
+ * the big one is freed at once.
+ */
 async function shrink(bmp: ImageBitmap): Promise<ImageBitmap> {
   const long = Math.max(bmp.width, bmp.height);
-  // resizeWidth fixes only the width, so a portrait photo may come back 2400×3200: that is fine
-  if (long <= (WORK_SIDE * 4) / 3) return bmp;
-  const k = WORK_SIDE / long;
-  const c = canvas(Math.round(bmp.width * k), Math.round(bmp.height * k));
+  let k: number;
+  if (isLongNarrow(bmp.width, bmp.height)) {
+    k = Math.sqrt(LONG_PIXELS / (bmp.width * bmp.height));
+    if (k >= 1) return bmp;
+  } else {
+    // resizeWidth fixes only the width, so a portrait photo may come back 2400×3200: that is fine
+    if (long <= (WORK_SIDE * 4) / 3) return bmp;
+    k = WORK_SIDE / long;
+  }
+  const c = canvas(Math.max(1, Math.floor(bmp.width * k)), Math.max(1, Math.floor(bmp.height * k)));
   try {
     c.getContext('2d')!.drawImage(bmp, 0, 0, c.width, c.height);
     bmp.close();
@@ -65,14 +78,30 @@ async function decode(file: Blob): Promise<ImageBitmap> {
   try {
     // decode straight at the working size (Chrome/Android downsamples while decoding)
     bmp = await createImageBitmap(file, { imageOrientation: 'from-image', resizeWidth: WORK_SIDE, resizeQuality: 'high' });
+    if (isLongNarrow(bmp.width, bmp.height)) {
+      // a long receipt: 2400 px across would blow it up and the working size then crush it, so it
+      // is decoded at its own size instead (such a picture is not big: it is narrow)
+      bmp.close();
+      bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
+    }
   } catch {
     bmp = await decodeFull(file);
   }
   return shrink(bmp);
 }
 
+/**
+ * Preview px per photo px: the long side at most PREVIEW_SIDE, but a long, narrow picture (a receipt)
+ * keeps at least 800 px across (up to 6000 px long), so its ends can be read magnified.
+ */
+export function previewScale(w: number, h: number): number {
+  const long = Math.max(w, h);
+  const short = Math.min(w, h);
+  return Math.min(1, Math.max(PREVIEW_SIDE / long, Math.min(800 / short, 6000 / long)));
+}
+
 async function previewUrl(bmp: ImageBitmap): Promise<string> {
-  const k = Math.min(1, PREVIEW_SIDE / Math.max(bmp.width, bmp.height));
+  const k = previewScale(bmp.width, bmp.height);
   const c = canvas(Math.max(1, Math.round(bmp.width * k)), Math.max(1, Math.round(bmp.height * k)));
   try {
     c.getContext('2d')!.drawImage(bmp, 0, 0, c.width, c.height);
@@ -122,6 +151,15 @@ export function findSheet(photo: Photo): Quad | null {
   }
 }
 
+/** The frame's bounding box in the photo (whole pixels, a pixel of room around it, within the photo). */
+export function frameBox(q: Quad, pw: number, ph: number): { x: number; y: number; w: number; h: number } {
+  const x = Math.max(0, Math.floor(Math.min(...q.map((p) => p.x))) - 1);
+  const y = Math.max(0, Math.floor(Math.min(...q.map((p) => p.y))) - 1);
+  const x1 = Math.min(pw, Math.ceil(Math.max(...q.map((p) => p.x))) + 1);
+  const y1 = Math.min(ph, Math.ceil(Math.max(...q.map((p) => p.y))) + 1);
+  return { x, y, w: Math.max(1, x1 - x), h: Math.max(1, y1 - y) };
+}
+
 /**
  * Straightens the sheet inside `q` (photo pixels) into an upright JPEG, at most `maxSide` px on its
  * long side, sampled from a copy at most `sourceSide` px (both within the canvas budget).
@@ -134,15 +172,17 @@ export async function warpToBlob(
   sourceSide = SOURCE_SIDE,
 ): Promise<Blob> {
   const { w, h } = warpSize(q, maxSide);
-  // sample from a copy no larger than needed (and within the canvas budget)
-  const k = Math.min(1, sourceSide / Math.max(photo.width, photo.height), Math.sqrt(MAX_CANVAS_PIXELS / 2 / (photo.width * photo.height)));
-  const sw = Math.max(1, Math.round(photo.width * k));
-  const sh = Math.max(1, Math.round(photo.height * k));
+  // sample from a copy of only what is inside the frame, no larger than needed (and within the
+  // canvas budget): the table around a receipt does not take its sharpness
+  const b = frameBox(q, photo.width, photo.height);
+  const k = Math.min(1, sourceSide / Math.max(b.w, b.h), Math.sqrt(MAX_CANVAS_PIXELS / 2 / (b.w * b.h)));
+  const sw = Math.max(1, Math.round(b.w * k));
+  const sh = Math.max(1, Math.round(b.h * k));
   const src = canvas(sw, sh);
   const out = canvas(w, h);
   try {
     const sctx = src.getContext('2d', { willReadFrequently: true })!;
-    sctx.drawImage(photo.bitmap, 0, 0, sw, sh);
+    sctx.drawImage(photo.bitmap, b.x, b.y, b.w, b.h, 0, 0, sw, sh);
     const s = sctx.getImageData(0, 0, sw, sh).data;
     releaseCanvas(src);
 
@@ -155,7 +195,7 @@ export async function warpToBlob(
       { x: w, y: h },
       { x: 0, y: h },
     ];
-    const H = homography(rect, q.map((p) => ({ x: p.x * k, y: p.y * k })) as Quad);
+    const H = homography(rect, q.map((p) => ({ x: (p.x - b.x) * k, y: (p.y - b.y) * k })) as Quad);
     for (let y = 0; y < h; y++) {
       for (let x = 0; x < w; x++) {
         const p = applyHomography(H, { x: x + 0.5, y: y + 0.5 });

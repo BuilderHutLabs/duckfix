@@ -276,34 +276,121 @@ function agreement(T: Pyr['levels'][0], I: Pyr['levels'][0], m: Mat): number {
 }
 
 /**
- * The paper in a grey picture (w × h): the columns where paper shows and the rows from the first to
- * the last one with paper; null when no paper stands out from the table.
+ * The brightness that parts paper from the table in a histogram (`n` pixels): the first clear low
+ * below the paper's own peak (the brightest common brightness). Null when there is no clear low
+ * (all paper, or all table).
  */
-export function paperBox(gray: Uint8ClampedArray, w: number, h: number): { x0: number; x1: number; y0: number; y1: number } | null {
-  // paper is the brightest big part, the table (wood, cloth, its grain and shadows) the rest: the
-  // threshold sits nearer the paper, measured against this picture (a dim video still works)
-  const hist = new Float64Array(256);
-  for (const v of gray) hist[v]++;
+function paperCut(hist: Float64Array, n: number): number | null {
   const at = (share: number) => {
-    let n = 0;
-    for (let i = 0; i < 256; i++) if ((n += hist[i]) >= gray.length * share) return i;
+    let c = 0;
+    for (let i = 0; i < 256; i++) if ((c += hist[i]) >= n * share) return i;
     return 255;
   };
-  const table = at(0.5); // the table takes most of the picture (else there is little to cut off)
-  const paper = at(0.98);
-  if (paper - table < 15) return null;
-  const thr = table + (paper - table) * 0.6;
+  const lo = at(0.02);
+  const hi = at(0.98);
+  if (hi - lo < 15) return null;
+  const sm = new Float64Array(256);
+  for (let i = 0; i < 256; i++) {
+    let sum = 0;
+    let k = 0;
+    for (let j = Math.max(0, i - 3); j <= Math.min(255, i + 3); j++, k++) sum += hist[j];
+    sm[i] = sum / k;
+  }
+  // the paper's peak: the commonest brightness among the brightest 15%
+  let peak = at(0.85);
+  for (let i = peak; i <= hi; i++) if (sm[i] > sm[peak]) peak = i;
+  // down from it to the low before the brightness gets common again (the table, or its lighter grain)
+  let low = peak;
+  for (let i = peak - 1; i >= lo; i--) {
+    if (sm[i] < sm[low]) low = i;
+    else if (sm[low] < sm[peak] * 0.5 && sm[i] > sm[low] * 1.5 + n * 0.0005) break;
+  }
+  return low < peak - 4 && sm[low] < sm[peak] * 0.5 ? low : null;
+}
+
+/**
+ * Where the paper is in a picture of a receipt on a table (any light: dim, or darker at one end).
+ * A row in a shadow still counts as paper where the paper's place is clearly lighter than the table
+ * beside it, so the darker end of a long receipt is not taken for table. Null when no paper is seen.
+ */
+export function paperBox(gray: Uint8ClampedArray, w: number, h: number): { x0: number; x1: number; y0: number; y1: number } | null {
+  // black (0) is where no photo reaches: neither paper nor table, left out of the counts
+  const hist = new Float64Array(256);
+  for (const v of gray) hist[v]++;
+  const none = hist[0];
+  hist[0] = 0;
+  const seen = gray.length - none;
+  if (seen < gray.length * 0.05) return null;
+  let all = paperCut(hist, seen);
+  if (all === null) {
+    // no clear low: the old rule (the table takes most of the picture)
+    const at = (share: number) => {
+      let c = 0;
+      for (let i = 0; i < 256; i++) if ((c += hist[i]) >= seen * share) return i;
+      return 255;
+    };
+    if (at(0.98) - at(0.5) < 15) return null;
+    all = at(0.5) + (at(0.98) - at(0.5)) * 0.6;
+  }
+  const cut = all;
   const colPaper = new Float32Array(w);
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (gray[y * w + x] > thr) colPaper[x]++;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (gray[y * w + x] > cut) colPaper[x]++;
   let x0 = 0;
   let x1 = w;
-  while (x0 < w && colPaper[x0] < h * 0.03) x0++; // a column with any paper (a short receipt to one side too)
-  while (x1 > x0 && colPaper[x1 - 1] < h * 0.03) x1--;
+  // a column with paper in a fair share of the rows the fullest column has (a receipt that drifts to
+  // one side between photos too); a few light streaks of wood grain are not enough
+  let most = 0;
+  for (let x = 0; x < w; x++) most = Math.max(most, colPaper[x]);
+  const enough = Math.max(h * 0.03, most * 0.25);
+  while (x0 < w && colPaper[x0] < enough) x0++;
+  while (x1 > x0 && colPaper[x1 - 1] < enough) x1--;
   if (x1 - x0 < w * 0.1) return null;
+  // a row is paper where it has enough paper by the cut, or where the paper's place is clearly lighter
+  // than the table beside it in the same row: a shadow darkens both alike, so this holds in it too
+  const gap = Math.max(1, Math.round(w * 0.02));
+  /** the table's average light beside the paper's place in row `y` (-1: too little table there) */
+  const tableOf = (y: number) => {
+    let n = 0;
+    let sum = 0;
+    for (let x = 0; x < w; x++) {
+      if (x >= x0 - gap && x < x1 + gap) continue;
+      const v = gray[y * w + x];
+      if (v) {
+        sum += v;
+        n++;
+      }
+    }
+    return n >= Math.max(4, w * 0.08) ? sum / n : -1;
+  };
+  /** the average light of the paper's place in row `y` */
+  const paperOf = (y: number) => {
+    let sum = 0;
+    for (let x = x0; x < x1; x++) sum += gray[y * w + x];
+    return sum / (x1 - x0);
+  };
+  // how much lighter the paper is than the table, over the picture
+  let paperSum = 0;
+  let tableSum = 0;
+  let pairs = 0;
+  for (let y = 0; y < h; y += 4) {
+    const t = tableOf(y);
+    const p = paperOf(y);
+    if (t > 0 && p > cut) {
+      paperSum += p;
+      tableSum += t;
+      pairs++;
+    }
+  }
+  const contrast = pairs >= 5 ? paperSum / tableSum : 0;
+  const lighter = 1 + 0.4 * (contrast - 1);
   const rowPaper = (y: number) => {
     let n = 0;
-    for (let x = x0; x < x1; x++) if (gray[y * w + x] > thr) n++;
-    return n >= (x1 - x0) * 0.3;
+    for (let x = x0; x < x1; x++) if (gray[y * w + x] > cut) n++;
+    if (n >= (x1 - x0) * 0.3) return true;
+    if (contrast < 1.3) return false;
+    const t = tableOf(y);
+    const p = paperOf(y);
+    return t > 0 && p >= t * lighter && p - t >= 8;
   };
   let y0 = 0;
   let y1 = h;

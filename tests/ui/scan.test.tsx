@@ -17,6 +17,7 @@ vi.mock('../../src/scan/warp', () => ({
   findSheet: vi.fn(() => null),
   warpToBlob: vi.fn(async () => new Blob(['jpg'], { type: 'image/jpeg' })),
   warpPreview: vi.fn(async () => 'blob:preview'),
+  previewScale: vi.fn(() => 0.6),
 }));
 
 // what the live camera "sees" in each frame (a real canvas is needed for that)
@@ -38,7 +39,10 @@ const fullSheet = {
 const guideCtl = vi.hoisted(() => ({ down: 0.6, ncc: 0.9, light: 150, agree: 0.9 }));
 vi.mock('../../src/scan/photoStitch', () => ({
   grabGray: vi.fn(() => ({ gray: new Uint8ClampedArray(240 * 180), w: 240, h: 180, light: guideCtl.light })),
-  composePhotos: vi.fn(async () => new Blob(['receipt'], { type: 'image/jpeg' })),
+  composePhotos: vi.fn(async () => ({
+    blob: new Blob(['receipt'], { type: 'image/jpeg' }),
+    paper: { x0: 0.1, y0: 0.2, x1: 0.9, y1: 0.8 },
+  })),
 }));
 vi.mock('../../src/scan/stitch', async (orig) => ({
   ...(await orig<typeof import('../../src/scan/stitch')>()),
@@ -523,6 +527,60 @@ describe('built-in camera', () => {
       expect(screen.queryByText(strings.cropPageOf(1, 3))).toBeNull(); // one photo to crop, not three
       await act(async () => fireEvent.click(screen.getByRole('button', { name: strings.cropDone })));
       await waitFor(() => expect(deps.importFiles).toHaveBeenCalledTimes(1));
+    });
+
+    it('the put-together receipt: the frame starts on the receipt found, the table around it kept to frame by hand', async () => {
+      const warp = await import('../../src/scan/warp');
+      guideCtl.down = 0.3;
+      await openReceipt();
+      await shoot();
+      await shoot();
+      // the put-together picture: long and narrow
+      vi.mocked(warp.loadPhoto).mockResolvedValueOnce({
+        width: 1000,
+        height: 6000,
+        url: 'blob:receipt',
+        bitmap: {},
+        close: vi.fn(),
+      } as never);
+      await act(async () => fireEvent.click(screen.getByRole('button', { name: strings.cameraDone(2) })));
+      await screen.findByRole('dialog', { name: strings.cropTitle });
+      const corner = (i: number) => screen.getAllByRole('slider')[i].getAttribute('aria-valuetext');
+      await waitFor(() => expect(corner(0)).toBe('100, 1200'));
+      expect(corner(2)).toBe('900, 4800');
+      fireEvent.click(screen.getByRole('button', { name: strings.cropWhole }));
+      expect(corner(0)).toBe('0, 0');
+      fireEvent.click(screen.getByRole('button', { name: strings.cropDetect }));
+      expect(corner(0)).toBe('100, 1200');
+    });
+
+    it('a long receipt: its top edge is moved up in one go (both top corners), with a magnifier', async () => {
+      const warp = await import('../../src/scan/warp');
+      guideCtl.down = 0.3;
+      await openReceipt();
+      await shoot();
+      await shoot();
+      vi.mocked(warp.loadPhoto).mockResolvedValueOnce({
+        width: 1000,
+        height: 6000,
+        url: 'blob:receipt',
+        bitmap: {},
+        close: vi.fn(),
+      } as never);
+      await act(async () => fireEvent.click(screen.getByRole('button', { name: strings.cameraDone(2) })));
+      const top = await screen.findByRole('button', { name: strings.cropEdgeTop });
+      expect(screen.getByRole('button', { name: strings.cropEdgeBottom })).toBeTruthy();
+      const corner = (i: number) => screen.getAllByRole('slider')[i].getAttribute('aria-valuetext');
+      await waitFor(() => expect(corner(0)).toBe('100, 1200'));
+      const t = { pointerId: 3, pointerType: 'touch' };
+      fireEvent.pointerDown(top, { ...t, clientX: 0, clientY: 0 });
+      // the stage has no size here: the photo sits at scale 1, its top 3000 px above the stage's
+      fireEvent.pointerMove(top, { ...t, clientX: 0, clientY: -2200 });
+      expect(document.querySelector('.loupe')).not.toBeNull();
+      fireEvent.pointerUp(top, t);
+      expect(corner(0)).toBe('100, 800');
+      expect(corner(1)).toBe('900, 800');
+      expect(corner(2)).toBe('900, 4800'); // the bottom stays
     });
 
     it('parts that do not match: they stay separate photos (better than a wrong receipt)', async () => {

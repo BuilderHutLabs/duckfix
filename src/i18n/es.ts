@@ -92,6 +92,8 @@ export const es: Strings = {
   cropRetake: 'Repetir',
   cropHint: 'Arrastra los círculos a las esquinas de la página.',
   cropCorner: (n) => `Esquina ${n}`,
+  cropEdgeTop: 'Borde superior del recibo',
+  cropEdgeBottom: 'Borde inferior del recibo',
 
   cropPreview: 'Vista previa de la página',
   previewHide: 'Ocultar vista previa',
