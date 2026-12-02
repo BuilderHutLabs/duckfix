@@ -31,10 +31,12 @@ describe('PDF tools under ⋯ in the editor', () => {
       strings.toolAttach,
       strings.toolSplit,
       strings.toolDelete,
+      strings.toolReorder,
       strings.toolToJpg,
     ])
       expect(tile(name)).toBeTruthy();
     expect(screen.queryByRole('button', { name: strings.toolMerge })).toBeNull();
+    expect(screen.queryByRole('button', { name: strings.toolFix })).toBeNull(); // it fixes a file as it opens: start screen only
     expect(screen.getByRole('button', { name: strings.select })).toBeTruthy();
     expect(screen.getByRole('button', { name: strings.pageLook })).toBeTruthy();
   });
@@ -77,7 +79,7 @@ describe('Usuń strony', () => {
   it('picked pages are marked for deleting; the bar says how many go', () => {
     start();
     expect(document.querySelector('.grid.deleting')).not.toBeNull();
-    const go = () => screen.getByRole('button', { name: strings.deleteCount(0) }) as HTMLButtonElement;
+    const go = () => screen.getByRole('button', { name: strings.toolDelete }) as HTMLButtonElement; // nothing picked yet
     expect(go().disabled).toBe(true);
     fireEvent.click(pageBtn(2));
     fireEvent.click(pageBtn(3));

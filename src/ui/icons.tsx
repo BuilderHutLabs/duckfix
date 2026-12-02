@@ -85,6 +85,15 @@ export const IconCamera = (p: IconProps) => (
 );
 
 /* ---- PDF tools ---- */
+/** "Popraw skan": a page turning round. */
+export const IconFix = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M21 12a9 9 0 1 1-3-6.7L21 8" />
+    <path d="M21 3v5h-5" />
+    <rect x="9" y="8.5" width="6" height="7" rx="1" />
+  </Svg>
+);
+
 export const IconCompress = (p: IconProps) => (
   <Svg {...p}>
     <path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7" />

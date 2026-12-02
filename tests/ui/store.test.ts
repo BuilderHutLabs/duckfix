@@ -3,6 +3,7 @@ import { createAppStore, mergeAnalysis } from '../../src/ui/store';
 import type { PageAnalysis } from '../../src/pipeline/analyze';
 import type { StoreDeps } from '../../src/ui/store';
 import { docWithFlags, fakeDeps, page, source } from './fixtures';
+import { strings } from '../../src/ui/strings';
 
 const result = (pageId: string, over: Partial<PageAnalysis> = {}): PageAnalysis => ({
   pageId,
@@ -366,5 +367,69 @@ describe('PDF tools: one tool at a time', () => {
     await store.open([new File(['x'], 'zly.pdf')], 'compress');
     expect(store.getState().tool).toBeNull();
     expect(store.getState().saveSheetOpen).toBe(false);
+  });
+});
+
+describe('Popraw skan', () => {
+  const deskewOff = () => {
+    const map = new Map<string, string>([['wduck.deskew', '0']]);
+    return { getItem: (k: string) => map.get(k) ?? null, setItem: (k: string, v: string) => void map.set(k, v) };
+  };
+
+  it('straightens the pages even when straightening is off in the settings', async () => {
+    const { analyzePages } = controllableAnalysis();
+    const store = createAppStore(fakeDeps({ analyzePages, storage: deskewOff() }));
+    expect(store.getState().deskew).toBe(false);
+    await store.open([new File(['x'], 'krzywy.pdf')], 'fix');
+    await flush();
+    expect(vi.mocked(analyzePages).mock.calls[0][3]).toMatchObject({ deskew: true });
+    expect(store.getState().deskew).toBe(false); // the setting itself stays as it was
+  });
+
+  it('when the pages are done: says how many were fixed and offers saving', async () => {
+    const { ctl, analyzePages } = controllableAnalysis();
+    const deps = fakeDeps({
+      analyzePages,
+      importFiles: vi.fn(async () => ({ sources: [source], pages: [unanalyzed('a'), unanalyzed('b'), unanalyzed('c')] })),
+    });
+    const store = createAppStore(deps);
+    await store.open([new File(['x'], 'krzywy.pdf')], 'fix');
+    await flush();
+    expect(store.getState().saveSheetOpen).toBe(false); // not before the pages are fixed
+    ctl.onResult!(result('a', { rotation: 180, skewDeg: 0, flags: [] }));
+    ctl.onResult!(result('b', { rotation: 0, skewDeg: 2.5, flags: [] }));
+    ctl.onResult!(result('c', { rotation: 0, skewDeg: 0, flags: [] }));
+    ctl.finish!();
+    await flush();
+    expect(store.getState().notice).toBe(strings.fixedNotice(2));
+    expect(store.getState().saveSheetOpen).toBe(true);
+    expect(store.getState().tool).toBeNull();
+  });
+
+  it('nothing to fix: says so', async () => {
+    const { ctl, analyzePages } = controllableAnalysis();
+    const deps = fakeDeps({ analyzePages, importFiles: vi.fn(async () => ({ sources: [source], pages: [unanalyzed('a')] })) });
+    const store = createAppStore(deps);
+    await store.open([new File(['x'], 'prosty.pdf')], 'fix');
+    await flush();
+    ctl.onResult!(result('a', { rotation: 0, skewDeg: 0.1, flags: [] }));
+    ctl.finish!();
+    await flush();
+    expect(store.getState().notice).toBe(strings.fixedNone);
+  });
+});
+
+describe('Popraw skan when the fixing fails', () => {
+  it('says the error, not that nothing needed fixing', async () => {
+    const analyzePages = vi.fn(async () => {
+      throw new Error('broken');
+    });
+    const store = createAppStore(fakeDeps({ analyzePages }));
+    await store.open([new File(['x'], 'krzywy.pdf')], 'fix');
+    await flush();
+    await flush();
+    expect(store.getState().error).toBe(strings.analysisError);
+    expect(store.getState().notice).not.toBe(strings.fixedNone);
+    expect(store.getState().tool).toBeNull();
   });
 });

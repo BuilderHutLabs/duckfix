@@ -1,10 +1,11 @@
 import type { ReactNode } from 'react';
 import type { Tool } from './store';
 import { strings } from './strings';
-import { IconCompress, IconConvert, IconLock, IconMerge, IconOrder, IconSplit, IconTrash, IconUnlock } from './icons';
+import { IconCompress, IconConvert, IconFix, IconLock, IconMerge, IconOrder, IconSplit, IconTrash, IconUnlock } from './icons';
 
 /** Each tool's picture and colour (the same on the start screen and under ⋯ in the editor). */
 const LOOK: Record<Tool, { icon: ReactNode; tint: number }> = {
+  fix: { icon: <IconFix size={19} />, tint: 0 },
   compress: { icon: <IconCompress size={19} />, tint: 1 },
   encrypt: { icon: <IconLock size={19} />, tint: 2 },
   merge: { icon: <IconMerge size={19} />, tint: 3 },
@@ -18,6 +19,7 @@ const LOOK: Record<Tool, { icon: ReactNode; tint: number }> = {
 /** The tools' names on the start screen. */
 export const toolName = (t: Tool): string =>
   ({
+    fix: strings.toolFix,
     compress: strings.toolCompress,
     encrypt: strings.toolEncrypt,
     merge: strings.toolMerge,

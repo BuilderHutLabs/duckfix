@@ -70,7 +70,7 @@ describe('Home: PDF tools', () => {
   const picker = () => document.querySelector('.home input[type=file]:not([capture])') as HTMLInputElement;
   const tile = (name: string) => screen.getByRole('button', { name });
 
-  it('shows the tools under the two big buttons (Kolejność stron and Odblokuj come later)', () => {
+  it('shows the tools under the two big buttons (Odblokuj comes later)', () => {
     render(<App store={createAppStore(fakeDeps())} />);
     expect(screen.getByRole('heading', { name: strings.toolsTitle })).toBeTruthy();
     for (const name of [
@@ -79,10 +79,11 @@ describe('Home: PDF tools', () => {
       strings.toolMerge,
       strings.toolSplit,
       strings.toolDelete,
+      strings.toolReorder,
       strings.toolConvert,
+      strings.toolFix,
     ])
       expect(tile(name)).toBeTruthy();
-    expect(screen.queryByRole('button', { name: strings.toolReorder })).toBeNull();
     expect(screen.queryByRole('button', { name: strings.toolUnlock })).toBeNull();
   });
 
@@ -91,7 +92,7 @@ describe('Home: PDF tools', () => {
     const row = document.querySelector('.home-panel .tool-row') as HTMLElement;
     expect(row).not.toBeNull();
     const names = [...row.querySelectorAll('.tool-tile')].map((b) => b.getAttribute('aria-label'));
-    expect(names.slice(0, 4)).toEqual([strings.toolCompress, strings.toolMerge, strings.toolSplit, strings.toolEncrypt]);
+    expect(names.slice(0, 4)).toEqual([strings.toolFix, strings.toolCompress, strings.toolMerge, strings.toolSplit]);
   });
 
   it('"Wszystkie" opens every tool in a sheet; a tool from it asks for the file and the sheet closes', () => {

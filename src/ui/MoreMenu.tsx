@@ -10,8 +10,8 @@ import type { Tool } from './store';
 import { FILE_ACCEPT } from './Home';
 import { isSinglePhoto } from './camera';
 
-/** "Narzędzia dla tego dokumentu" (Kolejność stron joins with its dragging mode). */
-const EDITOR_TOOLS: readonly Tool[] = ['compress', 'encrypt', 'merge', 'split', 'delete', 'convert'];
+/** "Narzędzia dla tego dokumentu" ("Popraw skan" fixes a file as it opens: on the start screen only). */
+const EDITOR_TOOLS: readonly Tool[] = ['compress', 'encrypt', 'merge', 'split', 'delete', 'reorder', 'convert'];
 
 /** The ⋯ popover of the review top bar: the PDF tools, select mode, deskew switch, diagnostics. */
 export function MoreMenu() {

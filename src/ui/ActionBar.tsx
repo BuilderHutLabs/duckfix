@@ -27,7 +27,7 @@ export function ActionBar() {
           {strings.cancel}
         </button>
         <button type="button" className="btn btn-danger" disabled={n === 0 || all} onClick={() => s.remove(s.selection)}>
-          {strings.deleteCount(n)}
+          {n ? strings.deleteCount(n) : strings.toolDelete}
         </button>
       </footer>
     );

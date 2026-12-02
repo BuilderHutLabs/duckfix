@@ -51,7 +51,7 @@ import { strings } from './strings';
 export type Phase = 'home' | 'analyzing' | 'review';
 
 /** "Narzędzia PDF": what the user set out to do (a tile on the start screen, or ⋯ in the editor). */
-export type Tool = 'compress' | 'encrypt' | 'merge' | 'split' | 'delete' | 'reorder' | 'convert' | 'unlock';
+export type Tool = 'fix' | 'compress' | 'encrypt' | 'merge' | 'split' | 'delete' | 'reorder' | 'convert' | 'unlock';
 /** Tools shown as the save sheet with only their part of it. */
 export const SHEET_TOOLS: readonly Tool[] = ['compress', 'encrypt', 'split', 'convert'];
 
@@ -196,6 +196,8 @@ function browserDeps(): StoreDeps {
 const DESKEW_KEY = storageKey('wduck.deskew');
 const ANALYZE = { concurrency: 2, maxSide: ANALYSIS_MAX_SIDE } as const;
 const SAVE_DOC_DELAY_MS = 500;
+/** "Popraw skan": a page straightened by at least this much counts as fixed (degrees). */
+const FIXED_SKEW_DEG = 0.5;
 /** Names of the files downloaded so far (so a repeat gets " (2)" instead of the phone's question). */
 const DOWNLOADED_KEY = storageKey('duckfix-downloaded');
 /** While changes keep coming (analysis progress), the doc is still saved at least this often. */
@@ -484,9 +486,20 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
     return s;
   };
 
-  const runAnalysis = async (pages: Page[]) => {
+  /** "Popraw skan" is done: how many pages were turned or straightened, then saving. */
+  const finishFix = () => {
+    const fixed = history.present.pages.filter(
+      (p) => p.analyzed && ((p.autoRotation ?? 0) !== 0 || Math.abs(p.skewDeg) >= FIXED_SKEW_DEG),
+    ).length;
+    set({ tool: null, notice: fixed ? strings.fixedNotice(fixed) : strings.fixedNone });
+    actions.openSaveSheet();
+  };
+
+  /** `deskew`: straighten even when the setting is off ("Popraw skan"). */
+  const runAnalysis = async (pages: Page[], opts: { deskew?: boolean } = {}) => {
     const todo = pages.filter((p) => !p.analyzed);
     if (todo.length === 0) return;
+    const deskew = opts.deskew || state.deskew;
     const own = session;
     const { signal } = own.controller;
     const current = () => own === session && !signal.aborted;
@@ -517,13 +530,17 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
           history.mapAll((d) => mergeAnalysis(d, a));
           set({ progress: { ...state.progress, done: state.progress.done + 1 } });
         },
-        { ...ANALYZE, deskew: state.deskew, signal },
+        { ...ANALYZE, deskew, signal },
       );
     } catch {
-      if (current()) set({ error: strings.analysisError });
+      // "Popraw skan" did not get to fix the pages: the error says so, not "nothing to fix"
+      if (current()) set({ error: strings.analysisError, tool: state.tool === 'fix' ? null : state.tool });
     } finally {
       own.runs--;
-      if (own === session && own.runs === 0 && state.phase === 'analyzing') set({ phase: 'review' });
+      if (own === session && own.runs === 0 && state.phase === 'analyzing') {
+        set({ phase: 'review' });
+        if (state.tool === 'fix') finishFix();
+      }
     }
   };
 
@@ -548,7 +565,7 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
 
   const actions = {
     /** Shows a document right away and analyzes its unanalyzed pages in the background. */
-    load(doc: Doc, sources: SourceFile[]) {
+    load(doc: Doc, sources: SourceFile[], opts: { deskew?: boolean } = {}) {
       closeSession();
       history = createHistory(doc);
       persistedDoc = doc;
@@ -565,7 +582,7 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
         exportProgress: null,
         restorable: false,
       });
-      void runAnalysis(doc.pages);
+      void runAnalysis(doc.pages, opts);
     },
 
     /** Opens files as a new document; `tool` (a tile on the start screen) starts once it is open. */
@@ -575,7 +592,7 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
       set({ busy: 'opening', error: null, docsOpen: false });
       try {
         const { sources, pages } = await deps.importFiles(files);
-        actions.load({ pages }, sources);
+        actions.load({ pages }, sources, { deskew: tool === 'fix' });
         docId = crypto.randomUUID();
         docName = null;
         saveAll();
@@ -595,7 +612,11 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
       } else if (tool === 'delete') set({ tool, selecting: true, selection: new Set() });
       else if (tool === 'reorder') set({ tool, selecting: false, selection: new Set() });
       else if (tool === 'merge') set({ tool: null, notice: strings.toolMergeHint });
-      else set({ tool: null });
+      else if (tool === 'fix') {
+        // the pages are being fixed: the result is told when they are done
+        set({ tool });
+        if (state.phase !== 'analyzing') finishFix();
+      } else set({ tool: null });
     },
 
     /** Leaves the tool (its mode ends too). */
