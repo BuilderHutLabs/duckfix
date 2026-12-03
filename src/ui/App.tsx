@@ -14,6 +14,7 @@ import { CameraInput, openCamera } from './camera';
 import { useIncomingFiles } from '../share/incoming';
 import { Progress } from './Progress';
 import { ReviewGrid } from './ReviewGrid';
+import { MergeScreen } from './MergeScreen';
 import { Diagnostics, DIAG_HASH } from './Diagnostics';
 import { UpdatePrompt } from './UpdatePrompt';
 import { strings } from './strings';
@@ -98,7 +99,7 @@ function WarmUp() {
 }
 
 function Shell() {
-  const { phase, diagnostics, openDiagnostics, closeDiagnostics, flushSession, goHome } = useAppStore();
+  const { phase, diagnostics, openDiagnostics, closeDiagnostics, flushSession, goHome, tool } = useAppStore();
   // the phone's Back from a document: to the home screen (the document stays in "Moje dokumenty")
   useBackLayer(phase !== 'home' && !diagnostics, goHome);
 
@@ -147,6 +148,13 @@ function Shell() {
           <Home />
           <PasswordPromptHost />
         </>
+      ) : tool === 'merge' ? (
+        <div className="review tool-screen">
+          <ErrorBanner />
+          <MergeScreen />
+          <SaveSheetHost />
+          <PasswordPromptHost />
+        </div>
       ) : (
         <div className="review">
           {/* one sticky block: the error banner shows below the toolbar, never over it */}
