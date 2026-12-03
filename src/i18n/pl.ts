@@ -417,7 +417,7 @@ export const pl = {
   inkBlack: 'Czarny tusz',
   tourTitle: 'Kaczka pomocnik',
   welcomeTitle: 'Kwa, cześć!',
-  welcomeLead: 'DuckFix robi porządne PDF-y ze zdjęć i plików.',
+  welcomeLead: 'Twój skaner i edytor PDF w kieszeni.',
   welcomePoints: [
     'Zrób zdjęcie kartki albo otwórz plik.',
     'Wyprostuję i obrócę strony sama.',

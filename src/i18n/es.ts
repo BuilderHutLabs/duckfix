@@ -409,7 +409,7 @@ export const es: Strings = {
   inkBlack: 'Tinta negra',
   tourTitle: 'Pato ayudante',
   welcomeTitle: '¡Cuac, hola!',
-  welcomeLead: 'DuckFix hace PDF limpios con fotos y archivos.',
+  welcomeLead: 'Tu escáner y editor de PDF en el bolsillo.',
   welcomePoints: [
     'Haz una foto de una hoja o abre un archivo.',
     'Yo enderezo y giro las páginas.',

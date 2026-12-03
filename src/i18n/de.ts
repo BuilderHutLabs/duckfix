@@ -409,7 +409,7 @@ export const de: Strings = {
   inkBlack: 'Schwarze Tinte',
   tourTitle: 'Enten-Helfer',
   welcomeTitle: 'Quak, hallo!',
-  welcomeLead: 'DuckFix macht saubere PDFs aus Fotos und Dateien.',
+  welcomeLead: 'Dein PDF-Scanner und -Editor für die Hosentasche.',
   welcomePoints: [
     'Fotografiere ein Blatt oder öffne eine Datei.',
     'Ich richte die Seiten selbst gerade und drehe sie.',
