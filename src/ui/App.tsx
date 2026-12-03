@@ -15,6 +15,7 @@ import { useIncomingFiles } from '../share/incoming';
 import { Progress } from './Progress';
 import { ReviewGrid } from './ReviewGrid';
 import { MergeScreen } from './MergeScreen';
+import { SplitScreen } from './SplitScreen';
 import { Diagnostics, DIAG_HASH } from './Diagnostics';
 import { UpdatePrompt } from './UpdatePrompt';
 import { strings } from './strings';
@@ -148,10 +149,10 @@ function Shell() {
           <Home />
           <PasswordPromptHost />
         </>
-      ) : tool === 'merge' ? (
+      ) : tool === 'merge' || tool === 'split' ? (
         <div className="review tool-screen">
           <ErrorBanner />
-          <MergeScreen />
+          {tool === 'merge' ? <MergeScreen /> : <SplitScreen />}
           <SaveSheetHost />
           <PasswordPromptHost />
         </div>

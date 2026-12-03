@@ -5101,3 +5101,120 @@ button.live-camera-thumb {
 .doc-more-list button:disabled {
   opacity: 0.4;
 }
+.split-modes {
+  margin: 12px 16px 2px;
+}
+.split-modes button {
+  color: var(--text);
+}
+.split-tip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+.split-tip-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #fff;
+}
+.split-every {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  margin: 10px 16px 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+.split-every .btn-icon {
+  font-size: 22px;
+  font-weight: 500;
+}
+.split-grid {
+  padding-top: 12px;
+  padding-bottom: calc(150px + env(safe-area-inset-bottom));
+}
+/* each part has its colour: the frame and the part's number */
+.split-thumb {
+  border-color: var(--c);
+  cursor: default;
+}
+.split-part-tag {
+  position: absolute;
+  right: 8px;
+  top: 8px;
+  min-width: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--c);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+}
+/* scissors in the gap before a page: grey when off, an orange circle and a dashed line when cut */
+.split-cut {
+  color: #aeaeb2;
+  line-height: 0;
+}
+.split-cut span {
+  position: relative;
+  z-index: 1;
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+}
+.split-cut.on {
+  color: #fff;
+}
+.split-cut.on span {
+  background: var(--accent);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+}
+.split-cut.on::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: -26px;
+  bottom: -26px;
+  border-left: 2px dashed var(--accent);
+  transform: translateX(-1px);
+}
+.split-chips {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.split-chip {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--c) 14%, transparent);
+  color: var(--c);
+  font-size: 12.5px;
+  font-weight: 700;
+}
+.split-chip::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--c);
+}
+.split-summary {
+  margin: 4px 0 10px;
+}
