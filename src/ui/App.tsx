@@ -5,6 +5,7 @@ import { useLanguage } from '../i18n';
 import { AppStoreProvider, createAppStore, useAppStore, type AppStore } from './store';
 import { Home } from './Home';
 import { Toolbar } from './Toolbar';
+import { QuickActions } from './QuickActions';
 import { ActionBar } from './ActionBar';
 import { SaveSheet } from './SaveSheet';
 import { PasswordPrompt } from './PasswordPrompt';
@@ -167,6 +168,7 @@ function Shell() {
             <NoticeBanner />
           </div>
           <ReviewGrid />
+          <QuickActions />
           <ActionBar />
           <SaveSheetHost />
           <FilterSheetHost />

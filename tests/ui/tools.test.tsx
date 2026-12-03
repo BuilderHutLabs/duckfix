@@ -3,7 +3,6 @@ import { App } from '../../src/ui/App';
 import { createAppStore } from '../../src/ui/store';
 import { strings } from '../../src/ui/strings';
 import { docWithFlags, fakeDeps, source } from './fixtures';
-import { dragEndAction } from '../../src/ui/ReviewGrid';
 
 vi.mock('../../src/imaging/render', () => ({
   renderPage: vi.fn(() => new Promise(() => {})),
@@ -140,24 +139,12 @@ describe('Kolejność stron', () => {
     expect(store.getState().doc.pages[0].rotation).toBe(0);
   });
 
-  it('"Gotowe" ends it; afterwards a tap turns a page again', () => {
+  it('"Gotowe" ends it; afterwards a tap shows the page again', () => {
     const store = start();
     fireEvent.click(screen.getByRole('button', { name: strings.selectDone }));
     expect(store.getState().tool).toBeNull();
     expect(document.querySelector('.grid.reordering')).toBeNull();
     fireEvent.click(pageBtn(1));
-    expect(store.getState().doc.pages[0].rotation).toBe(90);
-  });
-});
-
-describe('what letting go of a dragged page does', () => {
-  const base = { reordering: false, selecting: false, mouse: false, holdRelease: false, moved: true };
-  it('let go where it started (a hold): the preview — but not while reordering', () => {
-    expect(dragEndAction({ ...base, holdRelease: true, moved: false })).toBe('preview');
-    expect(dragEndAction({ ...base, holdRelease: true, moved: false, reordering: true })).toBe('none');
-  });
-  it('let go over another page: the page moves', () => {
-    expect(dragEndAction(base)).toBe('move');
-    expect(dragEndAction({ ...base, reordering: true })).toBe('move');
+    expect(store.getState().previewId).toBe('p1');
   });
 });

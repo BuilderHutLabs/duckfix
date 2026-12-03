@@ -1,6 +1,6 @@
-import { useAppStore } from './store';
+import { isFlagged, useAppStore } from './store';
 import { strings } from './strings';
-import { IconDuplicate, IconFileOut, IconLook, IconRotate, IconShare, IconTrash } from './icons';
+import { IconDuplicate, IconFileOut, IconLook, IconRotate, IconRotateLeft, IconShare, IconTrash } from './icons';
 
 /** Bottom bar of the review screen: save (or share) normally, rotate / remove while selecting. */
 export function ActionBar() {
@@ -29,6 +29,46 @@ export function ActionBar() {
         </button>
         <button type="button" className="btn btn-danger" disabled={n === 0 || all} onClick={() => s.remove(s.selection)}>
           {n ? strings.deleteCount(n) : strings.toolDelete}
+        </button>
+      </footer>
+    );
+  }
+
+  // "Obróć": the picked pages turn together, or every page shown at once
+  if (s.rotating) {
+    const n = s.selection.size;
+    const shown = s.filterFlagged ? s.doc.pages.filter(isFlagged) : s.doc.pages;
+    return (
+      <footer className="action-bar action-bar-rotate">
+        {s.selecting ? (
+          <>
+            <button type="button" className="btn rotate-btn" disabled={n === 0} onClick={() => s.rotate(s.selection, -90)}>
+              <IconRotateLeft size={18} />
+              {strings.rotateLeft}
+            </button>
+            <button type="button" className="btn rotate-btn" disabled={n === 0} onClick={() => s.rotate(s.selection, 90)}>
+              <IconRotate size={18} />
+              {strings.rotateRight}
+            </button>
+          </>
+        ) : (
+          <button
+            type="button"
+            className="btn rotate-btn"
+            disabled={shown.length === 0}
+            onClick={() =>
+              s.rotate(
+                shown.map((p) => p.id),
+                90,
+              )
+            }
+          >
+            <IconRotate size={18} />
+            {strings.rotateAll}
+          </button>
+        )}
+        <button type="button" className="btn btn-primary" onClick={() => s.endRotating()}>
+          {strings.selectDone}
         </button>
       </footer>
     );

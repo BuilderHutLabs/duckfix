@@ -38,7 +38,7 @@ describe('editor: document line', () => {
     setup(2, {}, `${long}.pdf`);
     const name = document.querySelector('.doc-line-name') as HTMLElement;
     expect(name.textContent).toBe(long);
-    expect(name.getAttribute('title')).toBe(long);
+    expect(name.closest('button')?.getAttribute('title')).toBe(long);
   });
 
   it('is hidden while selecting', () => {

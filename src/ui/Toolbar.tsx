@@ -38,20 +38,52 @@ export function Toolbar() {
     );
   }
 
+  // "Obróć": a tap turns a page; Cofnij stays at hand
+  if (s.rotating) {
+    return (
+      <header className="toolbar">
+        <button
+          type="button"
+          className="btn btn-icon"
+          aria-label={strings.rotateExit}
+          title={strings.rotateExit}
+          onClick={() => s.endRotating()}
+        >
+          <IconClose />
+        </button>
+        <span className="toolbar-title-2">
+          <strong>{s.filterFlagged ? strings.rotateCheckHint(flagged) : strings.rotateMode}</strong>
+          <span>{strings.rotateHint}</span>
+        </span>
+        <span className="toolbar-spacer" />
+        <button
+          type="button"
+          className="btn btn-icon"
+          aria-label={strings.undo}
+          title={strings.undo}
+          disabled={!s.canUndo}
+          onClick={s.undo}
+        >
+          <IconUndo />
+        </button>
+      </header>
+    );
+  }
+
   const capsuleClass = flagged > 0 ? 'capsule flag' : 'capsule';
   return (
     <header className="toolbar">
       <button type="button" className="btn btn-icon" aria-label={strings.close} title={strings.close} onClick={() => s.goHome()}>
         <IconClose />
       </button>
-      {flagged > 0 || s.filterFlagged ? (
+      {flagged > 0 ? (
+        // the flagged pages alone, in Obróć: a tap fixes one
         <button
           type="button"
-          className={s.filterFlagged ? `${capsuleClass} on` : capsuleClass}
-          aria-pressed={s.filterFlagged}
+          className={capsuleClass}
           aria-label={`${strings.toCheck(flagged)}. ${strings.showOnlyFlagged}`}
           title={strings.showOnlyFlagged}
-          onClick={() => s.setFilterFlagged(!s.filterFlagged)}
+          onClick={() => s.startRotating(true)}
         >
           <IconFilter />
           <span className="capsule-text">{strings.toCheckShort(flagged)}</span>

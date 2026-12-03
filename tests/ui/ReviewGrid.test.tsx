@@ -60,14 +60,15 @@ describe('strings.toCheck (Polish plurals)', () => {
 });
 
 describe('review grid', () => {
-  it('tap on page 2 rotates it 90°, undo restores 0', () => {
+  it('in Obróć a tap on page 2 rotates it 90°, undo restores 0', () => {
     const store = setup(docWithFlags(3));
+    act(() => store.startRotating());
     fireEvent.click(thumb(2));
     expect(store.getState().doc.pages[1].rotation).toBe(90);
     expect(store.getState().doc.pages[0].rotation).toBe(0);
     fireEvent.click(screen.getByRole('button', { name: strings.undo }));
     expect(store.getState().doc.pages[1].rotation).toBe(0);
-    fireEvent.click(screen.getByRole('button', { name: strings.redo }));
+    act(() => store.redo());
     expect(store.getState().doc.pages[1].rotation).toBe(90);
   });
 
@@ -80,9 +81,11 @@ describe('review grid', () => {
     expect(thumbs().map((b) => b.getAttribute('aria-label')?.split(',')[0])).toEqual(['Strona 1', 'Strona 3', 'Strona 5']);
   });
 
-  it('tapping a check-orientation page clears its flag from the counter', () => {
-    setup(docWithFlags(5, { 0: ['check-orientation'], 2: ['low-text'], 4: ['check-orientation'] }));
+  it('turning a check-orientation page clears its flag from the counter', () => {
+    const store = setup(docWithFlags(5, { 0: ['check-orientation'], 2: ['low-text'], 4: ['check-orientation'] }));
+    act(() => store.startRotating());
     fireEvent.click(thumb(1));
+    act(() => store.endRotating());
     expect(screen.getByText('2 do sprawdzenia')).toBeTruthy();
   });
 
@@ -93,7 +96,7 @@ describe('review grid', () => {
     fireEvent.click(thumb(3));
     // tapped pages stay in the filtered view so they can be turned further
     expect(thumbs()).toHaveLength(2);
-    expect(screen.getByText('0 do sprawdzenia')).toBeTruthy();
+    expect(screen.getByText(strings.rotateCheckHint(0))).toBeTruthy();
     expect(screen.getByText(strings.nothingFlagged)).toBeTruthy();
   });
 
@@ -188,28 +191,25 @@ describe('review grid', () => {
 });
 
 describe('review chrome', () => {
-  it('⋯ menu: the tools, Zaznacz, Wygląd stron, Mój podpis; the app settings wait behind "Ustawienia"', () => {
+  it('⋯ menu: the tools, Mój podpis, Moje pieczątki; the app settings wait behind "Ustawienia"', () => {
     setup(docWithFlags(3));
     openMenu();
-    expect(screen.getByRole('button', { name: strings.select })).toBeTruthy();
-    expect(screen.getByRole('button', { name: strings.pageLook })).toBeTruthy();
+    expect(screen.getByRole('button', { name: strings.myStamps })).toBeTruthy();
     expect(screen.getByRole('button', { name: strings.mySignature })).toBeTruthy();
     expect(screen.queryByRole('checkbox', { name: strings.deskew })).toBeNull();
     expect(screen.queryByRole('button', { name: strings.diagnostics })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: strings.settings }));
     expect(screen.getByRole('checkbox', { name: strings.deskew })).toBeTruthy();
     expect(screen.getByRole('button', { name: strings.diagnostics })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: strings.select })).toBeNull();
+    expect(screen.queryByRole('button', { name: strings.mySignature })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: strings.back }));
-    expect(screen.getByRole('button', { name: strings.select })).toBeTruthy();
+    expect(screen.getByRole('button', { name: strings.mySignature })).toBeTruthy();
   });
 
-  it('⋯ → Zaznacz: picking pages, the menu closes', () => {
+  it('Zaznacz (above the save bar): picking pages', () => {
     setup(docWithFlags(3));
-    openMenu();
     fireEvent.click(screen.getByRole('button', { name: strings.select }));
     expect(screen.getByText(strings.selectedCount(0))).toBeTruthy();
-    expect(screen.queryByRole('button', { name: strings.mySignature })).toBeNull(); // the menu is closed
   });
 
   it('⋯ opens on its first page again after the settings page was left open', () => {
@@ -218,27 +218,26 @@ describe('review chrome', () => {
     fireEvent.click(screen.getByRole('button', { name: strings.settings }));
     fireEvent.keyDown(document, { key: 'Escape' });
     openMenu();
-    expect(screen.getByRole('button', { name: strings.select })).toBeTruthy();
+    expect(screen.getByRole('button', { name: strings.mySignature })).toBeTruthy();
   });
 
   it('⋯ menu closes on Escape and on outside tap', () => {
     setup(docWithFlags(3));
     openMenu();
     fireEvent.keyDown(document, { key: 'Escape' });
-    expect(screen.queryByRole('button', { name: strings.select })).toBeNull();
+    expect(screen.queryByRole('button', { name: strings.mySignature })).toBeNull();
     openMenu();
-    expect(screen.getByRole('button', { name: strings.select })).toBeTruthy();
+    expect(screen.getByRole('button', { name: strings.mySignature })).toBeTruthy();
     fireEvent.pointerDown(document.body);
-    expect(screen.queryByRole('button', { name: strings.select })).toBeNull();
+    expect(screen.queryByRole('button', { name: strings.mySignature })).toBeNull();
   });
 
-  it('filter capsule shows the count and toggles the filter', () => {
-    setup(docWithFlags(5, { 0: ['check-orientation'], 2: ['low-text'], 4: ['check-orientation'] }));
+  it('the count capsule opens Obróć with only the flagged pages', () => {
+    const store = setup(docWithFlags(5, { 0: ['check-orientation'], 2: ['low-text'], 4: ['check-orientation'] }));
     expect(screen.getByText('3 do sprawdzenia')).toBeTruthy();
-    const capsule = screen.getByRole('button', { name: /Pokaż tylko te/ });
-    expect(capsule.getAttribute('aria-pressed')).toBe('false');
-    fireEvent.click(capsule);
-    expect(capsule.getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(screen.getByRole('button', { name: /Pokaż tylko te/ }));
+    expect(store.getState().rotating).toBe(true);
+    expect(thumbs()).toHaveLength(3);
   });
 
   it('capsule accessible name keeps the count', () => {

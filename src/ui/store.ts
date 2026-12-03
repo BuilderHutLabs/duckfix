@@ -62,6 +62,8 @@ export interface AppState {
   progress: { done: number; total: number };
   selection: Set<string>;
   selecting: boolean;
+  /** "Obróć": a tap turns the page (with `selecting`: picked pages are turned together). */
+  rotating: boolean;
   filterFlagged: boolean;
   /** Page shown in the full-screen preview. */
   previewId: string | null;
@@ -292,6 +294,7 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
     progress: { done: 0, total: 0 },
     selection: new Set(),
     selecting: false,
+    rotating: false,
     filterFlagged: false,
     previewId: null,
     canUndo: false,
@@ -423,6 +426,8 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
   };
   /** The open document's name in the list. */
   let docName: string | null = null;
+  /** Named by the user here ("Zmień nazwę"): the file is saved under that name as it is. */
+  let docRenamed = false;
 
   /**
    * Downloads the files under names not downloaded before: a phone asks "Download again?" for a
@@ -610,6 +615,7 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
         progress: { done: 0, total: 0 },
         selection: new Set(),
         selecting: false,
+        rotating: false,
         filterFlagged: false,
         previewId: null,
         busy: null,
@@ -630,6 +636,7 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
         actions.load({ pages }, sources, { deskew: tool === 'fix' });
         docId = crypto.randomUUID();
         docName = null;
+        docRenamed = false;
         saveAll();
         if (tool) actions.runTool(tool);
       } catch (e) {
@@ -659,6 +666,7 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
 
     /** Starts a tool on the open document. */
     runTool(tool: Tool) {
+      if (state.rotating) set({ rotating: false, filterFlagged: false, selecting: false, selection: new Set() });
       if (history.present.pages.length === 0) return set({ tool: null });
       // Połącz and Podziel have their own screens (MergeScreen, SplitScreen)
       if (tool === 'merge' || tool === 'split') return set({ tool, selecting: false, selection: new Set(), splitParts: null });
@@ -689,6 +697,7 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
       if (docId) updateThumb(docId, history.present, state.sources);
       docId = null;
       docName = null;
+      docRenamed = false;
       closeSession();
       history = createHistory<Doc>({ pages: [] });
       persistedDoc = history.present;
@@ -698,6 +707,7 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
         progress: { done: 0, total: 0 },
         selection: new Set(),
         selecting: false,
+        rotating: false,
         filterFlagged: false,
         previewId: null,
         busy: null,
@@ -980,6 +990,7 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
     /** Suggested file name (without extension): first file's name + " (poprawiony)"; `plain`: without it (Podziel). */
     defaultFileName(plain = false): string {
       const first = state.sources.values().next().value as SourceFile | undefined;
+      if (docRenamed && docName) return docName;
       return exportFileName(docName ? `${docName}.pdf` : (first?.name ?? strings.defaultDocName), plain ? '' : undefined).replace(
         /\.pdf$/,
         '',
@@ -1182,6 +1193,28 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
       set({ selecting: !state.selecting, selection: new Set(), tool: null });
     },
 
+    /** "Obróć" (or "N do sprawdzenia": only the flagged pages): a tap turns a page. */
+    startRotating(flaggedOnly = false) {
+      set({ rotating: true, selecting: false, selection: new Set(), tool: null, filterFlagged: flaggedOnly, previewId: null });
+    },
+
+    endRotating() {
+      set({ rotating: false, selecting: false, selection: new Set(), filterFlagged: false });
+    },
+
+    /** "Zmień nazwę": the open document's name, in "Moje dokumenty" and for the saved file. */
+    renameDoc(name: string) {
+      const clean = name
+        .trim()
+        .replace(/\.pdf$/i, '')
+        .trim();
+      if (!clean) return;
+      docName = clean;
+      docRenamed = true;
+      if (docId && deps.library) void actions.renameStored(docId, clean);
+      else set({});
+    },
+
     /** "Wszystkie": every page shown (only the flagged ones while that filter is on); again: none. */
     selectAll() {
       const shown = state.filterFlagged ? history.present.pages.filter(isFlagged) : history.present.pages;
@@ -1253,6 +1286,7 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
       actions.load(s.doc, s.sources);
       docId = id;
       docName = state.library.find((m) => m.id === id)?.name ?? null;
+      docRenamed = false;
       set({ docsOpen: false });
     },
 

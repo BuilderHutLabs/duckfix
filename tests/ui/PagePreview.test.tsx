@@ -12,7 +12,6 @@ vi.mock('../../src/imaging/render', () => ({
 
 import { App } from '../../src/ui/App';
 import { PagePreview } from '../../src/ui/PagePreview';
-import { isHoldRelease } from '../../src/ui/ReviewGrid';
 import { AppStoreProvider, createAppStore, type AppStore } from '../../src/ui/store';
 import { strings } from '../../src/ui/strings';
 import type { Doc } from '../../src/model/document';
@@ -49,14 +48,6 @@ beforeEach(() => {
 afterEach(() => {
   vi.useRealTimers();
   vi.restoreAllMocks();
-});
-
-describe('isHoldRelease', () => {
-  it('drag end on the same page with a small delta opens the preview; a real move reorders', () => {
-    expect(isHoldRelease('p1', 'p1', { x: 3, y: -4 })).toBe(true);
-    expect(isHoldRelease('p1', 'p1', { x: 12, y: 0 })).toBe(false);
-    expect(isHoldRelease('p1', 'p2', { x: 1, y: 1 })).toBe(false);
-  });
 });
 
 describe('page preview', () => {
@@ -233,34 +224,12 @@ describe('preview robustness', () => {
   });
 });
 
-describe('mouse hold on a thumb', () => {
-  const thumb = () => screen.getByRole('button', { name: /^Strona 2\b/ });
-
-  it('opening the preview from a hold does not rotate the page', () => {
-    vi.useFakeTimers();
+describe('a tap on a thumb', () => {
+  it('opens the preview and does not rotate the page', () => {
     const store = setup(docWithFlags(3));
     render(<App store={store} />);
-    fireEvent.pointerDown(thumb(), { pointerType: 'mouse', button: 0 });
-    act(() => {
-      vi.advanceTimersByTime(500);
-    });
+    fireEvent.click(screen.getByRole('button', { name: /^Strona 2(,|$)/ }));
     expect(store.getState().previewId).toBe('p2');
-    fireEvent.pointerUp(thumb(), { pointerType: 'mouse' });
-    fireEvent.click(thumb());
     expect(store.getState().doc.pages[1].rotation).toBe(0);
-  });
-
-  it('a quick press still rotates once', () => {
-    vi.useFakeTimers();
-    const store = setup(docWithFlags(3));
-    render(<App store={store} />);
-    fireEvent.pointerDown(thumb(), { pointerType: 'mouse', button: 0 });
-    fireEvent.pointerUp(thumb(), { pointerType: 'mouse' });
-    fireEvent.click(thumb());
-    act(() => {
-      vi.advanceTimersByTime(1000);
-    });
-    expect(store.getState().previewId).toBeNull();
-    expect(store.getState().doc.pages[1].rotation).toBe(90);
   });
 });

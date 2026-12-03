@@ -188,3 +188,21 @@ export const IconShare = (p: IconProps) => (
     <path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" />
   </Svg>
 );
+
+export const IconRotateLeft = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M4 11a8 8 0 1 1 2.3 5.7M4 4v7h7" />
+  </Svg>
+);
+
+export const IconSelect = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M4 7a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3zM8 12l3 3 5-6" />
+  </Svg>
+);
+
+export const IconPencil = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4" />
+  </Svg>
+);

@@ -7,7 +7,9 @@ import { PageThumb } from './PageThumb';
 import { PagePreview } from './PagePreview';
 import { FILE_ACCEPT } from './Home';
 import { isSinglePhoto, openCamera } from './camera';
-import { IconCamera, IconFileAdd } from './icons';
+import { IconCamera, IconFileAdd, IconPencil } from './icons';
+import { RenameSheet } from './RenameSheet';
+import { createPortal } from 'react-dom';
 import { formatSize } from '../i18n';
 import { strings } from './strings';
 
@@ -20,33 +22,8 @@ const MOUSE_OPTIONS = { activationConstraint: { distance: 8 } };
 const TOUCH_OPTIONS = { activationConstraint: { delay: 250, tolerance: 8 } };
 /** "Kolejność stron": moving pages is the point here, so a shorter hold starts it. */
 const TOUCH_OPTIONS_REORDER = { activationConstraint: { delay: 120, tolerance: 8 } };
-const HOLD_SLOP_PX = 8;
-/** The click that follows the touchend of a hold must not rotate the page. */
+/** The click that follows the touchend of a hold must not open the preview. */
 const CLICK_SUPPRESS_MS = 400;
-
-/**
- * What letting go of a dragged page does: a touch hold let go where it started opens the preview
- * (never while reordering: there a hold is the start of a move); over another page, it moves.
- */
-export function dragEndAction(o: {
-  reordering: boolean;
-  selecting: boolean;
-  mouse: boolean;
-  holdRelease: boolean;
-  moved: boolean;
-}): 'preview' | 'move' | 'none' {
-  if (!o.reordering && !o.selecting && !o.mouse && o.holdRelease) return 'preview';
-  return o.moved ? 'move' : 'none';
-}
-
-/** A touch hold released (almost) where it started: a preview, not a move. */
-export function isHoldRelease(
-  activeId: string | number,
-  overId: string | number | null | undefined,
-  delta: { x: number; y: number },
-): boolean {
-  return (overId == null || overId === activeId) && Math.hypot(delta.x, delta.y) <= HOLD_SLOP_PX;
-}
 
 export function ReviewGrid() {
   const s = useAppStore();
@@ -84,41 +61,30 @@ export function ReviewGrid() {
   const onTap = useCallback((id: string) => {
     if (Date.now() < suppressTapUntil.current) return;
     const st = latest.current;
-    if (st.tool === 'reorder') return; // moving pages here: a tap must not turn one
+    if (st.tool === 'reorder') return; // moving pages here: a tap does nothing
     if (st.selecting) st.toggleSelected(id);
-    else st.rotate([id], 90);
-  }, []);
-  const onPreview = useCallback((id: string) => {
-    suppressTapUntil.current = Date.now() + CLICK_SUPPRESS_MS;
-    if (latest.current.tool === 'reorder') return; // a hold starts a move here
-    latest.current.openPreview(id);
+    else if (st.rotating) st.rotate([id], 90);
+    else st.openPreview(id);
   }, []);
   const pickFiles = useCallback((index: number) => {
     insertIndex.current = index;
     input.current?.click();
   }, []);
 
-  const onDragEnd = ({ active, over, delta, activatorEvent }: DragEndEvent) => {
-    // a mouse drag only starts after 8 px of movement; a mouse hold opens the preview in PageThumb
-    const what = dragEndAction({
-      reordering,
-      selecting: s.selecting,
-      mouse: activatorEvent.type === 'mousedown',
-      holdRelease: isHoldRelease(active.id, over?.id, delta),
-      moved: !!over && active.id !== over.id,
-    });
-    if (what === 'preview') onPreview(String(active.id));
-    else if (what === 'move' && over) s.moveById(String(active.id), String(over.id));
+  const onDragEnd = ({ active, over, activatorEvent }: DragEndEvent) => {
+    // a touch drag starts after a hold; the click that follows letting go is not a tap
+    if (activatorEvent.type !== 'mousedown') suppressTapUntil.current = Date.now() + CLICK_SUPPRESS_MS;
+    if (over && active.id !== over.id) s.moveById(String(active.id), String(over.id));
   };
 
   return (
     <main className="grid-wrap">
-      {!s.selecting && s.doc.pages.length > 0 && <DocLine />}
+      {!s.selecting && !s.rotating && s.doc.pages.length > 0 && <DocLine />}
       {s.doc.pages.length === 0 && <p className="grid-note">{strings.emptyDoc}</p>}
       {s.filterFlagged && flaggedCount === 0 && s.doc.pages.length > 0 && <p className="grid-note">{strings.nothingFlagged}</p>}
       {s.tool === 'delete' && <p className="grid-note delete-hint">{strings.deleteHint}</p>}
       {reordering && <p className="grid-note delete-hint">{strings.reorderHint}</p>}
-      {blankCount > 0 && (!s.selecting || s.tool === 'delete') && (
+      {blankCount > 0 && ((!s.selecting && !s.rotating) || s.tool === 'delete') && (
         <div className="blank-bar">
           <button type="button" className="capsule blank-capsule" onClick={() => s.removeBlankPages()}>
             {strings.removeBlank(blankCount)}
@@ -138,11 +104,11 @@ export function ReviewGrid() {
                 selecting={s.selecting}
                 selected={s.selection.has(page.id)}
                 onTap={onTap}
-                onPreview={s.selecting ? undefined : onPreview}
-                onInsertBefore={s.selecting ? undefined : pickFiles}
+                rotating={s.rotating}
+                onInsertBefore={s.selecting || s.rotating ? undefined : pickFiles}
               />
             ))}
-            {!s.selecting && (
+            {!s.selecting && !s.rotating && (
               <div className="add-pair">
                 <button type="button" className="add-half" disabled={s.busy === 'opening'} onClick={() => pickFiles(s.doc.pages.length)}>
                   <IconFileAdd size={26} />
@@ -179,18 +145,35 @@ export function ReviewGrid() {
   );
 }
 
-/** "Skan 3 grudnia · 10 stron · 2,4 MB" above the pages; a long name is cut with "…" (whole in its title). */
+/**
+ * "Skan 3 grudnia ✎ · 10 stron · 2,4 MB" above the pages; a tap on the name renames the document.
+ * A long name is cut with "…" (whole in its title).
+ */
 function DocLine() {
   const s = useAppStore();
+  const [renaming, setRenaming] = useState(false);
   const name = s.defaultFileName(true);
   const bytes = [...s.sources.values()].reduce((n, f) => n + f.blob.size, 0);
   return (
     <div className="doc-line">
-      <span className="doc-line-name" title={name}>
-        {name}
-      </span>
+      <button type="button" className="doc-line-rename" aria-label={strings.renameDoc(name)} title={name} onClick={() => setRenaming(true)}>
+        <span className="doc-line-name">{name}</span>
+        <IconPencil size={14} />
+      </button>
       <span className="doc-line-pages">· {strings.docPages(s.doc.pages.length)}</span>
       <span className="doc-line-size">{formatSize(bytes)}</span>
+      {renaming &&
+        createPortal(
+          <RenameSheet
+            initial={name}
+            onClose={() => setRenaming(false)}
+            onSave={(n) => {
+              setRenaming(false);
+              s.renameDoc(n);
+            }}
+          />,
+          document.body,
+        )}
     </div>
   );
 }
