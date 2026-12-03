@@ -107,7 +107,7 @@ export function Toolbar() {
 
 /** Home's ⚙ settings popover (the review screen has the deskew switch in its ⋯ menu). */
 export function Settings() {
-  const { deskew, setDeskew } = useAppStore();
+  const { deskew, setDeskew, autoRotate, setAutoRotate } = useAppStore();
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
 
@@ -144,6 +144,10 @@ export function Settings() {
           <label className="switch-row">
             <input type="checkbox" checked={deskew} onChange={(e) => setDeskew(e.target.checked)} />
             <span>{strings.deskew}</span>
+          </label>
+          <label className="switch-row">
+            <input type="checkbox" checked={autoRotate} onChange={(e) => setAutoRotate(e.target.checked)} />
+            <span>{strings.autoRotate}</span>
           </label>
           <p className="settings-hint">{strings.deskewHint}</p>
           <div className="menu-sep" />

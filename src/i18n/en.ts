@@ -184,7 +184,6 @@ export const en: Strings = {
   rotateRight: 'Right',
   rotateExit: 'Stop rotating',
   tapTip: 'Tap a page to look at it. Hold and drag to change the order.',
-  tapTipNew: 'New:',
   tapTipOk: 'OK',
   renameDoc: (name: string) => `Rename: ${name}`,
   renameTitle: 'Rename',
@@ -417,6 +416,7 @@ export const en: Strings = {
   tourSteps: [
     'Quack! Take a photo of a page with the in-app camera, or pick PDFs and photos. I will crop and straighten them.',
     'Tap a page and choose "Edit": type text, add a tick, draw, or cover what you do not want to show.',
+    'Hold a page and drag it to change the order. Below the pages you have Select, Filter and Rotate; tap the name above the pages to rename.',
     'Sign with your finger, then save or send it straight away. Everything stays on your phone!',
   ],
   tourAgain: 'Show the helper',
@@ -455,6 +455,7 @@ export const en: Strings = {
   diagnostics: 'Diagnostics',
   deskew: 'Straighten tilted pages',
   deskewHint: 'Takes effect the next time you open a file.',
+  autoRotate: 'Rotate pages automatically',
   quack: 'Quack quack!',
   homeTagline: 'PDF scanner and editor on your phone',
   homeScan: 'Scan with camera',

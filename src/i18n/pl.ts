@@ -192,7 +192,6 @@ export const pl = {
   rotateRight: 'W prawo',
   rotateExit: 'Zakończ obracanie',
   tapTip: 'Dotknij stronę, by ją obejrzeć. Przytrzymaj i przesuń, by zmienić kolejność.',
-  tapTipNew: 'Nowość:',
   tapTipOk: 'OK',
   renameDoc: (name: string) => `Zmień nazwę: ${name}`,
   renameTitle: 'Zmień nazwę',
@@ -425,6 +424,7 @@ export const pl = {
   tourSteps: [
     'Kwa! Zrób zdjęcie kartki aparatem w aplikacji albo wybierz PDF-y i zdjęcia. Przytnę je i wyprostuję.',
     'Dotknij stronę i wybierz „Edytuj”: wpisz tekst, postaw ptaszka, rysuj albo zamaż to, czego nie chcesz pokazać.',
+    'Przytrzymaj stronę i przesuń ją, żeby zmienić kolejność. Pod stronami masz Zaznacz, Filtr i Obróć, a nazwę zmienisz, dotykając jej nad stronami.',
     'Podpisz się palcem i zapisz albo od razu wyślij. Wszystko zostaje na Twoim telefonie!',
   ] as string[],
   tourAgain: 'Pokaż pomocnika',
@@ -463,6 +463,7 @@ export const pl = {
   diagnostics: 'Diagnostyka',
   deskew: 'Prostuj przekrzywienie',
   deskewHint: 'Zmiana działa przy następnym otwarciu pliku.',
+  autoRotate: 'Obracaj strony automatycznie',
   quack: 'Kwa kwa!',
   homeTagline: 'Skaner i edytor PDF w telefonie',
   homeScan: 'Skanuj aparatem',

@@ -3,8 +3,8 @@ import { storageKey } from '../config';
 import { DuckArt } from './DuckLogo';
 import { strings } from './strings';
 
-// v2: the tour now shows the camera, editing and signing, so everyone sees it once more
-const TOUR_KEY = storageKey('duckfix-tour2');
+// v3: a tap shows a page, a hold moves it, the capsule below; everyone sees the tour once more
+const TOUR_KEY = storageKey('duckfix-tour3');
 
 function seen(): boolean {
   try {
@@ -34,8 +34,8 @@ const subscribe = (cb: () => void) => {
   return () => listeners.delete(cb);
 };
 
-/** A small moving picture for each tip: the camera, editing a page, signing it. */
-const SCENES = ['camera', 'edit', 'sign'] as const;
+/** A small moving picture for each tip: the camera, editing a page, moving pages, signing. */
+const SCENES = ['camera', 'edit', 'pages', 'sign'] as const;
 
 function Scene({ kind }: { kind: (typeof SCENES)[number] }) {
   return (
@@ -68,6 +68,21 @@ function Scene({ kind }: { kind: (typeof SCENES)[number] }) {
           </text>
         </>
       )}
+      {kind === 'pages' && (
+        <>
+          <rect className="ts-mini" x="30" y="10" width="26" height="34" rx="3" />
+          <rect className="ts-mini ts-slot" x="67" y="10" width="26" height="34" rx="3" />
+          <rect className="ts-mini" x="104" y="10" width="26" height="34" rx="3" />
+          <g className="ts-moving">
+            <rect className="ts-mini ts-lift" x="104" y="10" width="26" height="34" rx="3" />
+            <circle className="ts-finger" cx="121" cy="34" r="6" />
+          </g>
+          <rect className="ts-capsule" x="38" y="60" width="84" height="22" rx="11" />
+          <circle className="ts-dot" cx="58" cy="71" r="3.5" />
+          <circle className="ts-dot" cx="80" cy="71" r="3.5" />
+          <circle className="ts-dot" cx="102" cy="71" r="3.5" />
+        </>
+      )}
       {kind === 'sign' && (
         <>
           <rect className="ts-page" x="44" y="6" width="72" height="84" rx="4" />
@@ -82,7 +97,7 @@ function Scene({ kind }: { kind: (typeof SCENES)[number] }) {
   );
 }
 
-/** First start (and on request): the duck shows the camera, editing and signing in three short tips. */
+/** First start (and on request): the duck shows the camera, editing, the pages and signing in four short tips. */
 export function DuckTour({ delayed = false }: { delayed?: boolean }) {
   const asked = useSyncExternalStore(subscribe, () => again);
   const [shownFor, setShownFor] = useState(() => (seen() ? again : -1));

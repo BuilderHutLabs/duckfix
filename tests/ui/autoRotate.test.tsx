@@ -1,0 +1,92 @@
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { vi } from 'vitest';
+
+vi.mock('../../src/imaging/render', () => ({
+  renderPage: vi.fn(() => new Promise(() => {})),
+  releaseCanvas: vi.fn(),
+  getPdf: vi.fn(),
+  forgetPdf: vi.fn(async () => {}),
+}));
+
+import { App } from '../../src/ui/App';
+import { createAppStore } from '../../src/ui/store';
+import { strings } from '../../src/ui/strings';
+import type { PageAnalysis } from '../../src/pipeline/analyze';
+import { docWithFlags, fakeDeps, source } from './fixtures';
+
+beforeEach(() => localStorage.clear());
+
+/** analyzePages that reports page 1 as upside down and unsure. */
+const turning = () =>
+  vi.fn(async (pages: { id: string }[], _d: unknown, onResult: (a: PageAnalysis) => void) => {
+    onResult({ pageId: pages[0].id, rotation: 180, skewDeg: 0, flags: ['check-orientation'], confidence: 1, ms: 1 });
+  });
+
+describe('"Obracaj strony automatycznie"', () => {
+  it('on by default: a page found upside down is turned', async () => {
+    const deps = fakeDeps({ analyzePages: turning() as never });
+    const store = createAppStore(deps);
+    act(() => store.load({ pages: docWithFlags(1).pages.map((p) => ({ ...p, analyzed: false })) }, [source]));
+    await waitFor(() => expect(store.getState().doc.pages[0].analyzed).toBe(true));
+    expect(store.getState().doc.pages[0].autoRotation).toBe(180);
+  });
+
+  it('off (switched on the start screen, remembered): pages keep the way they are and are not flagged for it', async () => {
+    const deps = fakeDeps({ analyzePages: turning() as never, storage: localStorage });
+    const first = createAppStore(deps);
+    render(<App store={first} />);
+    fireEvent.click(screen.getByRole('button', { name: strings.settings }));
+    const toggle = screen.getByRole('checkbox', { name: strings.autoRotate }) as HTMLInputElement;
+    expect(toggle.checked).toBe(true);
+    fireEvent.click(toggle);
+    expect(first.getState().autoRotate).toBe(false);
+
+    const store = createAppStore(deps); // read again from storage
+    expect(store.getState().autoRotate).toBe(false);
+    act(() => store.load({ pages: docWithFlags(1).pages.map((p) => ({ ...p, analyzed: false })) }, [source]));
+    await waitFor(() => expect(store.getState().doc.pages[0].analyzed).toBe(true));
+    const page = store.getState().doc.pages[0];
+    expect(page.autoRotation ?? 0).toBe(0);
+    expect(page.flags).not.toContain('check-orientation');
+  });
+
+  it('is in the ⋯ settings of the editor too', () => {
+    const store = createAppStore(fakeDeps());
+    store.load(docWithFlags(2), [source]);
+    render(<App store={store} />);
+    fireEvent.click(screen.getByRole('button', { name: strings.more }));
+    fireEvent.click(screen.getByRole('button', { name: strings.settings }));
+    expect(screen.getByRole('checkbox', { name: strings.autoRotate })).toBeTruthy();
+  });
+});
+
+describe('editor tip and rename sheet', () => {
+  it('the tip says it plainly (no "Nowość")', () => {
+    const store = createAppStore(fakeDeps());
+    store.load(docWithFlags(2), [source]);
+    render(<App store={store} />);
+    expect(screen.getByText(strings.tapTip)).toBeTruthy();
+    expect(screen.queryByText(/Nowość/)).toBeNull();
+  });
+
+  it('the rename sheet sits above the on-screen keyboard', () => {
+    const vv = Object.assign(new EventTarget(), { height: 500, offsetTop: 0, scale: 1 });
+    Object.defineProperty(window, 'visualViewport', { value: vv, configurable: true });
+    Object.defineProperty(window, 'innerHeight', { value: 800, configurable: true });
+    try {
+      const store = createAppStore(fakeDeps());
+      store.load(docWithFlags(2), [source]);
+      render(<App store={store} />);
+      fireEvent.click(screen.getByRole('button', { name: strings.renameDoc('skan') }));
+      const sheet = screen.getByRole('dialog', { name: strings.renameTitle }) as HTMLElement;
+      expect(sheet.style.marginBottom).toBe('300px');
+      act(() => {
+        vv.height = 800;
+        vv.dispatchEvent(new Event('resize'));
+      });
+      expect(sheet.style.marginBottom).toBe('0px');
+    } finally {
+      Object.defineProperty(window, 'visualViewport', { value: undefined, configurable: true });
+    }
+  });
+});

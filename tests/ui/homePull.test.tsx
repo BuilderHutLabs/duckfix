@@ -13,7 +13,7 @@ const touch = (el: Element, type: 'touchStart' | 'touchMove' | 'touchEnd', y: nu
 describe('home screen panel: pulled down, it springs back', () => {
   beforeEach(() => {
     localStorage.clear();
-    localStorage.setItem(storageKey('duckfix-tour2'), '1');
+    localStorage.setItem(storageKey('duckfix-tour3'), '1');
   });
   afterEach(() => vi.useRealTimers());
 

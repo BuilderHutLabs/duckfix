@@ -2969,6 +2969,46 @@ span.live-camera-side {
   stroke-dasharray: 160;
   animation: ts-draw-long 3s ease-in-out infinite both;
 }
+.tour-scene .ts-mini {
+  fill: #fff;
+  stroke: #d0d0d6;
+  stroke-width: 1;
+}
+.tour-scene .ts-slot {
+  stroke: var(--accent);
+  stroke-dasharray: 3 3;
+  fill: transparent;
+}
+.tour-scene .ts-lift {
+  filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.25));
+}
+.tour-scene .ts-moving {
+  animation: ts-move 3s ease-in-out infinite;
+}
+.tour-scene .ts-finger {
+  fill: color-mix(in srgb, var(--accent) 45%, transparent);
+}
+.tour-scene .ts-capsule {
+  fill: #fff;
+  stroke: #d0d0d6;
+  stroke-width: 1;
+}
+.tour-scene .ts-dot {
+  fill: var(--accent);
+}
+@keyframes ts-move {
+  0%,
+  20% {
+    transform: translate(0, 0) scale(1);
+  }
+  30% {
+    transform: translate(0, -3px) scale(1.04);
+  }
+  70%,
+  100% {
+    transform: translate(-37px, 0) scale(1);
+  }
+}
 @keyframes ts-straighten {
   0%,
   15% {

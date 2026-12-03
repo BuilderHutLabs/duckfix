@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useBackdropClose } from './backdrop';
 import { strings } from './strings';
+import { useKeyboardInset } from './viewport';
 
 /** "Zmień nazwę": the document's name (".pdf" is added when it is saved). */
 export function RenameSheet({ initial, onSave, onClose }: { initial: string; onSave(name: string): void; onClose(): void }) {
@@ -11,11 +12,18 @@ export function RenameSheet({ initial, onSave, onClose }: { initial: string; onS
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
+  const keyboard = useKeyboardInset();
   const clean = name.trim();
   const save = () => clean && onSave(clean);
   return (
     <div className="sheet-backdrop" {...backdrop}>
-      <div className="sheet rename-sheet" role="dialog" aria-modal="true" aria-label={strings.renameTitle}>
+      <div
+        className="sheet rename-sheet"
+        role="dialog"
+        aria-modal="true"
+        aria-label={strings.renameTitle}
+        style={{ marginBottom: keyboard }}
+      >
         <div className="sheet-grabber" aria-hidden="true" />
         <h2 className="sheet-title">{strings.renameTitle}</h2>
         <form

@@ -103,6 +103,8 @@ export interface AppState {
   /** Short confirmation, e.g. where the saved file went. */
   notice: string | null;
   deskew: boolean;
+  /** Turn pages found sideways or upside down (off: they keep the way they are in the file). */
+  autoRotate: boolean;
   /** A document from an earlier visit is stored and can be restored (shown on Home). */
   restorable: boolean;
   /** "Moje dokumenty": every document kept on this phone, newest first. */
@@ -200,6 +202,7 @@ function browserDeps(): StoreDeps {
 }
 
 const DESKEW_KEY = storageKey('wduck.deskew');
+const AUTO_ROTATE_KEY = storageKey('wduck.autoRotate');
 const ANALYZE = { concurrency: 2, maxSide: ANALYSIS_MAX_SIDE } as const;
 const SAVE_DOC_DELAY_MS = 500;
 /** "Popraw skan": a page straightened by at least this much counts as fixed (degrees). */
@@ -279,9 +282,10 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
   /** When the oldest unsaved change was scheduled (start of the max-wait window). */
   let savePendingSince: number | null = null;
 
-  const readDeskew = (): boolean => {
+  /** A switch that is on unless it was turned off. */
+  const readOn = (key: string): boolean => {
     try {
-      return deps.storage?.getItem(DESKEW_KEY) !== '0';
+      return deps.storage?.getItem(key) !== '0';
     } catch {
       return true;
     }
@@ -318,7 +322,8 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
     passwordAsk: null,
     notice: null,
     error: null,
-    deskew: readDeskew(),
+    deskew: readOn(DESKEW_KEY),
+    autoRotate: readOn(AUTO_ROTATE_KEY),
     restorable: false,
     library: [],
     docsOpen: false,
@@ -507,11 +512,12 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
     actions.openSaveSheet();
   };
 
-  /** `deskew`: straighten even when the setting is off ("Popraw skan"). */
+  /** `deskew`: straighten and turn even when the settings are off ("Popraw skan"). */
   const runAnalysis = async (pages: Page[], opts: { deskew?: boolean } = {}) => {
     const todo = pages.filter((p) => !p.analyzed);
     if (todo.length === 0) return;
     const deskew = opts.deskew || state.deskew;
+    const autoRotate = opts.deskew || state.autoRotate;
     const own = session;
     const { signal } = own.controller;
     const current = () => own === session && !signal.aborted;
@@ -539,7 +545,9 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
         (a) => {
           if (!current()) return;
           metrics.record(a);
-          history.mapAll((d) => mergeAnalysis(d, a));
+          // turning off: the page keeps the way it is, and its way is not something to check
+          const r = autoRotate ? a : { ...a, rotation: 0 as const, flags: a.flags.filter((f) => f !== 'check-orientation') };
+          history.mapAll((d) => mergeAnalysis(d, r));
           set({ progress: { ...state.progress, done: state.progress.done + 1 } });
         },
         { ...ANALYZE, deskew, signal },
@@ -1251,6 +1259,16 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
     /** Clears the selection too, so actions never touch pages hidden by the filter. */
     setFilterFlagged(filterFlagged: boolean) {
       set({ filterFlagged, selection: new Set() });
+    },
+
+    /** Applies to the next analysis run. */
+    setAutoRotate(autoRotate: boolean) {
+      try {
+        deps.storage?.setItem(AUTO_ROTATE_KEY, autoRotate ? '1' : '0');
+      } catch {
+        // private mode / blocked storage: keep the in-memory value only
+      }
+      set({ autoRotate });
     },
 
     /** Applies to the next analysis run. */

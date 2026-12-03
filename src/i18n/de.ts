@@ -184,7 +184,6 @@ export const de: Strings = {
   rotateRight: 'Rechts',
   rotateExit: 'Drehen beenden',
   tapTip: 'Tippe auf eine Seite, um sie anzusehen. Halten und ziehen ändert die Reihenfolge.',
-  tapTipNew: 'Neu:',
   tapTipOk: 'OK',
   renameDoc: (name: string) => `Umbenennen: ${name}`,
   renameTitle: 'Umbenennen',
@@ -417,6 +416,7 @@ export const de: Strings = {
   tourSteps: [
     'Quak! Fotografiere ein Blatt mit der Kamera in der App oder wähle PDFs und Fotos. Ich schneide sie zu und richte sie gerade.',
     'Tippe auf eine Seite und wähle „Bearbeiten“: Text schreiben, Haken setzen, zeichnen oder abdecken, was niemand sehen soll.',
+    'Halte eine Seite und ziehe sie, um die Reihenfolge zu ändern. Unter den Seiten findest du Auswählen, Filter und Drehen; tippe auf den Namen, um ihn zu ändern.',
     'Unterschreibe mit dem Finger, dann speichern oder gleich senden. Alles bleibt auf deinem Handy!',
   ],
   tourAgain: 'Helfer zeigen',
@@ -456,6 +456,7 @@ export const de: Strings = {
   diagnostics: 'Diagnose',
   deskew: 'Schräge Seiten begradigen',
   deskewHint: 'Wirkt beim nächsten Öffnen einer Datei.',
+  autoRotate: 'Seiten automatisch drehen',
   quack: 'Quak quak!',
   homeTagline: 'PDF-Scanner und -Editor auf dem Handy',
   homeScan: 'Mit der Kamera scannen',

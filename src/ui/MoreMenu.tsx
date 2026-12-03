@@ -55,7 +55,7 @@ const GEAR =
  * first (Zaznacz, Filtr and Obróć float above the save bar); the app settings (deskew, language, look, diagnostics) on a page of their own.
  */
 export function MoreMenu() {
-  const { deskew, setDeskew, openDiagnostics, doc, runTool, insertAt, setScanPhoto, busy } = useAppStore();
+  const { deskew, setDeskew, autoRotate, setAutoRotate, openDiagnostics, doc, runTool, insertAt, setScanPhoto, busy } = useAppStore();
   const attach = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState(false);
   /** The first page (tools and the document's things) or the app settings. */
@@ -181,6 +181,10 @@ export function MoreMenu() {
                 <label className="switch-row">
                   <input type="checkbox" checked={deskew} onChange={(e) => setDeskew(e.target.checked)} />
                   <span>{strings.deskew}</span>
+                </label>
+                <label className="switch-row">
+                  <input type="checkbox" checked={autoRotate} onChange={(e) => setAutoRotate(e.target.checked)} />
+                  <span>{strings.autoRotate}</span>
                 </label>
                 <p className="settings-hint">{strings.deskewHint}</p>
                 <div className="menu-sep" />

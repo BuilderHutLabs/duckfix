@@ -42,9 +42,7 @@ export function QuickActions() {
     <div className="quick-wrap">
       {tip && !s.rotating && (
         <div className="tap-tip" role="status">
-          <p>
-            <strong>{strings.tapTipNew}</strong> {strings.tapTip}
-          </p>
+          <p>{strings.tapTip}</p>
           <button type="button" className="tap-tip-ok" onClick={closeTip}>
             {strings.tapTipOk}
           </button>

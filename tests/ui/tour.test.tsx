@@ -8,18 +8,21 @@ import { fakeDeps } from './fixtures';
 describe('duck helper on first start', () => {
   beforeEach(() => localStorage.clear());
 
-  it('shows 3 tips one after another, then never again', () => {
+  it('shows 4 tips one after another, then never again', () => {
     render(<App store={createAppStore(fakeDeps())} />);
     const tour = () => screen.queryByRole('dialog', { name: strings.tourTitle });
     expect(tour()).not.toBeNull();
     expect(screen.getByText(strings.tourSteps[0])).toBeTruthy();
-    // each tip has its own picture: camera, editing, signature
+    // each tip has its own picture: camera, editing, pages, signature
     expect(document.querySelector('.tour-scene-camera')).not.toBeNull();
     fireEvent.click(screen.getByRole('button', { name: strings.tourNext }));
     expect(screen.getByText(strings.tourSteps[1])).toBeTruthy();
     expect(document.querySelector('.tour-scene-edit')).not.toBeNull();
     fireEvent.click(screen.getByRole('button', { name: strings.tourNext }));
     expect(screen.getByText(strings.tourSteps[2])).toBeTruthy();
+    expect(document.querySelector('.tour-scene-pages')).not.toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: strings.tourNext }));
+    expect(screen.getByText(strings.tourSteps[3])).toBeTruthy();
     expect(document.querySelector('.tour-scene-sign')).not.toBeNull();
     fireEvent.click(screen.getByRole('button', { name: strings.tourDone }));
     expect(tour()).toBeNull();

@@ -302,7 +302,7 @@ describe('built-in camera', () => {
   beforeEach(() => {
     frame.current = null;
     localStorage.clear();
-    localStorage.setItem(storageKey('duckfix-tour2'), '1'); // the duck tour has its own "Dalej" / "Pomiń"
+    localStorage.setItem(storageKey('duckfix-tour3'), '1'); // the duck tour has its own "Dalej" / "Pomiń"
   });
 
   it('shots stay in the camera; "Gotowe (2)" opens the crop screen page by page', async () => {

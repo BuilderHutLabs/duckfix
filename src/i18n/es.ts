@@ -184,7 +184,6 @@ export const es: Strings = {
   rotateRight: 'Derecha',
   rotateExit: 'Terminar de girar',
   tapTip: 'Toca una página para verla. Mantén pulsado y arrastra para cambiar el orden.',
-  tapTipNew: 'Novedad:',
   tapTipOk: 'OK',
   renameDoc: (name: string) => `Cambiar nombre: ${name}`,
   renameTitle: 'Cambiar nombre',
@@ -417,6 +416,7 @@ export const es: Strings = {
   tourSteps: [
     '¡Cuac! Haz una foto de una hoja con la cámara de la app o elige PDF y fotos. Yo las recorto y las enderezo.',
     'Toca una página y elige «Editar»: escribe texto, pon una marca, dibuja o tapa lo que no quieras mostrar.',
+    'Mantén pulsada una página y arrástrala para cambiar el orden. Debajo tienes Seleccionar, Filtro y Girar; toca el nombre para cambiarlo.',
     'Firma con el dedo y guarda o envía al momento. ¡Todo se queda en tu teléfono!',
   ],
   tourAgain: 'Mostrar el ayudante',
@@ -455,6 +455,7 @@ export const es: Strings = {
   diagnostics: 'Diagnóstico',
   deskew: 'Enderezar páginas inclinadas',
   deskewHint: 'Se aplica la próxima vez que abras un archivo.',
+  autoRotate: 'Girar páginas automáticamente',
   quack: '¡Cuac cuac!',
   homeTagline: 'Escáner y editor de PDF en tu teléfono',
   homeScan: 'Escanear con la cámara',
