@@ -2,7 +2,7 @@ import { vi } from 'vitest';
 import type { Doc, Page, PageFlag } from '../../src/model/document';
 import type { SourceFile } from '../../src/import/importFiles';
 import type { StoreDeps } from '../../src/ui/store';
-import type { DocLibrary, DocMeta } from '../../src/storage/library';
+import type { DocLibrary, DocMeta, Folder } from '../../src/storage/library';
 import type { StoredSession } from '../../src/storage/session';
 
 export function page(id: string, over: Partial<Page> = {}): Page {
@@ -54,8 +54,9 @@ export function fakeDeps(over: Partial<StoreDeps> = {}): StoreDeps {
 }
 
 /** In-memory "Moje dokumenty"; `docs` is what IndexedDB would hold. */
-export function memoryLibrary(initial: Array<{ meta: DocMeta; s: StoredSession }> = []) {
+export function memoryLibrary(initial: Array<{ meta: DocMeta; s: StoredSession }> = [], startFolders: Folder[] = []) {
   const docs = new Map(initial.map((d) => [d.meta.id, { meta: { ...d.meta }, s: d.s }]));
+  let folders = startFolders.map((f) => ({ ...f }));
   const library: DocLibrary = {
     list: vi.fn(async () => [...docs.values()].map((d) => ({ ...d.meta })).sort((a, b) => b.updatedAt - a.updatedAt)),
     save: vi.fn(async (meta: DocMeta, st: StoredSession) => {
@@ -73,8 +74,12 @@ export function memoryLibrary(initial: Array<{ meta: DocMeta; s: StoredSession }
     remove: vi.fn(async (id: string) => {
       docs.delete(id);
     }),
+    folders: vi.fn(async () => folders.map((f) => ({ ...f }))),
+    saveFolders: vi.fn(async (list: Folder[]) => {
+      folders = list.map((f) => ({ ...f }));
+    }),
   };
-  return { docs, library };
+  return { docs, library, folderList: () => folders };
 }
 
 export const docMeta = (id: string, name: string, updatedAt: number, over: Partial<DocMeta> = {}): DocMeta => ({

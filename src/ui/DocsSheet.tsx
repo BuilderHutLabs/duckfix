@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { currentLanguage, formatSize } from '../i18n';
-import type { DocMeta } from '../storage/library';
+import type { DocMeta, Folder } from '../storage/library';
 import { useBackdropClose } from './backdrop';
+import { useBackLayer } from './backStack';
+import { FoldersTip } from './Tips';
 import { useAppStore } from './store';
 import { strings } from './strings';
 import { storageKey } from '../config';
@@ -113,6 +115,34 @@ const SAVE = 'M12 3v12M7 10l5 5 5-5M5 21h14';
 const EDIT = 'M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z';
 const COPY = 'M8 8h12v12H8zM16 8V4H4v12h4';
 const TRASH = 'M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3';
+const FOLDER = 'M3 7.5A2.5 2.5 0 0 1 5.5 5H9l2 2h7.5A2.5 2.5 0 0 1 21 9.5v7a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 16.5z';
+const PLUS = 'M12 5v14M5 12h14';
+const ALL = 'M4 6h16M4 12h16M4 18h10';
+const CHECK = 'M5 12.5l4.5 4.5L19 7.5';
+const CHEVRON = 'M9 6l6 6-6 6';
+const DOWN = 'M7 10l5 5 5-5';
+const UP = 'M7 14l5-5 5 5';
+const BACK = 'M15 6l-6 6 6 6';
+/** Folders shown before "Pokaż wszystkie foldery". */
+const FOLDERS_SHOWN = 3;
+/** With this many documents and no folder yet, "Nowy folder" is shown on the list (and the duck's tip once). */
+export const FOLDERS_FROM = 3;
+
+const Small = ({ d, size = 18 }: { d: string; size?: number }) => (
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
+    <path d={d} />
+  </svg>
+);
 
 const Dots = () => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -152,7 +182,7 @@ function Thumb({ m }: { m: DocMeta }) {
 }
 
 /** ⋯ of a document: a sheet with its quick actions and the rest. */
-function DocActions({ m, onClose }: { m: DocMeta; onClose(): void }) {
+function DocActions({ m, onClose, onMove }: { m: DocMeta; onClose(): void; onMove(): void }) {
   const s = useAppStore();
   const backdrop = useBackdropClose(onClose);
   const run = (fn: () => unknown) => () => {
@@ -200,6 +230,10 @@ function DocActions({ m, onClose }: { m: DocMeta; onClose(): void }) {
           </button>
         </div>
         <div className="doc-more-list">
+          <button type="button" role="menuitem" onClick={run(onMove)}>
+            <Icon d={FOLDER} />
+            {strings.docMove}
+          </button>
           <button type="button" role="menuitem" onClick={run(rename)}>
             <Icon d={EDIT} />
             {strings.docRename}
@@ -218,13 +252,118 @@ function DocActions({ m, onClose }: { m: DocMeta; onClose(): void }) {
   );
 }
 
+/** "Przenieś do folderu": no folder, one of the folders, or a new one made on the spot. */
+function MoveSheet({ m, folders, onClose }: { m: DocMeta; folders: Folder[]; onClose(): void }) {
+  const s = useAppStore();
+  const backdrop = useBackdropClose(onClose);
+  const pick = (folder: string | null) => {
+    onClose();
+    if ((m.folder ?? null) !== folder) void s.moveToFolder(m.id, folder);
+  };
+  const fresh = () => {
+    const name = window.prompt(strings.folderNamePrompt, '');
+    if (!name?.trim()) return;
+    onClose();
+    void s.createFolder(name).then((id) => (id ? s.moveToFolder(m.id, id) : undefined));
+  };
+  const option = (folder: string | null, label: string, icon: string) => {
+    const on = (m.folder ?? null) === folder;
+    return (
+      <button
+        key={folder ?? '-'}
+        type="button"
+        role="menuitemradio"
+        aria-checked={on}
+        className={on ? 'on' : undefined}
+        onClick={() => pick(folder)}
+      >
+        <Icon d={icon} />
+        <span className="doc-move-name">{label}</span>
+        {on && <Small d={CHECK} />}
+      </button>
+    );
+  };
+  return (
+    <div className="sheet-backdrop doc-actions-backdrop" {...backdrop}>
+      <div className="sheet doc-actions" role="menu" aria-label={strings.docMove}>
+        <div className="sheet-grabber" aria-hidden="true" />
+        <div className="folder-sheet-head">
+          <h3>{strings.docMove}</h3>
+          <span>{m.name}</span>
+        </div>
+        <div className="doc-more-list">
+          {option(null, strings.folderNone, ALL)}
+          {folders.map((f) => option(f.id, f.name, FOLDER))}
+          <button type="button" role="menuitem" className="accent" onClick={fresh}>
+            <Icon d={PLUS} />
+            {strings.folderNew}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** ⋯ of an open folder: rename it, or remove it (its documents stay). */
+function FolderActions({ folder, count, onClose, onRemoved }: { folder: Folder; count: number; onClose(): void; onRemoved(): void }) {
+  const s = useAppStore();
+  const backdrop = useBackdropClose(onClose);
+  const rename = () => {
+    const name = window.prompt(strings.folderNamePrompt, folder.name);
+    onClose();
+    if (name && name.trim() && name.trim() !== folder.name) void s.renameFolder(folder.id, name);
+  };
+  const remove = () => {
+    onClose();
+    if (!window.confirm(strings.folderRemoveConfirm(folder.name))) return;
+    onRemoved();
+    void s.removeFolder(folder.id);
+  };
+  return (
+    <div className="sheet-backdrop doc-actions-backdrop" {...backdrop}>
+      <div className="sheet doc-actions" role="menu" aria-label={folder.name}>
+        <div className="sheet-grabber" aria-hidden="true" />
+        <div className="doc-actions-head">
+          <span className="folder-tile" aria-hidden="true">
+            <Small d={FOLDER} size={22} />
+          </span>
+          <span className="doc-text">
+            <strong>{folder.name}</strong>
+            <span>{strings.folderCount(count)}</span>
+          </span>
+        </div>
+        <div className="doc-more-list">
+          <button type="button" role="menuitem" onClick={rename}>
+            <Icon d={EDIT} />
+            {strings.folderRename}
+          </button>
+          <button type="button" role="menuitem" className="danger" onClick={remove}>
+            <Icon d={TRASH} />
+            {strings.folderRemove}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 /**
  * "Moje dokumenty": every document kept on this phone. Search by name, sort (newest, name, size),
  * newest grouped by day. A tap opens one where it was left; ⋯ shows its actions.
  */
 export function DocsSheet() {
-  const { library, closeDocs, openStored } = useAppStore();
+  const { library, folders, closeDocs, openStored, createFolder } = useAppStore();
   const [actionsFor, setActionsFor] = useState<string | null>(null);
+  const [moveFor, setMoveFor] = useState<string | null>(null);
+  const [folderId, setFolderId] = useState<string | null>(null);
+  const [folderMenu, setFolderMenu] = useState(false);
+  const [allFolders, setAllFolders] = useState(false);
+  const folder = folders.find((f) => f.id === folderId) ?? null;
+  const leaveFolder = () => {
+    setFolderId(null);
+    setQuery('');
+  };
+  useBackLayer(folder !== null, leaveFolder); // the phone's Back goes back to "Moje dokumenty" first
   const [query, setQuery] = useState('');
   const [sortState, setSortState] = useState<SortState>(loadSort);
   const sort = sortState.by;
@@ -233,17 +372,25 @@ export function DocsSheet() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
-      if (actionsFor) setActionsFor(null);
+      if (moveFor) setMoveFor(null);
+      else if (folderMenu) setFolderMenu(false);
+      else if (actionsFor) setActionsFor(null);
+      else if (folder) leaveFolder();
       else closeDocs();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [actionsFor, closeDocs]);
+  }, [actionsFor, moveFor, folderMenu, folder, closeDocs]);
 
-  const size = library.reduce((n, m) => n + (m.size || 0), 0);
+  const q = plain(query.trim());
+  // in a folder: its documents; on the main list: those in no folder, but the search looks everywhere
+  const here = useMemo(
+    () => (folder ? library.filter((m) => m.folder === folder.id) : q ? library : library.filter((m) => !m.folder)),
+    [library, folder, q],
+  );
+  const size = (folder ? here : library).reduce((n, m) => n + (m.size || 0), 0);
   const shown = useMemo(() => {
-    const q = plain(query.trim());
-    const found = q ? library.filter((m) => plain(m.name).includes(q)) : library;
+    const found = q ? here.filter((m) => plain(m.name).includes(q)) : here;
     const lang = currentLanguage();
     const dir = sortState.rev ? -1 : 1;
     return [...found].sort(
@@ -255,8 +402,16 @@ export function DocsSheet() {
             ? (b.size || 0) - (a.size || 0)
             : b.updatedAt - a.updatedAt),
     );
-  }, [library, query, sort, sortState.rev]);
+  }, [here, q, sort, sortState.rev]);
   const chosen = library.find((m) => m.id === actionsFor) ?? null;
+  const moving = library.find((m) => m.id === moveFor) ?? null;
+  const showFolders = !folder && !q && (folders.length > 0 || library.length >= FOLDERS_FROM);
+  const inFolder = (id: string) => library.filter((m) => m.folder === id).length;
+  const newFolder = () => {
+    const name = window.prompt(strings.folderNamePrompt, '');
+    if (name?.trim()) void createFolder(name);
+  };
+  const listedFolders = allFolders ? folders : folders.slice(0, FOLDERS_SHOWN);
   const now = Date.now();
   const groupLabel = { today: strings.docGroupToday, yesterday: strings.docGroupYesterday, earlier: strings.docGroupEarlier };
 
@@ -329,9 +484,30 @@ export function DocsSheet() {
         <div className="sheet-grabber" aria-hidden="true" />
         <div className="docs-head">
           <div className="docs-head-text">
-            <h2 className="docs-title">{strings.docsTitle}</h2>
-            {library.length > 0 && <p className="docs-summary">{strings.docsSummary(library.length, formatSize(size))}</p>}
+            {folder && (
+              <button type="button" className="docs-back" onClick={leaveFolder}>
+                <Small d={BACK} />
+                {strings.docsTitle}
+              </button>
+            )}
+            <h2 className="docs-title">{folder ? folder.name : strings.docsTitle}</h2>
+            {library.length > 0 && (
+              <p className="docs-summary">{strings.docsSummary(folder ? here.length : library.length, formatSize(size))}</p>
+            )}
           </div>
+          {folder && (
+            <button
+              type="button"
+              className="doc-more docs-folder-more"
+              aria-label={strings.folderMore(folder.name)}
+              title={strings.folderMore(folder.name)}
+              aria-haspopup="menu"
+              aria-expanded={folderMenu}
+              onClick={() => setFolderMenu(true)}
+            >
+              <Dots />
+            </button>
+          )}
           {library.length > 0 && (
             <div className="segmented docs-view" role="group" aria-label={strings.docsView}>
               {(
@@ -412,17 +588,61 @@ export function DocsSheet() {
                 </button>
               ))}
             </div>
+            {showFolders && (
+              <ul className="docs-list docs-folders">
+                <li className="docs-group" role="presentation">
+                  {strings.foldersGroup}
+                </li>
+                {listedFolders.map((f) => (
+                  <li key={f.id} className="doc-row folder-row">
+                    <button type="button" className="doc-open" onClick={() => setFolderId(f.id)}>
+                      <span className="folder-tile" aria-hidden="true">
+                        <Small d={FOLDER} size={22} />
+                      </span>
+                      <span className="doc-text">
+                        <strong>{f.name}</strong>
+                        <span>{strings.folderCount(inFolder(f.id))}</span>
+                      </span>
+                      <span className="folder-chevron" aria-hidden="true">
+                        <Small d={CHEVRON} />
+                      </span>
+                    </button>
+                  </li>
+                ))}
+                {folders.length > FOLDERS_SHOWN && (
+                  <li className="folders-more" role="presentation">
+                    <button type="button" className="folders-link" aria-expanded={allFolders} onClick={() => setAllFolders(!allFolders)}>
+                      <Small d={allFolders ? UP : DOWN} />
+                      {allFolders ? strings.foldersShowLess : strings.foldersShowAll(folders.length)}
+                    </button>
+                  </li>
+                )}
+                <li className="folders-more" role="presentation">
+                  <button type="button" className="folders-link folder-new" onClick={newFolder}>
+                    <Small d={PLUS} />
+                    {strings.folderNew}
+                  </button>
+                </li>
+              </ul>
+            )}
             {shown.length ? (
               <ul className={view === 'grid' ? 'docs-grid' : 'docs-list'}>{rows}</ul>
-            ) : (
+            ) : q ? (
               <p className="sheet-sub docs-none">{strings.docsNoMatch(query.trim())}</p>
-            )}
+            ) : folder ? (
+              <p className="sheet-sub docs-none">{strings.folderEmpty}</p>
+            ) : null}
           </>
         ) : (
           <p className="sheet-sub">{strings.docsEmpty}</p>
         )}
       </div>
-      {chosen && <DocActions m={chosen} onClose={() => setActionsFor(null)} />}
+      {chosen && <DocActions m={chosen} onClose={() => setActionsFor(null)} onMove={() => setMoveFor(chosen.id)} />}
+      {moving && <MoveSheet m={moving} folders={folders} onClose={() => setMoveFor(null)} />}
+      {folder && folderMenu && (
+        <FolderActions folder={folder} count={here.length} onClose={() => setFolderMenu(false)} onRemoved={leaveFolder} />
+      )}
+      {showFolders && folders.length === 0 && !chosen && !moving && <FoldersTip />}
     </div>
   );
 }

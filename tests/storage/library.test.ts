@@ -33,6 +33,7 @@ const meta = (id: string, updatedAt: number, over: Partial<DocMeta> = {}): DocMe
 
 afterEach(async () => {
   for (const m of await lib.list()) await lib.remove(m.id);
+  await lib.saveFolders([]);
   await clearSession();
   vi.restoreAllMocks();
 });
@@ -89,6 +90,21 @@ describe('document library', () => {
     expect(await lib.list()).toHaveLength(1);
   });
 
+  it('keeps the folders the user made, in their order; a document remembers its folder', async () => {
+    expect(await lib.folders()).toEqual([]);
+    await lib.saveFolders([
+      { id: 'f1', name: 'Mieszkanie' },
+      { id: 'f2', name: 'Praca' },
+    ]);
+    expect(await lib.folders()).toEqual([
+      { id: 'f1', name: 'Mieszkanie' },
+      { id: 'f2', name: 'Praca' },
+    ]);
+    await lib.save(meta('a', 1), { doc: doc('p1'), sources });
+    await lib.patch('a', { folder: 'f2' });
+    expect((await lib.list())[0].folder).toBe('f2');
+  });
+
   it('never throws when IndexedDB fails (private mode)', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     vi.spyOn(indexedDB, 'open').mockImplementation(() => {
@@ -99,6 +115,7 @@ describe('document library', () => {
     await expect(fresh.save(meta('a', 1), { doc: doc('p1'), sources })).resolves.toBeUndefined();
     await expect(fresh.list()).resolves.toEqual([]);
     await expect(fresh.load('a')).resolves.toBeNull();
+    await expect(fresh.folders()).resolves.toEqual([]);
     expect(warn).toHaveBeenCalled();
   });
 });

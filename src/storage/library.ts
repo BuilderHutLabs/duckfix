@@ -21,9 +21,18 @@ export interface DocMeta {
   thumb: string | null;
   /** Which size the picture was made at (THUMB_VERSION); none: an older, smaller one. */
   thumbV?: number;
+  /** The folder it is kept in (a Folder id); none: straight in "Moje dokumenty". */
+  folder?: string;
+}
+
+/** A folder the user made in "Moje dokumenty". */
+export interface Folder {
+  id: string;
+  name: string;
 }
 
 const INDEX = 'index';
+const FOLDERS = 'folders';
 const docKey = (id: string) => `doc:${id}`;
 
 let store: UseStore | null = null;
@@ -97,7 +106,12 @@ export interface DocLibrary {
   patch(id: string, patch: Partial<DocMeta>): Promise<void>;
   load(id: string): Promise<StoredSession | null>;
   remove(id: string): Promise<void>;
+  /** The user's folders, in the order they were made. */
+  folders(): Promise<Folder[]>;
+  saveFolders(list: Folder[]): Promise<void>;
 }
+
+const validFolder = (f: Partial<Folder> | null): f is Folder => !!f && typeof f.id === 'string' && typeof f.name === 'string';
 
 export const indexedDbLibrary: DocLibrary = {
   list: () => queued('list', [], async () => newestFirst(await index())),
@@ -145,5 +159,20 @@ export const indexedDbLibrary: DocLibrary = {
       const list = (await index()).filter((m) => m.id !== id);
       await set(INDEX, list, db());
       await del(docKey(id), db());
+    }),
+
+  folders: () =>
+    queued('folders', [], async () => {
+      const raw = await get<unknown>(FOLDERS, db());
+      return Array.isArray(raw) ? (raw as Array<Partial<Folder>>).filter(validFolder) : [];
+    }),
+
+  saveFolders: (list) =>
+    queued('folders', undefined, async () => {
+      await set(
+        FOLDERS,
+        list.map((f) => ({ id: f.id, name: f.name })),
+        db(),
+      );
     }),
 };

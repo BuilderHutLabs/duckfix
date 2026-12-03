@@ -7,8 +7,8 @@ import { strings } from './strings';
 import { Scene, type SCENES } from './TourScene';
 
 /** The duck's tips in place: each is shown once, at the thing it is about, never two at once. */
-export type TipId = 'editor' | 'check' | 'preview' | 'sign';
-const TIPS: readonly TipId[] = ['editor', 'check', 'preview', 'sign'];
+export type TipId = 'editor' | 'check' | 'preview' | 'sign' | 'folders';
+const TIPS: readonly TipId[] = ['editor', 'check', 'preview', 'sign', 'folders'];
 const key = (id: TipId) => storageKey(`duckfix-tip-${id}`);
 
 export function tipSeen(id: TipId): boolean {
@@ -40,7 +40,7 @@ export function resetTips(): void {
  * A dark bubble with a small picture next to `anchor` (a CSS selector), with an arrow at it. It goes
  * away for good on "Jasne" or on any tap, which still does what it does.
  */
-function CoachTip({ anchor, scene, text, onDone }: { anchor: string; scene: (typeof SCENES)[number]; text: string; onDone(): void }) {
+function CoachTip({ anchor, scene, text, onDone }: { anchor: string; scene?: (typeof SCENES)[number]; text: string; onDone(): void }) {
   const [place, setPlace] = useState<{ top?: number; bottom?: number; left: number; arrow: number; up: boolean } | null>(null);
   const done = useRef(onDone);
   done.current = onDone;
@@ -57,9 +57,12 @@ function CoachTip({ anchor, scene, text, onDone }: { anchor: string; scene: (typ
       setPlace(up ? { top: (r?.bottom ?? 80) + 12, left, arrow, up } : { bottom: window.innerHeight - r!.top + 12, left, arrow, up });
     };
     measure();
+    // the thing may still be sliding in with its sheet: measure again once that is over
+    const later = [setTimeout(measure, 350), setTimeout(measure, 700)];
     window.addEventListener('resize', measure);
     window.addEventListener('scroll', measure, true);
     return () => {
+      later.forEach(clearTimeout);
       window.removeEventListener('resize', measure);
       window.removeEventListener('scroll', measure, true);
     };
@@ -80,7 +83,7 @@ function CoachTip({ anchor, scene, text, onDone }: { anchor: string; scene: (typ
       style={{ top: place.top, bottom: place.bottom, left: place.left }}
     >
       <span className="coach-arrow" style={{ left: place.arrow }} aria-hidden="true" />
-      <Scene kind={scene} />
+      {scene && <Scene kind={scene} />}
       <p>{text}</p>
       <button type="button" className="coach-ok" onClick={() => done.current()}>
         {strings.tipOk}
@@ -146,4 +149,11 @@ export function SignTip() {
   const [seen, done] = useTip('sign');
   if (seen) return null;
   return <CoachTip anchor={`.edit-tool[aria-label="${strings.sign}"]`} scene="sign" text={strings.tipSign} onDone={done} />;
+}
+
+/** A few documents and no folder yet in "Moje dokumenty": that folders keep them tidy. */
+export function FoldersTip() {
+  const [seen, done] = useTip('folders');
+  if (seen) return null;
+  return <CoachTip anchor=".folder-new" text={strings.tipFolders} onDone={done} />;
 }

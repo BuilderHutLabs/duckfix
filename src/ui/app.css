@@ -4620,6 +4620,111 @@ span.live-camera-side {
 .doc-more-list button:first-child {
   border-top: 0;
 }
+/* "Przenieś do folderu": the folder it is in is marked; "Nowy folder" in the accent */
+.doc-more-list button.on,
+.doc-more-list button.on svg,
+.doc-more-list button.accent,
+.doc-more-list button.accent svg {
+  color: var(--accent);
+}
+.doc-more-list button.on,
+.doc-more-list button.accent {
+  font-weight: 700;
+}
+.doc-move-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.folder-sheet-head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 0 2px 10px;
+  border-bottom: 1px solid var(--sep);
+  text-align: left;
+}
+.folder-sheet-head h3 {
+  margin: 0;
+  font-size: 18px;
+}
+.folder-sheet-head span {
+  overflow: hidden;
+  color: var(--text-2);
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* folders on the "Moje dokumenty" list: rows like the documents', a folder tile in place of the page */
+.docs-folders {
+  margin-bottom: 6px;
+}
+.folder-tile {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--accent) 13%, transparent);
+  color: var(--accent);
+}
+.folder-row .doc-open {
+  padding: 8px 2px;
+}
+.folder-row .doc-text {
+  flex: 1;
+}
+.folder-chevron {
+  flex: none;
+  display: grid;
+  margin-right: 8px;
+  color: var(--text-2);
+}
+.folders-more {
+  list-style: none;
+}
+.folders-link {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 2px;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+.folders-more + .folders-more .folders-link {
+  border-top: 1px solid color-mix(in srgb, var(--text) 10%, transparent);
+}
+/* in a folder: "‹ Moje dokumenty" above its name, its ⋯ beside the view switch */
+.docs-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin: 0 0 2px -6px;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.docs-folder-more {
+  margin-top: 2px;
+}
 .doc-more-list button svg {
   color: var(--text-2);
 }

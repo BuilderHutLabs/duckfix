@@ -47,7 +47,7 @@ describe('Dokumenty', () => {
   it('the list: grouped Dziś / Wczoraj / Wcześniej, with size and pages', async () => {
     setup();
     const list = await openList();
-    const groups = [...list.querySelectorAll('.docs-group')].map((g) => g.textContent);
+    const groups = [...list.querySelectorAll('.docs-list:not(.docs-folders) .docs-group')].map((g) => g.textContent);
     expect(groups).toEqual([strings.docGroupToday, strings.docGroupYesterday, strings.docGroupEarlier]);
     expect(list.textContent).toContain(formatSize(2_400_000));
     expect(list.textContent).toContain(strings.docPages(6));
@@ -67,7 +67,7 @@ describe('Dokumenty', () => {
     const list = await openList();
     fireEvent.click(within(list).getByRole('button', { name: strings.docsSortName }));
     expect(names(list)).toEqual(['Faktura VAT', 'Paragon Żabka', 'Umowa najmu']);
-    expect(list.querySelector('.docs-group')).toBeNull();
+    expect(list.querySelector('.docs-list:not(.docs-folders) .docs-group')).toBeNull();
     fireEvent.click(within(list).getByRole('button', { name: strings.docsSortSize }));
     expect(names(list)).toEqual(['Umowa najmu', 'Paragon Żabka', 'Faktura VAT']);
   });
@@ -131,7 +131,7 @@ describe('Dokumenty: lista / siatka', () => {
     expect(viewBtn(list, strings.docsViewGrid).getAttribute('aria-pressed')).toBe('true');
     const grid = list.querySelector('.docs-grid') as HTMLElement;
     expect(grid).not.toBeNull();
-    expect(list.querySelector('.docs-list')).toBeNull();
+    expect(list.querySelector('.docs-list:not(.docs-folders)')).toBeNull();
     expect([...grid.querySelectorAll('.doc-card-name')].map((e) => e.textContent)).toEqual(['Umowa najmu', 'Faktura VAT', 'Paragon Żabka']);
     // "N str." only on a document with more than one page
     expect([...grid.querySelectorAll('.doc-card-pages')].map((e) => e.textContent)).toEqual([
@@ -185,7 +185,7 @@ describe('Dokumenty: odwrotna kolejność', () => {
     expect(names(list)).toEqual(['Paragon Żabka', 'Faktura VAT', 'Umowa najmu']);
     const btn = within(list).getByRole('button', { name: strings.docsSortOld });
     expect(btn.getAttribute('aria-pressed')).toBe('true');
-    expect([...list.querySelectorAll('.docs-group')].map((g) => g.textContent)).toEqual([
+    expect([...list.querySelectorAll('.docs-list:not(.docs-folders) .docs-group')].map((g) => g.textContent)).toEqual([
       strings.docGroupEarlier,
       strings.docGroupYesterday,
       strings.docGroupToday,

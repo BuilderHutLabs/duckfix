@@ -46,7 +46,7 @@ import { exportFileName, exportPdf } from '../export/exportPdf';
 import { MAX_LEVEL, browserOverlay, browserRasterizer } from '../export/rasterize';
 import { canShareFiles, downloadFile, pdfFile, prefersShareSheet, shareOrDownload } from '../export/share';
 import { createMetrics } from '../diagnostics/metrics';
-import { docNameFrom, indexedDbLibrary, sizeOf, type DocLibrary, type DocMeta } from '../storage/library';
+import { docNameFrom, indexedDbLibrary, sizeOf, type DocLibrary, type DocMeta, type Folder } from '../storage/library';
 import { docThumbnail, THUMB_VERSION } from '../storage/docThumb';
 import { strings } from './strings';
 
@@ -115,6 +115,8 @@ export interface AppState {
   restorable: boolean;
   /** "Moje dokumenty": every document kept on this phone, newest first. */
   library: DocMeta[];
+  /** The folders the user made in "Moje dokumenty", in the order they were made. */
+  folders: Folder[];
   /** The "Moje dokumenty" list is open. */
   docsOpen: boolean;
   diagnostics: boolean;
@@ -335,6 +337,7 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
     autoRotate: readOn(AUTO_ROTATE_KEY),
     restorable: false,
     library: [],
+    folders: [],
     docsOpen: false,
     diagnostics: false,
     preparing: false,
@@ -349,9 +352,18 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
   /** Reads the list of kept documents again (after a change, on Home). */
   const refreshLibrary = () => {
     const asked = libraryChanges;
-    return deps.library?.list().then(
-      (list) => {
-        if (asked === libraryChanges) set({ library: list, restorable: list.length > 0 }); // else a newer change is shown
+    const lib = deps.library;
+    if (!lib) return undefined;
+    return Promise.all([lib.list(), lib.folders()]).then(
+      ([list, folders]) => {
+        if (asked !== libraryChanges) return; // a newer change is shown
+        // a folder that is gone (or never was) does not hide a document
+        const known = new Set(folders.map((f) => f.id));
+        set({
+          library: list.map((m) => (m.folder && !known.has(m.folder) ? { ...m, folder: undefined } : m)),
+          folders,
+          restorable: list.length > 0,
+        });
       },
       () => {},
     );
@@ -434,6 +446,7 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
       size: sizeOf(s),
       thumb: known?.thumb ?? null,
       thumbV: known?.thumbV,
+      folder: known?.folder,
     };
     docName = meta.name;
     void deps.library.save(meta, s).then(() => updateThumb(meta.id, s.doc, state.sources));
@@ -1427,6 +1440,47 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
       set({ library, restorable: library.length > 0 });
       await deps.library.remove(id);
       await refreshLibrary();
+    },
+
+    /** "Nowy folder": made with the name typed (empty: none); its id. */
+    async createFolder(name: string): Promise<string | null> {
+      const clean = name.trim();
+      if (!clean || !deps.library) return null;
+      const folder = { id: crypto.randomUUID(), name: clean };
+      libraryChanges++;
+      const folders = [...state.folders, folder];
+      set({ folders });
+      await deps.library.saveFolders(folders);
+      return folder.id;
+    },
+
+    async renameFolder(id: string, name: string) {
+      const clean = name.trim();
+      if (!clean || !deps.library) return;
+      libraryChanges++;
+      const folders = state.folders.map((f) => (f.id === id ? { ...f, name: clean } : f));
+      set({ folders });
+      await deps.library.saveFolders(folders);
+    },
+
+    /** "Usuń folder": its documents stay, straight in "Moje dokumenty". */
+    async removeFolder(id: string) {
+      const lib = deps.library;
+      if (!lib) return;
+      libraryChanges++;
+      const inside = state.library.filter((m) => m.folder === id);
+      const folders = state.folders.filter((f) => f.id !== id);
+      set({ folders, library: state.library.map((m) => (m.folder === id ? { ...m, folder: undefined } : m)) });
+      await lib.saveFolders(folders);
+      for (const m of inside) await lib.patch(m.id, { folder: undefined });
+    },
+
+    /** "Przenieś do folderu" (null: out of any folder). */
+    async moveToFolder(docIdToMove: string, folder: string | null) {
+      if (!deps.library) return;
+      libraryChanges++;
+      set({ library: state.library.map((m) => (m.id === docIdToMove ? { ...m, folder: folder ?? undefined } : m)) });
+      await deps.library.patch(docIdToMove, { folder: folder ?? undefined });
     },
 
     /** Writes a pending debounced doc save now (the page is being hidden / may be killed). */
