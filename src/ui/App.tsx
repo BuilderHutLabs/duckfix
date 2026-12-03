@@ -1,4 +1,6 @@
 import { Splash, isStandaloneLaunch } from './Splash';
+import { FooterSheet } from './FooterSheet';
+import { DocTextSheet } from './DocTextSheet';
 import { chromeIntentUrl, detectInAppBrowser } from './inAppBrowser';
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { useLanguage } from '../i18n';
@@ -181,6 +183,7 @@ function Shell() {
           <ActionBar />
           <SaveSheetHost />
           <FilterSheetHost />
+          <DocSheetsHost />
           <PasswordPromptHost />
         </div>
       )}
@@ -211,6 +214,17 @@ function PasswordPromptHost() {
   const { passwordAsk } = useAppStore();
   // a new prompt (also after a wrong password) starts with an empty field
   return passwordAsk ? <PasswordPrompt key={`${passwordAsk.name}-${passwordAsk.wrong}`} /> : null;
+}
+
+/** "Numeracja i stopka" and "Tekst całego dokumentu" (from ⋯ or straight from the start screen). */
+function DocSheetsHost() {
+  const { footerSheetOpen, docTextOpen, setFooterSheet, setDocText } = useAppStore();
+  return (
+    <>
+      {footerSheetOpen && <FooterSheet onClose={() => setFooterSheet(false)} />}
+      {docTextOpen && <DocTextSheet onClose={() => setDocText(false)} />}
+    </>
+  );
 }
 
 function SaveSheetHost() {

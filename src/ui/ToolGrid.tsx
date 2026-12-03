@@ -14,7 +14,28 @@ const LOOK: Record<Tool, { icon: ReactNode; tint: number }> = {
   reorder: { icon: <IconOrder size={19} />, tint: 6 },
   convert: { icon: <IconConvert size={19} />, tint: 7 },
   unlock: { icon: <IconUnlock size={19} />, tint: 8 },
+  number: { icon: <Line d="M5 3h14v18H5zM9 17h6M11 13l1-1v5" />, tint: 2 },
+  text: { icon: <Line d="M4 6h16M4 10h16M4 14h10M4 18h13" />, tint: 5 },
 };
+
+/** A plain line icon in the tiles' size. */
+function Line({ d }: { d: string }) {
+  return (
+    <svg
+      width="19"
+      height="19"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d={d} />
+    </svg>
+  );
+}
 
 /** The tools' names on the start screen. */
 export const toolName = (t: Tool): string =>
@@ -28,6 +49,8 @@ export const toolName = (t: Tool): string =>
     reorder: strings.toolReorder,
     convert: strings.toolConvert,
     unlock: strings.toolUnlock,
+    number: strings.toolNumber,
+    text: strings.toolText,
   })[t];
 
 /**

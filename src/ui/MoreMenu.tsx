@@ -6,8 +6,6 @@ import { useBackLayer } from './backStack';
 import { strings } from './strings';
 import { SettingsBody } from './SettingsBody';
 import { SignatureSheet } from './SignatureSheet';
-import { FooterSheet } from './FooterSheet';
-import { DocTextSheet } from './DocTextSheet';
 import { OwnStampsSheet } from './OwnStampsSheet';
 import { ToolGrid } from './ToolGrid';
 import type { Tool } from './store';
@@ -60,15 +58,13 @@ const GEAR =
  * first (Zaznacz, Filtr and Obróć float above the save bar); the app settings (deskew, language, look, diagnostics) on a page of their own.
  */
 export function MoreMenu() {
-  const { doc, runTool, insertAt, setScanPhoto, busy, setMenuOpen } = useAppStore();
+  const { doc, runTool, insertAt, setScanPhoto, busy, setMenuOpen, setFooterSheet, setDocText } = useAppStore();
   const attach = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState(false);
   /** The first page (tools and the document's things) or the app settings. */
   const [page, setPage] = useState<'main' | 'settings'>('main');
   const [signatureOpen, setSignatureOpen] = useState(false);
   const [stampsOpen, setStampsOpen] = useState(false);
-  const [footerOpen, setFooterOpen] = useState(false);
-  const [textOpen, setTextOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   const [place, setPlace] = useState({ top: 0, right: 12 });
@@ -147,12 +143,12 @@ export function MoreMenu() {
                   }}
                 />
                 <div className="menu-rows">
-                  <button type="button" className="menu-row" disabled={busy !== null} onClick={choose(() => setFooterOpen(true))}>
+                  <button type="button" className="menu-row" disabled={busy !== null} onClick={choose(() => setFooterSheet(true))}>
                     <MenuIcon d={NUMBERS} />
                     <span>{strings.footerMenu}</span>
                     <Chevron />
                   </button>
-                  <button type="button" className="menu-row" disabled={busy !== null} onClick={choose(() => setTextOpen(true))}>
+                  <button type="button" className="menu-row" disabled={busy !== null} onClick={choose(() => setDocText(true))}>
                     <MenuIcon d={TEXT_LINES} />
                     <span>{strings.docTextMenu}</span>
                     <Chevron />
@@ -225,8 +221,6 @@ export function MoreMenu() {
       {signatureOpen &&
         createPortal(<SignatureSheet onClose={() => setSignatureOpen(false)} onSaved={() => setSignatureOpen(false)} />, document.body)}
       {stampsOpen && createPortal(<OwnStampsSheet onClose={() => setStampsOpen(false)} />, document.body)}
-      {footerOpen && createPortal(<FooterSheet onClose={() => setFooterOpen(false)} />, document.body)}
-      {textOpen && createPortal(<DocTextSheet onClose={() => setTextOpen(false)} />, document.body)}
     </div>
   );
 }

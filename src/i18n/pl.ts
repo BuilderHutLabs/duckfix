@@ -42,6 +42,8 @@ export const pl = {
   toolDelete: 'Usuń strony',
   toolReorder: 'Kolejność stron',
   toolConvert: 'Konwertuj',
+  toolNumber: 'Numeruj strony',
+  toolText: 'PDF na tekst',
   toolUnlock: 'Odblokuj',
   toolAttach: 'Dołącz plik',
   toolToJpg: 'Zapisz jako JPG',

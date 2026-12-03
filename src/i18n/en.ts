@@ -35,6 +35,8 @@ export const en: Strings = {
   toolDelete: 'Delete pages',
   toolReorder: 'Page order',
   toolConvert: 'Convert',
+  toolNumber: 'Number pages',
+  toolText: 'PDF to text',
   toolUnlock: 'Unlock',
   toolAttach: 'Add a file',
   toolToJpg: 'Save as JPG',

@@ -55,7 +55,7 @@ import { strings } from './strings';
 export type Phase = 'home' | 'analyzing' | 'review';
 
 /** "Narzędzia PDF": what the user set out to do (a tile on the start screen, or ⋯ in the editor). */
-export type Tool = 'fix' | 'compress' | 'encrypt' | 'merge' | 'split' | 'delete' | 'reorder' | 'convert' | 'unlock';
+export type Tool = 'fix' | 'compress' | 'encrypt' | 'merge' | 'split' | 'number' | 'text' | 'delete' | 'reorder' | 'convert' | 'unlock';
 /** Tools shown as the save sheet with only their part of it. */
 export const SHEET_TOOLS: readonly Tool[] = ['compress', 'encrypt', 'split', 'convert'];
 
@@ -119,6 +119,10 @@ export interface AppState {
   library: DocMeta[];
   /** The folders the user made in "Moje dokumenty", in the order they were made. */
   folders: Folder[];
+  /** "Numeracja i stopka" is open. */
+  footerSheetOpen: boolean;
+  /** "Tekst całego dokumentu" is open. */
+  docTextOpen: boolean;
   /** The "Moje dokumenty" list is open. */
   docsOpen: boolean;
   diagnostics: boolean;
@@ -349,6 +353,8 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
     restorable: false,
     library: [],
     folders: [],
+    footerSheetOpen: false,
+    docTextOpen: false,
     docsOpen: false,
     diagnostics: false,
     preparing: false,
@@ -729,7 +735,9 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
         set({ tool });
         if (state.busy) return; // the sheet waits until the document is free
         set({ saveSheetOpen: true, saveSheetIds: null });
-      } else if (tool === 'delete') set({ tool, selecting: true, selection: new Set() });
+      } else if (tool === 'number') set({ tool: null, footerSheetOpen: true });
+      else if (tool === 'text') set({ tool: null, docTextOpen: true });
+      else if (tool === 'delete') set({ tool, selecting: true, selection: new Set() });
       else if (tool === 'reorder') set({ tool, selecting: false, selection: new Set() });
       else if (tool === 'unlock') {
         set({ tool: null, notice: strings.unlockedNotice });
@@ -909,6 +917,14 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
     },
 
     /** "Prostuj": the page's tilt set by hand (one undo step). */
+    setFooterSheet(open: boolean) {
+      set({ footerSheetOpen: open });
+    },
+
+    setDocText(open: boolean) {
+      set({ docTextOpen: open });
+    },
+
     /** "Numeracja i stopka" for the whole document (undefined: none); one undo step. */
     setFooter(footer: Footer | undefined) {
       if (history.present.footer === footer) return;
