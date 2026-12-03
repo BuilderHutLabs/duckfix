@@ -3858,8 +3858,31 @@ span.live-camera-side {
 
 /* ---------- "Moje dokumenty" ---------- */
 .docs-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
   margin: 2px 2px 12px;
   text-align: left;
+}
+.docs-head-text {
+  flex: 1;
+  min-width: 0;
+}
+/* list / grid: two small icon buttons, the chosen one white with the accent */
+.docs-view {
+  flex: none;
+  margin-top: 2px;
+}
+.docs-view button {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  min-height: 32px;
+  color: var(--text-2);
+}
+.docs-view button[aria-pressed='true'] {
+  color: var(--accent);
 }
 .docs-title {
   margin: 0;
@@ -4004,6 +4027,101 @@ span.live-camera-side {
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
 }
+/* the grid: two columns of big thumbnails, the name and date under each */
+.docs-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 12px;
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+}
+.docs-grid .docs-group {
+  grid-column: 1 / -1;
+  margin: 6px 2px -4px;
+}
+.doc-card {
+  position: relative;
+  min-width: 0;
+}
+.doc-card-open {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.doc-card-thumb {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 170px;
+  margin-bottom: 5px;
+  overflow: hidden;
+  border-radius: 14px;
+  background: #fff;
+  color: #888;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.18);
+}
+.doc-card-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+}
+.doc-card-pages {
+  position: absolute;
+  right: 7px;
+  bottom: 7px;
+  padding: 2px 7px;
+  border-radius: 7px;
+  background: rgba(20, 20, 25, 0.78);
+  color: #fff;
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+.doc-card-name {
+  overflow: hidden;
+  padding: 0 2px;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.doc-card-meta {
+  padding: 0 2px;
+  color: var(--text-2);
+  font-size: 12px;
+}
+/* ⋯ on the thumbnail's top right corner */
+.doc-card .doc-more {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 32px;
+  height: 32px;
+  background: rgba(255, 255, 255, 0.92);
+  color: #333;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+}
+/* 44 px tap target */
+.doc-card .doc-more::after {
+  content: '';
+  position: absolute;
+  inset: -6px;
+}
+.doc-card .doc-more[aria-expanded='true'] {
+  background: #fff;
+}
+
 /* ⋯ of a document: its actions in a sheet */
 .doc-actions-backdrop {
   z-index: 70;

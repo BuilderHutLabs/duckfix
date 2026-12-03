@@ -57,6 +57,23 @@ function saveSort(s: Sort): void {
   }
 }
 
+type View = 'list' | 'grid';
+const VIEW_KEY = storageKey('duckfix-docs-view');
+function loadView(): View {
+  try {
+    return localStorage.getItem(VIEW_KEY) === 'grid' ? 'grid' : 'list';
+  } catch {
+    return 'list';
+  }
+}
+function saveView(v: View): void {
+  try {
+    localStorage.setItem(VIEW_KEY, v);
+  } catch {
+    /* private mode */
+  }
+}
+
 const IconPage = () => (
   <svg
     width="22"
@@ -94,6 +111,34 @@ const SAVE = 'M12 3v12M7 10l5 5 5-5M5 21h14';
 const EDIT = 'M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z';
 const COPY = 'M8 8h12v12H8zM16 8V4H4v12h4';
 const TRASH = 'M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3';
+
+const Dots = () => (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+    <circle cx="5" cy="12" r="2" />
+    <circle cx="12" cy="12" r="2" />
+    <circle cx="19" cy="12" r="2" />
+  </svg>
+);
+
+const ViewIcon = ({ grid }: { grid: boolean }) => (
+  <svg
+    width="18"
+    height="18"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
+    {grid ? (
+      <path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z" />
+    ) : (
+      <path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01" />
+    )}
+  </svg>
+);
 
 function Thumb({ m }: { m: DocMeta }) {
   return (
@@ -180,6 +225,7 @@ export function DocsSheet() {
   const [actionsFor, setActionsFor] = useState<string | null>(null);
   const [query, setQuery] = useState('');
   const [sort, setSort] = useState<Sort>(loadSort);
+  const [view, setView] = useState<View>(loadView);
   const backdrop = useBackdropClose(closeDocs);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -216,33 +262,54 @@ export function DocsSheet() {
       );
       lastDay = day;
     }
+    const more = (
+      <button
+        type="button"
+        className="doc-more"
+        aria-label={strings.docMore(m.name)}
+        title={strings.docMore(m.name)}
+        aria-haspopup="menu"
+        aria-expanded={actionsFor === m.id}
+        onClick={() => setActionsFor(m.id)}
+      >
+        <Dots />
+      </button>
+    );
     rows.push(
-      <li key={m.id} className="doc-row">
-        <button type="button" className="doc-open" onClick={() => void openStored(m.id)}>
-          <Thumb m={m} />
-          <span className="doc-text">
-            <strong>{m.name}</strong>
-            <span>
-              {strings.docPages(m.pages)} · {formatSize(m.size || 0)} · {docTime(m.updatedAt, day)}
+      view === 'grid' ? (
+        <li key={m.id} className="doc-card">
+          <button
+            type="button"
+            className="doc-card-open"
+            aria-label={m.name}
+            aria-describedby={`doc-meta-${m.id}`}
+            onClick={() => void openStored(m.id)}
+          >
+            <span className="doc-card-thumb">
+              {m.thumb ? <img src={m.thumb} alt="" /> : <IconPage />}
+              {m.pages > 1 && <span className="doc-card-pages">{strings.docPagesShort(m.pages)}</span>}
             </span>
-          </span>
-        </button>
-        <button
-          type="button"
-          className="doc-more"
-          aria-label={strings.docMore(m.name)}
-          title={strings.docMore(m.name)}
-          aria-haspopup="menu"
-          aria-expanded={actionsFor === m.id}
-          onClick={() => setActionsFor(m.id)}
-        >
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-            <circle cx="5" cy="12" r="2" />
-            <circle cx="12" cy="12" r="2" />
-            <circle cx="19" cy="12" r="2" />
-          </svg>
-        </button>
-      </li>,
+            <span className="doc-card-name">{m.name}</span>
+            <span className="doc-card-meta" id={`doc-meta-${m.id}`}>
+              {docWhen(m.updatedAt, now)} · {formatSize(m.size || 0)}
+            </span>
+          </button>
+          {more}
+        </li>
+      ) : (
+        <li key={m.id} className="doc-row">
+          <button type="button" className="doc-open" onClick={() => void openStored(m.id)}>
+            <Thumb m={m} />
+            <span className="doc-text">
+              <strong>{m.name}</strong>
+              <span>
+                {strings.docPages(m.pages)} · {formatSize(m.size || 0)} · {docTime(m.updatedAt, day)}
+              </span>
+            </span>
+          </button>
+          {more}
+        </li>
+      ),
     );
   }
 
@@ -251,8 +318,34 @@ export function DocsSheet() {
       <div className="sheet docs-sheet" role="dialog" aria-modal="true" aria-label={strings.docsTitle}>
         <div className="sheet-grabber" aria-hidden="true" />
         <div className="docs-head">
-          <h2 className="docs-title">{strings.docsTitle}</h2>
-          {library.length > 0 && <p className="docs-summary">{strings.docsSummary(library.length, formatSize(size))}</p>}
+          <div className="docs-head-text">
+            <h2 className="docs-title">{strings.docsTitle}</h2>
+            {library.length > 0 && <p className="docs-summary">{strings.docsSummary(library.length, formatSize(size))}</p>}
+          </div>
+          {library.length > 0 && (
+            <div className="segmented docs-view" role="group" aria-label={strings.docsView}>
+              {(
+                [
+                  ['list', strings.docsViewList],
+                  ['grid', strings.docsViewGrid],
+                ] as const
+              ).map(([v, label]) => (
+                <button
+                  key={v}
+                  type="button"
+                  aria-label={label}
+                  title={label}
+                  aria-pressed={view === v}
+                  onClick={() => {
+                    setView(v);
+                    saveView(v);
+                  }}
+                >
+                  <ViewIcon grid={v === 'grid'} />
+                </button>
+              ))}
+            </div>
+          )}
         </div>
         {library.length ? (
           <>
@@ -302,7 +395,7 @@ export function DocsSheet() {
               ))}
             </div>
             {shown.length ? (
-              <ul className="docs-list">{rows}</ul>
+              <ul className={view === 'grid' ? 'docs-grid' : 'docs-list'}>{rows}</ul>
             ) : (
               <p className="sheet-sub docs-none">{strings.docsNoMatch(query.trim())}</p>
             )}

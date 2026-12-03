@@ -115,3 +115,62 @@ describe('Dokumenty', () => {
     expect(screen.getByRole('menuitem', { name: strings.docShare })).toBeTruthy();
   });
 });
+
+describe('Dokumenty: lista / siatka', () => {
+  beforeEach(() => localStorage.clear());
+  const viewBtn = (list: HTMLElement, name: string) => within(list).getByRole('button', { name });
+
+  it('starts as the list; the switch shows the grid of big thumbnails and back', async () => {
+    setup();
+    const list = await openList();
+    expect(viewBtn(list, strings.docsViewList).getAttribute('aria-pressed')).toBe('true');
+    expect(viewBtn(list, strings.docsViewGrid).getAttribute('aria-pressed')).toBe('false');
+    expect(list.querySelector('.docs-list')).not.toBeNull();
+    expect(list.querySelector('.docs-grid')).toBeNull();
+    fireEvent.click(viewBtn(list, strings.docsViewGrid));
+    expect(viewBtn(list, strings.docsViewGrid).getAttribute('aria-pressed')).toBe('true');
+    const grid = list.querySelector('.docs-grid') as HTMLElement;
+    expect(grid).not.toBeNull();
+    expect(list.querySelector('.docs-list')).toBeNull();
+    expect([...grid.querySelectorAll('.doc-card-name')].map((e) => e.textContent)).toEqual(['Umowa najmu', 'Faktura VAT', 'Paragon Żabka']);
+    // "N str." only on a document with more than one page
+    expect([...grid.querySelectorAll('.doc-card-pages')].map((e) => e.textContent)).toEqual([
+      strings.docPagesShort(6),
+      strings.docPagesShort(2),
+    ]);
+    expect(grid.textContent).toContain(formatSize(2_400_000));
+    fireEvent.click(viewBtn(list, strings.docsViewList));
+    expect(list.querySelector('.docs-list')).not.toBeNull();
+  });
+
+  it('the choice is remembered the next time the documents open', async () => {
+    const { store } = setup();
+    let list = await openList();
+    fireEvent.click(viewBtn(list, strings.docsViewGrid));
+    act(() => store.closeDocs());
+    list = await openList();
+    expect(list.querySelector('.docs-grid')).not.toBeNull();
+    expect(viewBtn(list, strings.docsViewGrid).getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('the grid has the date groups when sorted by newest, none by name', async () => {
+    setup();
+    const list = await openList();
+    fireEvent.click(viewBtn(list, strings.docsViewGrid));
+    const groups = [...list.querySelectorAll('.docs-grid .docs-group')].map((g) => g.textContent);
+    expect(groups).toEqual([strings.docGroupToday, strings.docGroupYesterday, strings.docGroupEarlier]);
+    fireEvent.click(within(list).getByRole('button', { name: strings.docsSortName }));
+    expect(list.querySelector('.docs-grid .docs-group')).toBeNull();
+  });
+
+  it('in the grid a tap opens the document and ⋯ opens its actions', async () => {
+    const { store } = setup();
+    const list = await openList();
+    fireEvent.click(viewBtn(list, strings.docsViewGrid));
+    fireEvent.click(within(list).getByRole('button', { name: strings.docMore('Faktura VAT') }));
+    expect(screen.getByRole('menu', { name: 'Faktura VAT' })).toBeTruthy();
+    fireEvent.keyDown(window, { key: 'Escape' });
+    await act(async () => fireEvent.click(within(list).getByRole('button', { name: 'Faktura VAT' })));
+    await waitFor(() => expect(store.getState().phase).not.toBe('home'));
+  });
+});
