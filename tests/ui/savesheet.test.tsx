@@ -177,13 +177,13 @@ describe('save sheet: name, chosen pages, JPG', () => {
     expect(vi.mocked(deps.download).mock.calls[0][0].name).toBe('Umowa najmu.pdf');
   });
 
-  it('select mode: "Zapisz zaznaczone" saves only the chosen pages as their own file', async () => {
+  it('select mode: "Osobny PDF" saves only the chosen pages as their own file', async () => {
     const { deps, store } = setup();
     act(() => {
       store.toggleSelecting();
       store.toggleSelected('p2');
     });
-    fireEvent.click(screen.getByRole('button', { name: strings.saveSelected }));
+    fireEvent.click(screen.getByRole('button', { name: strings.selectToPdf }));
     expect(screen.getByText(strings.pageLookCount(1))).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: strings.saveConfirm }));
     await waitFor(() => expect(deps.exportPdf).toHaveBeenCalled());

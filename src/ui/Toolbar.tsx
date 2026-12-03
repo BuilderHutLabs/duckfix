@@ -11,13 +11,29 @@ export function Toolbar() {
   const flagged = s.doc.pages.filter(isFlagged).length;
 
   if (s.selecting) {
+    const shown = s.filterFlagged ? flagged : s.doc.pages.length;
+    const all = shown > 0 && s.selection.size >= shown;
     return (
       <header className="toolbar">
-        <button type="button" className="btn btn-plain" onClick={s.toggleSelecting}>
-          {strings.selectDone}
+        <button
+          type="button"
+          className="btn btn-icon"
+          aria-label={strings.selectExit}
+          title={strings.selectExit}
+          onClick={s.toggleSelecting}
+        >
+          <IconClose />
         </button>
-        <span className="toolbar-text">{strings.selectedCount(s.selection.size)}</span>
+        <span className="toolbar-title-2">
+          <strong>{strings.selectedCount(s.selection.size)}</strong>
+          <span>{strings.selectOf(shown)}</span>
+        </span>
         <span className="toolbar-spacer" />
+        {s.tool !== 'delete' && (
+          <button type="button" className="capsule select-all" onClick={() => s.selectAll()}>
+            {all ? strings.selectNone : strings.selectAll}
+          </button>
+        )}
       </header>
     );
   }
@@ -25,13 +41,7 @@ export function Toolbar() {
   const capsuleClass = flagged > 0 ? 'capsule flag' : 'capsule';
   return (
     <header className="toolbar">
-      <button
-        type="button"
-        className="btn btn-icon"
-        aria-label={strings.close}
-        title={strings.close}
-        onClick={() => s.goHome()}
-      >
+      <button type="button" className="btn btn-icon" aria-label={strings.close} title={strings.close} onClick={() => s.goHome()}>
         <IconClose />
       </button>
       {flagged > 0 || s.filterFlagged ? (

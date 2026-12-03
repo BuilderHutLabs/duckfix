@@ -1,5 +1,6 @@
 import { useAppStore } from './store';
 import { strings } from './strings';
+import { IconDuplicate, IconFileOut, IconLook, IconRotate, IconShare, IconTrash } from './icons';
 
 /** Bottom bar of the review screen: save (or share) normally, rotate / remove while selecting. */
 export function ActionBar() {
@@ -35,25 +36,23 @@ export function ActionBar() {
 
   if (s.selecting) {
     const n = s.selection.size;
+    const tool = (label: string, icon: JSX.Element, run: () => void, danger = false) => (
+      <button type="button" className={danger ? 'select-tool danger' : 'select-tool'} disabled={n === 0} onClick={run}>
+        {icon}
+        <span>{label}</span>
+      </button>
+    );
     return (
       <footer className="action-bar action-bar-select">
-        <button type="button" className="btn" disabled={n === 0} onClick={() => s.rotate(s.selection, 90)}>
-          {strings.rotate}
-        </button>
-        <button type="button" className="btn" disabled={n === 0} onClick={() => s.openFilterSheet(s.selection)}>
-          {strings.pageLook}
-        </button>
-        <button
-          type="button"
-          className="btn"
-          aria-label={strings.saveSelected}
-          disabled={n === 0}
-          onClick={() => s.openSaveSheet(s.selection)}
-        >
-          {strings.saveShort}
-        </button>
-        <button type="button" className="btn btn-danger" disabled={n === 0} onClick={() => s.remove(s.selection)}>
-          {strings.remove}
+        <div className="select-tools">
+          {tool(strings.rotate, <IconRotate />, () => s.rotate(s.selection, 90))}
+          {tool(strings.pageLook, <IconLook />, () => s.openFilterSheet(s.selection))}
+          {tool(strings.duplicate, <IconDuplicate />, () => s.duplicate(s.selection))}
+          {tool(strings.selectToPdf, <IconFileOut />, () => s.openSaveSheet(s.selection))}
+          {tool(strings.remove, <IconTrash />, () => s.remove(s.selection), true)}
+        </div>
+        <button type="button" className="btn select-done" onClick={() => s.toggleSelecting()}>
+          {strings.selectDone}
         </button>
       </footer>
     );
@@ -82,14 +81,29 @@ export function ActionBar() {
           </button>
         </>
       ) : (
-        <button
-          type="button"
-          className="btn btn-primary"
-          disabled={s.busy !== null || s.phase === 'analyzing' || s.doc.pages.length === 0}
-          onClick={() => s.openSaveSheet()}
-        >
-          {strings.save}
-        </button>
+        <>
+          {s.canShareFiles && (
+            // the last settings, then one tap opens the share menu ("Wyślij plik")
+            <button
+              type="button"
+              className="btn share-quick"
+              aria-label={strings.shareQuick}
+              title={strings.shareQuick}
+              disabled={s.busy !== null || s.phase === 'analyzing' || s.doc.pages.length === 0}
+              onClick={() => void s.export(s.exportOptions, { send: true })}
+            >
+              <IconShare />
+            </button>
+          )}
+          <button
+            type="button"
+            className="btn btn-primary"
+            disabled={s.busy !== null || s.phase === 'analyzing' || s.doc.pages.length === 0}
+            onClick={() => s.openSaveSheet()}
+          >
+            {strings.save}
+          </button>
+        </>
       )}
     </footer>
   );

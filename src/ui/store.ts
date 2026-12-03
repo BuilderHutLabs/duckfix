@@ -1182,6 +1182,33 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
       set({ selecting: !state.selecting, selection: new Set(), tool: null });
     },
 
+    /** "Wszystkie": every page shown (only the flagged ones while that filter is on); again: none. */
+    selectAll() {
+      const shown = state.filterFlagged ? history.present.pages.filter(isFlagged) : history.present.pages;
+      const all = shown.length > 0 && shown.every((p) => state.selection.has(p.id));
+      set({ selection: all ? new Set() : new Set(shown.map((p) => p.id)) });
+    },
+
+    /** "Duplikuj": a copy of each page right after it (its signatures and marks too); ends selecting. */
+    duplicate(ids: Iterable<string>) {
+      const valid = new Set(existing(ids));
+      if (!valid.size) return;
+      const pages = history.present.pages.flatMap((p) =>
+        valid.has(p.id)
+          ? [
+              p,
+              {
+                ...p,
+                id: crypto.randomUUID(),
+                ...(p.stamps && { stamps: p.stamps.map((x) => ({ ...x, id: crypto.randomUUID() })) }),
+                ...(p.marks && { marks: p.marks.map((x) => ({ ...x, id: crypto.randomUUID() })) }),
+              },
+            ]
+          : [p],
+      );
+      commit({ pages }, { selection: new Set(), selecting: false });
+    },
+
     toggleSelected(id: string) {
       const selection = new Set(state.selection);
       if (!selection.delete(id)) selection.add(id);

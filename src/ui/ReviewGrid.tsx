@@ -7,7 +7,8 @@ import { PageThumb } from './PageThumb';
 import { PagePreview } from './PagePreview';
 import { FILE_ACCEPT } from './Home';
 import { isSinglePhoto, openCamera } from './camera';
-import { IconCamera } from './icons';
+import { IconCamera, IconFileAdd } from './icons';
+import { formatSize } from '../i18n';
 import { strings } from './strings';
 
 // dnd-kit turns a boolean `disabled` into a new object on every render, which changes the
@@ -112,6 +113,7 @@ export function ReviewGrid() {
 
   return (
     <main className="grid-wrap">
+      {!s.selecting && s.doc.pages.length > 0 && <DocLine />}
       {s.doc.pages.length === 0 && <p className="grid-note">{strings.emptyDoc}</p>}
       {s.filterFlagged && flaggedCount === 0 && s.doc.pages.length > 0 && <p className="grid-note">{strings.nothingFlagged}</p>}
       {s.tool === 'delete' && <p className="grid-note delete-hint">{strings.deleteHint}</p>}
@@ -141,19 +143,18 @@ export function ReviewGrid() {
               />
             ))}
             {!s.selecting && (
-              <button type="button" className="add-cell" disabled={s.busy === 'opening'} onClick={() => pickFiles(s.doc.pages.length)}>
-                <span className="add-plus" aria-hidden="true">
-                  +
-                </span>
-                {s.busy === 'opening' ? strings.opening : strings.addAtEnd}
-              </button>
-            )}
-            {!s.selecting && (
-              // off while opening or saving: a page added then would be dropped
-              <button type="button" className="add-cell" disabled={s.busy !== null} onClick={openCamera}>
-                <IconCamera size={26} />
-                {strings.takePhoto}
-              </button>
+              <div className="add-pair">
+                <button type="button" className="add-half" disabled={s.busy === 'opening'} onClick={() => pickFiles(s.doc.pages.length)}>
+                  <IconFileAdd size={26} />
+                  {s.busy === 'opening' ? strings.opening : strings.addAtEnd}
+                </button>
+                <span className="add-sep" aria-hidden="true" />
+                {/* off while opening or saving: a page added then would be dropped */}
+                <button type="button" className="add-half" disabled={s.busy !== null} onClick={openCamera}>
+                  <IconCamera size={26} />
+                  {strings.takePhoto}
+                </button>
+              </div>
             )}
           </div>
         </SortableContext>
@@ -175,5 +176,21 @@ export function ReviewGrid() {
         }}
       />
     </main>
+  );
+}
+
+/** "Skan 3 grudnia · 10 stron · 2,4 MB" above the pages; a long name is cut with "…" (whole in its title). */
+function DocLine() {
+  const s = useAppStore();
+  const name = s.defaultFileName(true);
+  const bytes = [...s.sources.values()].reduce((n, f) => n + f.blob.size, 0);
+  return (
+    <div className="doc-line">
+      <span className="doc-line-name" title={name}>
+        {name}
+      </span>
+      <span className="doc-line-pages">· {strings.docPages(s.doc.pages.length)}</span>
+      <span className="doc-line-size">{formatSize(bytes)}</span>
+    </div>
   );
 }

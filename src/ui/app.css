@@ -5218,3 +5218,153 @@ button.live-camera-thumb {
 .split-summary {
   margin: 4px 0 10px;
 }
+
+/* ---------- editor polish: document line, small "+", one add tile, share, selecting ---------- */
+
+.doc-line {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  min-width: 0;
+  margin: -2px 0 12px;
+  font-size: 13px;
+  color: var(--text-2);
+}
+.doc-line-name {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--text);
+  font-weight: 700;
+}
+.doc-line-pages {
+  flex: none;
+  white-space: nowrap;
+}
+.doc-line-size {
+  flex: none;
+  margin-left: auto;
+  padding-left: 10px;
+  white-space: nowrap;
+}
+
+/* the "+" between pages: a small tinted dot, still a 44 px tall tap area */
+.insert-btn:not(.split-cut) span {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--accent) 13%, transparent);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1;
+  vertical-align: middle;
+}
+
+.add-pair {
+  grid-column: span 2;
+  display: flex;
+  align-items: stretch;
+  min-height: 120px;
+  border: 2px dashed color-mix(in srgb, var(--accent) 28%, var(--sep));
+  border-radius: 12px;
+}
+.add-half {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 8px 4px;
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  font-size: 14px;
+  font-weight: 600;
+  text-align: center;
+  cursor: pointer;
+}
+.add-half:disabled {
+  opacity: 0.45;
+}
+.add-sep {
+  width: 1px;
+  margin: 18% 0;
+  background: color-mix(in srgb, var(--accent) 22%, var(--sep));
+}
+
+.action-bar .share-quick {
+  flex: none;
+  width: 54px;
+  padding: 0;
+  color: var(--accent);
+}
+
+/* selecting: "Zaznaczono: 3 / z 10 stron" on top, icon tools and Gotowe at the bottom */
+.toolbar-title-2 {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.2;
+}
+.toolbar-title-2 strong {
+  font-size: 16px;
+}
+.toolbar-title-2 span {
+  font-size: 12px;
+  color: var(--text-2);
+}
+.select-all {
+  color: var(--accent);
+  font-weight: 600;
+  border: 0;
+  cursor: pointer;
+}
+.action-bar-select {
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 6px;
+}
+.select-tools {
+  display: flex;
+  justify-content: space-around;
+}
+.select-tool {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+  padding: 6px 2px;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font-size: 11.5px;
+  line-height: 1.15;
+  cursor: pointer;
+}
+.select-tool svg {
+  color: var(--accent);
+}
+.select-tool.danger,
+.select-tool.danger svg {
+  color: var(--danger-text);
+}
+.select-tool:disabled {
+  opacity: 0.35;
+}
+.action-bar .select-done {
+  flex: none;
+  min-height: 46px;
+  color: var(--accent);
+  font-weight: 600;
+}
+/* the selecting bar is taller: the last row must still scroll above it */
+.review:has(.action-bar-select) .grid-wrap {
+  padding-bottom: calc(150px + env(safe-area-inset-bottom));
+}
