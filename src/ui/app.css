@@ -1091,10 +1091,13 @@ body:has(.action-bar) .update-prompt {
   position: relative;
   z-index: 3;
   flex: none;
-  display: flex;
-  justify-content: space-around;
-  gap: 8px;
-  padding: 8px max(12px, env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  /* Equal columns that always fit, even with a large system font (no button pushed off the screen). */
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 128px);
+  justify-content: center;
+  gap: 6px;
+  padding: 8px max(8px, env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
   background: var(--pv-bar);
   border-top: 1px solid var(--pv-line);
 }
@@ -1104,9 +1107,12 @@ body:has(.action-bar) .update-prompt {
   align-items: center;
   justify-content: center;
   gap: 2px;
-  min-width: 84px;
+  min-width: 0;
   min-height: 56px;
-  padding: 6px 14px;
+  padding: 6px 4px;
+  text-align: center;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
   border: 0;
   border-radius: 16px;
   background: var(--pv-chip);
