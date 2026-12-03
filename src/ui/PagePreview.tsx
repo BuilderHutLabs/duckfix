@@ -5,6 +5,7 @@ import { applyCanvasFilter } from '../imaging/filter';
 import type { ThumbnailCache } from './thumbnails';
 import { useAppStore } from './store';
 import { strings } from './strings';
+import { useContinuousAngle } from './angle';
 import { IconChevronLeft, IconChevronRight, IconClose, IconRedo, IconUndo } from './icons';
 import { StampLayer } from './StampLayer';
 import { usePageBox } from './edit/pageBox';
@@ -91,6 +92,8 @@ export function PagePreview({ pageIds, render = renderPage, cache }: Props) {
     redo,
     canUndo,
     canRedo,
+    historyMark,
+    undoTo,
   } = useAppStore();
   /** Drawing a new signature or initials. */
   const [signing, setSigning] = useState<SignatureKind | null>(null);
@@ -106,6 +109,8 @@ export function PagePreview({ pageIds, render = renderPage, cache }: Props) {
   const openStamps = () => setStamping(ownStamps());
   const [reading, setReading] = useState(false);
   const [editing, setEditing] = useState(false);
+  /** Where the undo history was when editing began (✕ takes the changes back to it). */
+  const editMark = useRef(0);
   const [tool, setTool] = useState<EditTool>(null);
   const [group, setGroup] = useState<ToolGroup>('text');
   const [folded, setFolded] = useState(false);
@@ -145,6 +150,8 @@ export function PagePreview({ pageIds, render = renderPage, cache }: Props) {
     setZoom(NO_ZOOM);
   }, [pageId]);
   const angleNow = page ? effectiveRotation(page) + page.skewDeg : 0;
+  // turned one quarter at a time, forward (animated); another page starts at its own angle
+  const shownAngle = useContinuousAngle(angleNow, page?.id);
   // measured again when the picture changes (miniature → sharp) and when the tool strip takes room
   const thumbStatus = cache && pageId !== null ? cache.get(pageId)?.status : undefined;
   const rect = usePageBox(imgRef, stageRef, angleNow, `${pageId}:${full?.url ?? ''}:${thumbStatus}:${editing}`);
@@ -249,8 +256,7 @@ export function PagePreview({ pageIds, render = renderPage, cache }: Props) {
     const x = 0.94 - w;
     // under the stamps already there, not on top of them
     let y = 0.05;
-    const hit = (yy: number) =>
-      (page.stamps ?? []).find((o) => o.x < x + w && o.x + o.w > x && o.y < yy + h && o.y + o.h > yy);
+    const hit = (yy: number) => (page.stamps ?? []).find((o) => o.x < x + w && o.x + o.w > x && o.y < yy + h && o.y + o.h > yy);
     for (let o = hit(y); o && y < 1 - h; o = hit(y)) y = o.y + o.h + 0.015;
     y = Math.min(y, Math.max(0, 1 - h - 0.02));
     const stamp = { id, src: s.src, x, y, w, h, ...(s.preset ? { preset: s.preset } : {}) };
@@ -430,8 +436,20 @@ export function PagePreview({ pageIds, render = renderPage, cache }: Props) {
     setTool(null);
     setSelectedId(null);
   };
+  const startEdit = () => {
+    editMark.current = historyMark();
+    setEditing(true);
+  };
+  /** ✕ while editing: leave, taking back what was changed (asked first when there is something). */
+  const discardEdit = () => {
+    if (historyMark() > editMark.current) {
+      if (!window.confirm(strings.editDiscardConfirm)) return;
+      undoTo(editMark.current);
+    }
+    leaveEdit();
+  };
 
-  const angle = angleNow;
+  const angle = shownAngle;
   const sideways = Math.round(angle / 90) % 2 !== 0;
   const src = full?.id === page.id ? full.url : thumb?.status === 'ready' ? thumb.url : null;
   const number = doc.pages.indexOf(page) + 1;
@@ -448,6 +466,15 @@ export function PagePreview({ pageIds, render = renderPage, cache }: Props) {
       <div className="preview-bar">
         {editing ? (
           <div className="preview-bar-side">
+            <button
+              type="button"
+              className="btn btn-icon preview-btn"
+              aria-label={strings.editDiscard}
+              title={strings.editDiscard}
+              onClick={discardEdit}
+            >
+              <IconClose />
+            </button>
             <button type="button" className="btn btn-icon preview-btn" aria-label={strings.undo} disabled={!canUndo} onClick={undo}>
               <IconUndo />
             </button>
@@ -724,7 +751,7 @@ export function PagePreview({ pageIds, render = renderPage, cache }: Props) {
               </span>
               {strings.copyText}
             </button>
-            <button type="button" className="preview-action primary" onClick={guarded(() => setEditing(true))}>
+            <button type="button" className="preview-action primary" onClick={guarded(startEdit)}>
               <span className="preview-action-icon" aria-hidden="true">
                 ✎
               </span>

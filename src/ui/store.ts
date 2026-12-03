@@ -890,6 +890,17 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
       set({});
     },
 
+    /** Where the undo history is now ("Edytuj" remembers it to take its changes back with ✕). */
+    historyMark(): number {
+      return history.position;
+    },
+
+    /** Every change since `mark` is taken back (they can still be redone). */
+    undoTo(mark: number) {
+      while (history.position > mark && history.canUndo) history.undo();
+      set({});
+    },
+
     redo() {
       history.redo();
       set({});

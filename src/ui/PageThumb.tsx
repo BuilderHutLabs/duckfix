@@ -7,6 +7,7 @@ import type { SourceFile } from '../import/importFiles';
 import type { ThumbnailCache } from './thumbnails';
 import { isFlagged } from './store';
 import { strings } from './strings';
+import { useContinuousAngle } from './angle';
 
 interface Props {
   page: Page;
@@ -22,14 +23,6 @@ interface Props {
   onPreview?: (pageId: string) => void;
   /** Inserts files before `index`; stable across renders. */
   onInsertBefore?: (index: number) => void;
-}
-
-/** Keeps the displayed angle continuous so 270° → 0° animates as one quarter turn, not three back. */
-function useContinuousAngle(target: number): number {
-  const angle = useRef<number | null>(null);
-  if (angle.current === null) angle.current = target;
-  else angle.current += ((((target - angle.current) % 360) + 540) % 360) - 180;
-  return angle.current;
 }
 
 const MOUSE_HOLD_MS = 500;
@@ -150,9 +143,7 @@ export const PageThumb = memo(function PageThumb({
   const edited = (page.marks?.length ?? 0) > 0 || page.crop !== undefined;
   const pageBox = useFramedBox(box, frame, effectiveRotation(page) + page.skewDeg, edited, thumb?.status);
   const boxStyle = page.crop && pageBox ? { clipPath: cropClip(page.crop, pageBox, pageBox.stageW, pageBox.stageH) } : undefined;
-  const cls = ['thumb', flagged && 'flagged', selected && 'selected', isDragging && 'dragging']
-    .filter(Boolean)
-    .join(' ');
+  const cls = ['thumb', flagged && 'flagged', selected && 'selected', isDragging && 'dragging'].filter(Boolean).join(' ');
 
   return (
     <div
@@ -165,7 +156,13 @@ export const PageThumb = memo(function PageThumb({
           <span aria-hidden="true">+</span>
         </button>
       )}
-      <button type="button" className={cls} {...attributes} {...listeners} aria-label={label} onClick={() => {
+      <button
+        type="button"
+        className={cls}
+        {...attributes}
+        {...listeners}
+        aria-label={label}
+        onClick={() => {
           if (!hold.consumeClick()) onTap(page.id);
         }}
         onPointerDown={hold.onPointerDown}
@@ -176,7 +173,14 @@ export const PageThumb = memo(function PageThumb({
       >
         <div className="thumb-box" ref={box} style={boxStyle}>
           {thumb?.status === 'ready' ? (
-            <img ref={frame as RefObject<HTMLImageElement>} className="thumb-frame" src={thumb.url} style={frameStyle} alt="" draggable={false} />
+            <img
+              ref={frame as RefObject<HTMLImageElement>}
+              className="thumb-frame"
+              src={thumb.url}
+              style={frameStyle}
+              alt=""
+              draggable={false}
+            />
           ) : thumb?.status === 'error' ? (
             <div className="thumb-error">{strings.thumbError}</div>
           ) : (

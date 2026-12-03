@@ -169,6 +169,8 @@ export const es: Strings = {
   rotateSignature: 'Girar firma',
   edit: 'Editar',
   editDone: 'Listo',
+  editDiscard: 'Salir sin guardar los cambios',
+  editDiscardConfirm: '¿Descartar los cambios hechos en esta página?',
   cover: 'Tapar',
   coverBlack: 'Negro',
   coverWhite: 'Blanco',

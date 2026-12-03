@@ -185,6 +185,8 @@ button {
 .home {
   min-height: 100vh;
   min-height: 100dvh;
+  /* what the screen really shows (see viewport.ts): 100dvh may include the system bars */
+  min-height: var(--app-h, 100dvh);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -867,6 +869,7 @@ img.thumb-frame {
 .diag {
   min-height: 100vh;
   min-height: 100dvh;
+  min-height: var(--app-h, 100dvh);
   display: flex;
   flex-direction: column;
 }
@@ -1096,6 +1099,11 @@ body:has(.action-bar) .update-prompt {
   animation: preview-zoom 0.28s cubic-bezier(0.2, 0.9, 0.3, 1.1);
 }
 .preview-img {
+  /* "Obróć": a slightly springy quarter turn, the box growing into its new shape with it */
+  transition:
+    transform 0.38s cubic-bezier(0.34, 1.32, 0.64, 1),
+    width 0.38s ease,
+    height 0.38s ease;
   position: absolute;
   top: 50%;
   left: 50%;
@@ -1154,6 +1162,7 @@ body:has(.action-bar) .update-prompt {
 @media (prefers-reduced-motion: reduce) {
   .thumb-frame { transition: none; }
   .preview, .preview-stage { animation: none; }
+  .preview-img { transition: none; }
 }
 
 /* ---------- theme picker (segmented control) ---------- */

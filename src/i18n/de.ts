@@ -169,6 +169,8 @@ export const de: Strings = {
   rotateSignature: 'Unterschrift drehen',
   edit: 'Bearbeiten',
   editDone: 'Fertig',
+  editDiscard: 'Ohne Speichern der Änderungen verlassen',
+  editDiscardConfirm: 'Die Änderungen auf dieser Seite verwerfen?',
   cover: 'Abdecken',
   coverBlack: 'Schwarz',
   coverWhite: 'Weiß',

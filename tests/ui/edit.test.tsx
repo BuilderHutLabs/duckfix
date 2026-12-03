@@ -418,13 +418,7 @@ describe('Edytuj: tekst, ✓/✗, data', () => {
       within(row)
         .getAllByRole('button')
         .map((b) => b.getAttribute('aria-label')),
-    ).toEqual([
-      strings.toolWrite,
-      strings.toolMarks,
-      strings.groupDraw,
-      strings.sign,
-      strings.toolsMore,
-    ]);
+    ).toEqual([strings.toolWrite, strings.toolMarks, strings.groupDraw, strings.sign, strings.toolsMore]);
     const marksBtn = within(row).getByRole('button', { name: strings.toolMarks });
     fireEvent.click(marksBtn);
     expect(screen.getByRole('button', { name: strings.toolTick }).getAttribute('aria-pressed')).toBe('true');
@@ -771,5 +765,53 @@ describe('Edytuj: gumka, grubość, na wszystkie strony, podpis, powiększanie',
     expect(zoomed.style.transform).toMatch(/scale\(2/);
     fireEvent.click(screen.getByRole('button', { name: new RegExp(strings.zoomOut) }));
     expect((document.querySelector('.preview-zoom') as HTMLElement).style.transform).toBe('');
+  });
+});
+
+describe('Edytuj: ✕ leaves without keeping the changes', () => {
+  afterEach(() => vi.restoreAllMocks());
+  const cover = (id: string) => ({ id, kind: 'cover' as const, color: 'black' as const, x: 0.1, y: 0.1, w: 0.3, h: 0.1 });
+
+  it('nothing changed: ✕ just leaves editing, without asking', () => {
+    openPreview();
+    fireEvent.click(screen.getByRole('button', { name: strings.edit }));
+    const ask = vi.spyOn(window, 'confirm');
+    fireEvent.click(screen.getByRole('button', { name: strings.editDiscard }));
+    expect(ask).not.toHaveBeenCalled();
+    expect(screen.queryByRole('button', { name: strings.editDone })).toBeNull();
+  });
+
+  it('changes made: asks; yes takes back every change made while editing', () => {
+    const store = openPreview(addMark(docWithFlags(1), 'p1', cover('before')));
+    fireEvent.click(screen.getByRole('button', { name: strings.edit }));
+    act(() => store.addMark('p1', cover('a')));
+    act(() => store.addMark('p1', cover('b')));
+    expect(marks(store)).toHaveLength(3);
+    const ask = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    fireEvent.click(screen.getByRole('button', { name: strings.editDiscard }));
+    expect(ask).toHaveBeenCalledWith(strings.editDiscardConfirm);
+    expect(marks(store).map((m) => m.id)).toEqual(['before']); // what was there before editing stays
+    expect(screen.queryByRole('button', { name: strings.editDone })).toBeNull();
+  });
+
+  it('changes made, "Anuluj" in the question: still editing, the changes kept', () => {
+    const store = openPreview();
+    fireEvent.click(screen.getByRole('button', { name: strings.edit }));
+    act(() => store.addMark('p1', cover('a')));
+    vi.spyOn(window, 'confirm').mockReturnValue(false);
+    fireEvent.click(screen.getByRole('button', { name: strings.editDiscard }));
+    expect(marks(store)).toHaveLength(1);
+    expect(screen.getByRole('button', { name: strings.editDone })).toBeTruthy();
+  });
+});
+
+describe('continuous angle', () => {
+  it('270° → 0° is one quarter turn on; another page starts afresh', async () => {
+    const { continuousAngle } = await import('../../src/ui/angle');
+    const s = { angle: null as number | null, key: null as unknown };
+    expect(continuousAngle(s, 270, 'p1')).toBe(270);
+    expect(continuousAngle(s, 0, 'p1')).toBe(360);
+    expect(continuousAngle(s, 90, 'p1')).toBe(450);
+    expect(continuousAngle(s, 90, 'p2')).toBe(90); // a new page: no spin from the last one
   });
 });

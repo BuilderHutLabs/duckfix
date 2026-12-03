@@ -176,6 +176,8 @@ export const pl = {
   rotateSignature: 'Obróć podpis',
   edit: 'Edytuj',
   editDone: 'Gotowe',
+  editDiscard: 'Wyjdź bez zapisywania zmian',
+  editDiscardConfirm: 'Odrzucić zmiany wprowadzone na tej stronie?',
   cover: 'Zasłoń',
   coverBlack: 'Czarny',
   coverWhite: 'Biały',

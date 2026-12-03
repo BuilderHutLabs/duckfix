@@ -10,22 +10,19 @@ export type PageBox = Rect & { stageW: number; stageH: number };
  * picture drawn with object-fit: contain, then turned by `angleDeg`; the saved page is the bounding
  * box of that turned picture (exactly what the rasterizer saves).
  */
-export function pageBoxIn(
-  stageW: number,
-  stageH: number,
-  elW: number,
-  elH: number,
-  natW: number,
-  natH: number,
-  angleDeg: number,
-): Rect {
+export function pageBoxIn(stageW: number, stageH: number, elW: number, elH: number, natW: number, natH: number, angleDeg: number): Rect {
   const k = Math.min(elW / natW, elH / natH);
   const box = rotatedBox(natW * k, natH * k, angleDeg);
   return { left: (stageW - box.w) / 2, top: (stageH - box.h) / 2, width: box.w, height: box.h };
 }
 
 /** The page box of the preview image, kept up to date (image load, resize, zoom-in animation). */
-export function usePageBox(img: RefObject<HTMLImageElement>, stage: RefObject<HTMLDivElement>, angleDeg: number, key: unknown): PageBox | null {
+export function usePageBox(
+  img: RefObject<HTMLImageElement>,
+  stage: RefObject<HTMLDivElement>,
+  angleDeg: number,
+  key: unknown,
+): PageBox | null {
   const [rect, setRect] = useState<PageBox | null>(null);
   useEffect(() => {
     const measure = () => {
@@ -50,6 +47,8 @@ export function usePageBox(img: RefObject<HTMLImageElement>, stage: RefObject<HT
     measure();
     const el = img.current;
     el?.addEventListener('load', measure);
+    // a turn animates the picture's box: measured again once it has settled
+    el?.addEventListener('transitionend', measure);
     window.addEventListener('resize', measure);
     // the tool panel opening or folding changes the stage without a window resize
     const ro = typeof ResizeObserver !== 'undefined' && stage.current ? new ResizeObserver(measure) : null;
@@ -58,6 +57,7 @@ export function usePageBox(img: RefObject<HTMLImageElement>, stage: RefObject<HT
     const t = setTimeout(measure, 400);
     return () => {
       el?.removeEventListener('load', measure);
+      el?.removeEventListener('transitionend', measure);
       window.removeEventListener('resize', measure);
       ro?.disconnect();
       clearTimeout(t);
