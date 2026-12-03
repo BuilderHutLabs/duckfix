@@ -433,3 +433,23 @@ describe('Popraw skan when the fixing fails', () => {
     expect(store.getState().tool).toBeNull();
   });
 });
+
+describe('a message of one document does not stay for the next', () => {
+  it('closing the document hides the message', () => {
+    const store = createAppStore(fakeDeps());
+    store.load(docWithFlags(2), [source]);
+    store.runTool('unlock'); // shows "the new file will have no password"
+    expect(store.getState().notice).not.toBeNull();
+    store.closeSaveSheet();
+    store.goHome();
+    expect(store.getState().notice).toBeNull();
+  });
+
+  it('opening another document hides the message', async () => {
+    const store = createAppStore(fakeDeps());
+    store.load(docWithFlags(2), [source]);
+    store.runTool('unlock');
+    await store.open([new File(['x'], 'b.pdf')]);
+    expect(store.getState().notice).toBeNull();
+  });
+});

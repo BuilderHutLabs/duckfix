@@ -612,6 +612,7 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
         busy: null,
         exportProgress: null,
         restorable: false,
+        notice: null, // a message of the last document is not about this one
       });
       void runAnalysis(doc.pages, opts);
     },
@@ -698,6 +699,7 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
         busy: null,
         exportProgress: null,
         tool: null,
+        notice: null,
       });
       void refreshLibrary();
     },
