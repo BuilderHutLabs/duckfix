@@ -68,9 +68,15 @@ function CoachTip({ anchor, scene, text, onDone }: { anchor: string; scene?: (ty
     };
   }, [anchor]);
 
+  const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    // any tap puts it away (the tap that brought it up is over by now)
-    const off = () => done.current();
+    // any tap elsewhere puts it away (the tap that brought it up is over by now); a tap on the tip
+    // itself is left to its click, or the tip would be gone before the finger lifts and the click
+    // would land on whatever is under it (a page would open)
+    const off = (e: PointerEvent) => {
+      if (e.target instanceof Node && box.current?.contains(e.target)) return;
+      done.current();
+    };
     document.addEventListener('pointerdown', off, true);
     return () => document.removeEventListener('pointerdown', off, true);
   }, []);
@@ -78,14 +84,21 @@ function CoachTip({ anchor, scene, text, onDone }: { anchor: string; scene?: (ty
   if (!place) return null;
   return createPortal(
     <div
+      ref={box}
       className={place.up ? 'coach-tip up' : 'coach-tip down'}
+      // a portal still passes events up the React tree: keep them from the page or preview it sits on
+      onPointerDown={(e) => e.stopPropagation()}
+      onClick={(e) => {
+        e.stopPropagation();
+        done.current();
+      }}
       role="status"
       style={{ top: place.top, bottom: place.bottom, left: place.left }}
     >
       <span className="coach-arrow" style={{ left: place.arrow }} aria-hidden="true" />
       {scene && <Scene kind={scene} />}
       <p>{text}</p>
-      <button type="button" className="coach-ok" onClick={() => done.current()}>
+      <button type="button" className="coach-ok">
         {strings.tipOk}
       </button>
     </div>,

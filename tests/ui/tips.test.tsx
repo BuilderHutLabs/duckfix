@@ -38,6 +38,27 @@ describe('tips in place', () => {
     expect(screen.queryByText(strings.tipEditor)).toBeNull();
   });
 
+  it('a tap on Jasne stays on the tip: it does not go through to the page under it', () => {
+    const store = open();
+    const ok = screen.getByRole('button', { name: strings.tipOk });
+    fireEvent.pointerDown(ok);
+    // still there when the finger lifts, so the click lands on Jasne, not on a page below
+    expect(tips()).toHaveLength(1);
+    fireEvent.click(ok);
+    expect(tips()).toHaveLength(0);
+    expect(store.getState().previewId).toBeNull();
+  });
+
+  it('a tap anywhere on the tip itself puts it away, without touching what is under it', () => {
+    const store = open();
+    const tip = document.querySelector('.coach-tip') as HTMLElement;
+    fireEvent.pointerDown(tip);
+    expect(tips()).toHaveLength(1);
+    fireEvent.click(tip);
+    expect(tips()).toHaveLength(0);
+    expect(store.getState().previewId).toBeNull();
+  });
+
   it('any tap elsewhere puts it away too', () => {
     open();
     fireEvent.pointerDown(document.body);
