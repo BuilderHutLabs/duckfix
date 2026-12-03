@@ -1001,6 +1001,31 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
       return deps.copyText(text);
     },
 
+    /** "Tekst całego dokumentu": the text of every page in order ('' where there is none), one page at a time. */
+    async docText(onPage?: (done: number, total: number) => void, signal?: AbortSignal): Promise<string[]> {
+      const pages = history.present.pages;
+      const out: string[] = [];
+      for (const [i, page] of pages.entries()) {
+        signal?.throwIfAborted();
+        onPage?.(i, pages.length);
+        const source = state.sources.get(page.source.fileId);
+        out.push(source ? (await deps.pageText(page, source, getOcr)).trim() : '');
+      }
+      signal?.throwIfAborted();
+      return out;
+    },
+
+    /** The document's text as a .txt file: shared (or on iPhone always through the share sheet), else downloaded. */
+    async saveText(text: string, send = false): Promise<void> {
+      const file = new File([text], `${actions.defaultFileName(true)}.txt`, { type: 'text/plain;charset=utf-8' });
+      if (send || deps.shareFirst) {
+        await deps.share(file);
+        return;
+      }
+      const [saved] = downloadAll([file]);
+      set({ notice: strings.savedNotice(saved.name, formatSize(file.size)) });
+    },
+
     showError(message: string) {
       set({ error: message });
     },

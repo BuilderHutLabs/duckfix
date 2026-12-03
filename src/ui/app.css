@@ -6714,3 +6714,44 @@ button.live-camera-thumb {
   background: var(--card);
   box-shadow: 0 -8px 16px -12px rgba(0, 0, 0, 0.25);
 }
+
+/* ---------- "Tekst całego dokumentu" ---------- */
+.doc-text-progress {
+  margin: 14px 0 4px;
+  text-align: center;
+}
+.doc-text-step {
+  margin: 0 0 10px;
+  font-size: 15px;
+  font-weight: 700;
+}
+.doc-text-bar {
+  height: 6px;
+  margin: 0 0 12px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--fill);
+}
+.doc-text-bar span {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--accent);
+  transition: width 0.3s ease;
+}
+.doc-text-marks {
+  margin: 4px 0 6px;
+}
+.doc-text-box {
+  min-height: 38dvh;
+}
+.doc-text-actions .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.doc-text-actions .btn[aria-label] {
+  flex: 0 0 52px;
+  padding: 0;
+}
