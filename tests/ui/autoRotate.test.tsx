@@ -54,7 +54,7 @@ describe('"Obracaj strony automatycznie"', () => {
     const store = createAppStore(fakeDeps());
     store.load(docWithFlags(2), [source]);
     render(<App store={store} />);
-    fireEvent.click(screen.getByRole('button', { name: strings.more }));
+    fireEvent.click(screen.getByRole('button', { name: strings.moreDoc }));
     fireEvent.click(screen.getByRole('button', { name: strings.settings }));
     expect(screen.getByRole('checkbox', { name: strings.autoRotate })).toBeTruthy();
   });

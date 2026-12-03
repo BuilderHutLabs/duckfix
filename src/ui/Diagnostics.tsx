@@ -27,21 +27,18 @@ const mb = (bytes: number) => `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 async function buildReport(metricsReport: string): Promise<string> {
   const lines = [
     `${strings.appName} — ${strings.diagTitle}`,
-    `Data: ${new Date().toISOString()}`,
+    `Date: ${new Date().toISOString()}`,
     `ANALYSIS_MAX_SIDE: ${ANALYSIS_MAX_SIDE}`,
     `DEFAULT_THRESHOLDS: minConfidence=${DEFAULT_THRESHOLDS.minConfidence}, minInk=${DEFAULT_THRESHOLDS.minInk}`,
     metricsReport,
   ];
-  const memory = (performance as { memory?: { usedJSHeapSize: number; totalJSHeapSize: number; jsHeapSizeLimit: number } })
-    .memory;
+  const memory = (performance as { memory?: { usedJSHeapSize: number; totalJSHeapSize: number; jsHeapSizeLimit: number } }).memory;
   if (memory) {
-    lines.push(
-      `Pamięć JS: użyte ${mb(memory.usedJSHeapSize)}, przydzielone ${mb(memory.totalJSHeapSize)}, limit ${mb(memory.jsHeapSizeLimit)}`,
-    );
+    lines.push(strings.diagMemory(mb(memory.usedJSHeapSize), mb(memory.totalJSHeapSize), mb(memory.jsHeapSizeLimit)));
   }
   try {
     const est = await navigator.storage?.estimate?.();
-    if (est) lines.push(`Magazyn: użyte ${mb(est.usage ?? 0)} z ${mb(est.quota ?? 0)}`);
+    if (est) lines.push(strings.diagStorage(mb(est.usage ?? 0), mb(est.quota ?? 0)));
   } catch {
     // not available (private mode / old Safari)
   }

@@ -65,8 +65,8 @@ describe('Moje dokumenty', () => {
     const deps = fakeDeps({ library });
     render(<App store={createAppStore(deps)} />);
     fireEvent.click(await screen.findByRole('button', { name: strings.docsShort(2) }));
-    expect(screen.queryByRole('button', { name: strings.restoreSession })).toBeNull();
-    expect(screen.queryByRole('button', { name: strings.startOver })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Wróć do ostatniego dokumentu' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Zacznij od nowa' })).toBeNull();
     const first = screen.getByRole('dialog', { name: strings.docsTitle }).querySelector('.doc-open') as HTMLElement;
     expect(first.textContent).toContain('Faktura VAT');
     fireEvent.click(first);
@@ -80,7 +80,7 @@ describe('Moje dokumenty', () => {
     render(<App store={createAppStore(fakeDeps({ library }))} />);
     await act(async () => {});
     expect(screen.queryByRole('button', { name: /Dokumenty \(/ })).toBeNull();
-    expect(screen.queryByRole('button', { name: strings.restoreSession })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Wróć do ostatniego dokumentu' })).toBeNull();
   });
 
   it('"Moje (2)" lists the documents newest first with pages; a tap opens one', async () => {
@@ -109,7 +109,7 @@ describe('Moje dokumenty', () => {
     expect(within(screen.getByRole('dialog', { name: strings.docsTitle })).getByText('Faktura VAT 12-2026')).toBeTruthy();
     expect(docs.get('a')!.meta.name).toBe('Faktura VAT 12-2026');
     await act(async () => store.openStored('a'));
-    expect(store.defaultFileName()).toBe(`Faktura VAT 12-2026${strings.exportSuffix}`);
+    expect(store.defaultFileName()).toBe('Faktura VAT 12-2026');
   });
 
   it('remove from the ⋯ menu asks first; "Anuluj" keeps it', async () => {

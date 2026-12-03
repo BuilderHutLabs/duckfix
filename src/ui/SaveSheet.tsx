@@ -6,6 +6,7 @@ import { CUSTOM_MB_DEFAULT, CUSTOM_MB_MAX, CUSTOM_MB_MIN } from '../export/optio
 import { formatSize } from '../i18n';
 import { strings } from './strings';
 import { storageKey } from '../config';
+import { IconEye, IconEyeOff } from './icons';
 
 function Switch({ label, hint, on, onChange }: { label: string; hint: string; on: boolean; onChange(v: boolean): void }) {
   return (
@@ -201,7 +202,7 @@ export function SaveSheet() {
         aria-pressed={showPassword}
         onClick={() => setShowPassword(!showPassword)}
       >
-        {showPassword ? '🙈' : '👁'}
+        {showPassword ? <IconEyeOff size={20} /> : <IconEye size={20} />}
       </button>
     </span>
   );

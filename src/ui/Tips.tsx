@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { storageKey } from '../config';
 import { isFlagged, useAppStore } from './store';
+import type { PageFlag } from '../model/document';
 import { strings } from './strings';
 import { Scene, type SCENES } from './TourScene';
 
@@ -105,15 +106,30 @@ export function EditorTips() {
   const s = useAppStore();
   const [editorSeen, editorDone] = useTip('editor');
   const [checkSeen, checkDone] = useTip('check');
-  const flagged = s.doc.pages.filter(isFlagged).length;
+  const flaggedPages = s.doc.pages.filter(isFlagged);
+  const flagged = flaggedPages.length;
+  // why they are to be checked, in a fixed order
+  const reasons = (Object.keys(strings.tipReasons) as PageFlag[])
+    .filter((f) => flaggedPages.some((p) => p.flags.includes(f)))
+    .map((f) => strings.tipReasons[f]);
+  // nothing else on screen: no sheet, mode or menu, and the duck's note (with its Cofnij) is gone
   const calm =
-    s.previewId === null && !s.selecting && !s.rotating && s.tool === null && !s.saveSheetOpen && !s.filterSheetIds && s.busy === null;
+    s.previewId === null &&
+    !s.selecting &&
+    !s.rotating &&
+    s.tool === null &&
+    !s.saveSheetOpen &&
+    !s.filterSheetIds &&
+    s.busy === null &&
+    !s.menuOpen &&
+    !s.autoFixed &&
+    !s.notice;
   if (!calm || s.doc.pages.length === 0) return null;
   if (!editorSeen) {
     return <CoachTip anchor=".grid .thumb" scene="pages" text={strings.tipEditor} onDone={editorDone} />;
   }
   if (!checkSeen && flagged > 0) {
-    return <CoachTip anchor=".toolbar .capsule.flag" scene="camera" text={strings.tipCheck(flagged)} onDone={checkDone} />;
+    return <CoachTip anchor=".toolbar .capsule.flag" scene="camera" text={strings.tipCheck(flagged, reasons)} onDone={checkDone} />;
   }
   return null;
 }

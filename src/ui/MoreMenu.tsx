@@ -2,8 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { IconMore } from './icons';
 import { useAppStore } from './store';
+import { useBackLayer } from './backStack';
 import { strings } from './strings';
-import { ThemePicker } from './ThemePicker';
+import { SettingsBody } from './SettingsBody';
 import { SignatureSheet } from './SignatureSheet';
 import { OwnStampsSheet } from './OwnStampsSheet';
 import { ToolGrid } from './ToolGrid';
@@ -55,7 +56,7 @@ const GEAR =
  * first (Zaznacz, Filtr and Obróć float above the save bar); the app settings (deskew, language, look, diagnostics) on a page of their own.
  */
 export function MoreMenu() {
-  const { deskew, setDeskew, autoRotate, setAutoRotate, openDiagnostics, doc, runTool, insertAt, setScanPhoto, busy } = useAppStore();
+  const { doc, runTool, insertAt, setScanPhoto, busy, setMenuOpen } = useAppStore();
   const attach = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState(false);
   /** The first page (tools and the document's things) or the app settings. */
@@ -65,6 +66,11 @@ export function MoreMenu() {
   const root = useRef<HTMLDivElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   const [place, setPlace] = useState({ top: 0, right: 12 });
+  useBackLayer(open, () => setOpen(false)); // the phone's Back closes the menu
+  useEffect(() => {
+    setMenuOpen(open);
+    return () => setMenuOpen(false);
+  }, [open, setMenuOpen]);
 
   useEffect(() => {
     if (!open) return;
@@ -92,8 +98,8 @@ export function MoreMenu() {
       <button
         type="button"
         className="btn btn-icon"
-        aria-label={strings.more}
-        title={strings.more}
+        aria-label={strings.moreDoc}
+        title={strings.moreDoc}
         aria-expanded={open}
         aria-haspopup="dialog"
         onClick={(e) => {
@@ -178,21 +184,7 @@ export function MoreMenu() {
                   </button>
                   <span>{strings.settings}</span>
                 </div>
-                <label className="switch-row">
-                  <input type="checkbox" checked={deskew} onChange={(e) => setDeskew(e.target.checked)} />
-                  <span>{strings.deskew}</span>
-                </label>
-                <label className="switch-row">
-                  <input type="checkbox" checked={autoRotate} onChange={(e) => setAutoRotate(e.target.checked)} />
-                  <span>{strings.autoRotate}</span>
-                </label>
-                <p className="settings-hint">{strings.deskewHint}</p>
-                <div className="menu-sep" />
-                <ThemePicker />
-                <div className="menu-sep" />
-                <button type="button" className="menu-item" onClick={choose(openDiagnostics)}>
-                  {strings.diagnostics}
-                </button>
+                <SettingsBody onDone={() => setOpen(false)} />
               </>
             )}
           </div>,

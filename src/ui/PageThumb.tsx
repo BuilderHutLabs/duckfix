@@ -8,7 +8,7 @@ import type { ThumbnailCache } from './thumbnails';
 import { isFlagged } from './store';
 import { strings } from './strings';
 import { useContinuousAngle } from './angle';
-import { IconRotate } from './icons';
+import { IconRotate, IconSparkle } from './icons';
 
 interface Props {
   page: Page;
@@ -135,7 +135,7 @@ export const PageThumb = memo(function PageThumb({
         )}
         {autoRotated && (
           <span className="auto-icon" aria-hidden="true" title={strings.autoRotated}>
-            ↻
+            <IconSparkle size={13} />
           </span>
         )}
         {rotating && !selecting && (

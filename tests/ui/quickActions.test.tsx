@@ -136,7 +136,7 @@ describe('editor: rename from the name line', () => {
 describe('editor: ⋯ menu', () => {
   it('keeps the tools; Zaznacz and the look moved out; Moje pieczątki is in', () => {
     setup(3);
-    fireEvent.click(screen.getByRole('button', { name: strings.more }));
+    fireEvent.click(screen.getByRole('button', { name: strings.moreDoc }));
     const menu = document.querySelector('.menu-floating') as HTMLElement;
     expect(within(menu).getByRole('button', { name: strings.toolDelete })).toBeTruthy();
     expect(within(menu).queryByRole('button', { name: strings.select })).toBeNull();

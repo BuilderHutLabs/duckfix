@@ -170,7 +170,7 @@ describe('save sheet: name, chosen pages, JPG', () => {
     const { deps } = setup();
     fireEvent.click(saveButton());
     const name = screen.getByRole('textbox', { name: strings.fileName }) as HTMLInputElement;
-    expect(name.value).toBe('skan (poprawiony)');
+    expect(name.value).toBe('skan');
     fireEvent.change(name, { target: { value: 'Umowa najmu' } });
     fireEvent.click(screen.getByRole('button', { name: strings.saveConfirm }));
     await waitFor(() => expect(deps.download).toHaveBeenCalled());
@@ -279,7 +279,7 @@ describe('save sheet: pages, one file per page, password, send', () => {
     expect(deps.download).not.toHaveBeenCalled();
     await act(async () => fireEvent.click(send));
     expect(deps.share).toHaveBeenCalledTimes(1);
-    expect(vi.mocked(deps.share).mock.calls[0][0]).toMatchObject({ name: 'skan (poprawiony).pdf' });
+    expect(vi.mocked(deps.share).mock.calls[0][0]).toMatchObject({ name: 'skan.pdf' });
   });
 
   it('no "Wyślij" where the browser cannot share files', () => {

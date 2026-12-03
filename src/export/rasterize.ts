@@ -1,7 +1,7 @@
 import { effectiveRotation } from '../model/document';
 import { releaseCanvas, renderPage, getPdf } from '../imaging/render';
 import { isNearBitonal, toGray } from '../imaging/gray';
-import type { Rasterizer } from './exportPdf';
+import type { OverlayPainter, Rasterizer } from './exportPdf';
 import { applyCanvasFilter } from '../imaging/filter';
 import { cropRect, paintMarks, paintStamps } from '../edit/paint';
 
@@ -22,9 +22,7 @@ const level = (n: number | undefined) => LEVELS[Math.max(0, Math.min(MAX_LEVEL, 
 const A4 = { w: 595.28, h: 841.89 };
 
 function toBlob(c: HTMLCanvasElement, type: string, quality?: number): Promise<Blob> {
-  return new Promise((resolve, reject) =>
-    c.toBlob((b) => (b ? resolve(b) : reject(new Error('toBlob failed'))), type, quality),
-  );
+  return new Promise((resolve, reject) => c.toBlob((b) => (b ? resolve(b) : reject(new Error('toBlob failed'))), type, quality));
 }
 
 export const MAX_CANVAS_PIXELS = 16_000_000; // stay under iOS Safari's ~16.7 MP canvas limit
@@ -162,3 +160,27 @@ async function finish(
     releaseCanvas(out);
   }
 }
+
+/** Resolution of the marks drawn on top of a PDF page (sharp in print, small as a mostly empty PNG). */
+const OVERLAY_DPI = 200;
+
+/** The page's signatures, stamps and marks alone, see-through, as the page is seen (see OverlayPainter). */
+export const browserOverlay: OverlayPainter = async (page, source) => {
+  const dims = await rawDimensions(page, source, 0);
+  const box = rotatedBox(dims.w, dims.h, effectiveRotation(page));
+  let k = OVERLAY_DPI / 72;
+  const area = box.w * k * (box.h * k);
+  if (area > MAX_CANVAS_PIXELS) k *= Math.sqrt(MAX_CANVAS_PIXELS / area);
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, Math.round(box.w * k));
+  canvas.height = Math.max(1, Math.round(box.h * k));
+  try {
+    const ctx = canvas.getContext('2d')!;
+    await paintStamps(ctx, page.stamps, canvas.width, canvas.height);
+    paintMarks(ctx, page.marks, canvas.width, canvas.height);
+    const blob = await toBlob(canvas, 'image/png');
+    return { png: new Uint8Array(await blob.arrayBuffer()) };
+  } finally {
+    releaseCanvas(canvas);
+  }
+};

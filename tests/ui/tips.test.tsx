@@ -49,8 +49,24 @@ describe('tips in place', () => {
     expect(tips()).toHaveLength(1);
     expect(screen.getByText(strings.tipEditor)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: strings.tipOk }));
-    expect(screen.getByText(strings.tipCheck(2))).toBeTruthy();
+    expect(screen.getByText(strings.tipCheck(2, [strings.tipReasons['check-orientation'], strings.tipReasons['low-text']]))).toBeTruthy();
     expect(document.querySelector('.coach-tip .tour-scene-camera')).not.toBeNull();
+  });
+
+  it('the tip about pages to check says why (one page: "ją"), not that they are crooked', () => {
+    markTip('editor');
+    open({ 1: ['low-text'] });
+    const text = strings.tipCheck(1, [strings.tipReasons['low-text']]);
+    expect(screen.getByText(text)).toBeTruthy();
+    expect(text).toContain('tylko ją');
+    expect(text).not.toMatch(/krzywo/);
+  });
+
+  it('no tip while the ⋯ menu is open', () => {
+    open();
+    expect(tips()).toHaveLength(1);
+    fireEvent.click(screen.getByRole('button', { name: strings.moreDoc }));
+    expect(tips()).toHaveLength(0);
   });
 
   it('no tip for pages to check while turning them', () => {
@@ -91,6 +107,22 @@ describe('the duck says what it did', () => {
     expect(screen.queryByText(strings.autoFixed(1, 1))).toBeNull();
     act(() => store.undo());
     expect(store.getState().doc.pages[0].rotation).toBe(90);
+  });
+
+  it('the tip waits until the duck note is gone, so Cofnij is never covered; the note goes by itself after a while', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const store = createAppStore(fakeDeps({ analyzePages: fixing() as never }));
+      render(<App store={store} />);
+      act(() => store.load(unanalyzed(), [source]));
+      await waitFor(() => expect(screen.getByText(strings.autoFixed(1, 1))).toBeTruthy());
+      expect(tips()).toHaveLength(0);
+      act(() => vi.advanceTimersByTime(12_000));
+      expect(screen.queryByText(strings.autoFixed(1, 1))).toBeNull();
+      expect(screen.getByText(strings.tipEditor)).toBeTruthy();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('says nothing when nothing was changed', async () => {

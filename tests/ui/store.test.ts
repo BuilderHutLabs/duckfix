@@ -172,7 +172,7 @@ describe('app store', () => {
     expect(store.getState().doc.pages.map((p) => p.id)).toEqual(['p1', 'p2']);
   });
 
-  it('export: builds the PDF with page progress, then waits for a fresh tap to share <first source> (poprawiony).pdf', async () => {
+  it('export: builds the PDF with page progress, then waits for a fresh tap to share <first source>.pdf (same name as in the editor)', async () => {
     let report: ((done: number, total: number) => void) | undefined;
     let finish: (b: Uint8Array) => void = () => {};
     const exportPdf: StoreDeps['exportPdf'] = vi.fn((_doc, _sources, onProgress) => {
@@ -199,7 +199,7 @@ describe('app store', () => {
     expect(deps.share).not.toHaveBeenCalled();
     expect(store.getState()).toMatchObject({ busy: null, exportProgress: null });
     const file = store.getState().exportReady as File;
-    expect(file.name).toBe('skan (poprawiony).pdf');
+    expect(file.name).toBe('skan.pdf');
     expect(file.type).toBe('application/pdf');
 
     await store.shareExport();
@@ -215,9 +215,9 @@ describe('app store', () => {
     expect(deps.share).not.toHaveBeenCalled();
     expect(deps.download).toHaveBeenCalledTimes(1);
     const file = vi.mocked(deps.download).mock.calls[0][0];
-    expect(file.name).toBe('skan (poprawiony).pdf');
+    expect(file.name).toBe('skan.pdf');
     expect(store.getState().exportReady).toBeNull();
-    expect(store.getState().notice).toContain('skan (poprawiony).pdf');
+    expect(store.getState().notice).toContain('skan.pdf');
     store.dismissNotice();
     expect(store.getState().notice).toBeNull();
   });
@@ -517,7 +517,7 @@ describe('Połącz / Podziel in the store', () => {
   it('the plain file name has no "(poprawiony)"', () => {
     const store = createAppStore(fakeDeps());
     store.load(docWithFlags(1), [source]);
-    expect(store.defaultFileName()).toBe('skan (poprawiony)');
+    expect(store.defaultFileName()).toBe('skan');
     expect(store.defaultFileName(true)).toBe('skan');
   });
 });

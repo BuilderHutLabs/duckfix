@@ -3,6 +3,7 @@ import { useAppStore } from './store';
 import { strings } from './strings';
 import { useBackdropClose } from './backdrop';
 import { useBackLayer } from './backStack';
+import { IconEye, IconEyeOff } from './icons';
 
 /** A locked PDF ("Odblokuj"): its password, typed to open it. */
 export function PasswordPrompt() {
@@ -44,7 +45,7 @@ export function PasswordPrompt() {
             aria-pressed={show}
             onClick={() => setShow(!show)}
           >
-            {show ? '🙈' : '👁'}
+            {show ? <IconEyeOff size={20} /> : <IconEye size={20} />}
           </button>
         </span>
         {passwordAsk.wrong && <p className="sheet-error">{strings.passwordWrong}</p>}

@@ -4,6 +4,7 @@ import { storageKey } from '../config';
 import { DuckArt } from './DuckLogo';
 import { strings } from './strings';
 import { IconCamera, IconLock, IconSparkle } from './icons';
+import { useBackLayer } from './backStack';
 
 // the welcome card counts as seen for those who saw the last tour
 const TOUR_KEY = storageKey('duckfix-tour3');
@@ -41,17 +42,19 @@ const subscribe = (cb: () => void) => {
  * First start (and on request): one card from the duck says what the app does; the rest comes as
  * tips in place, one thing at a time.
  */
-export function DuckTour({ delayed = false }: { delayed?: boolean }) {
+export function DuckTour({ delayed = false, auto = true }: { delayed?: boolean; auto?: boolean }) {
   const asked = useSyncExternalStore(subscribe, () => again);
   const [shownFor, setShownFor] = useState(() => (seen() ? again : -1));
-  const open = shownFor !== asked;
-  if (!open) return null;
-  // only the first, automatic show waits for the launch splash; asked from the settings it comes at once
-  const wait = delayed && shownFor === -1;
+  // the first show comes by itself only where `auto` (the start screen); asked for, it comes anywhere
+  const open = shownFor !== asked && (auto || shownFor !== -1 || asked > 0);
   const close = () => {
     markSeen();
     setShownFor(asked);
   };
+  useBackLayer(open, close); // the phone's Back closes the card
+  if (!open) return null;
+  // only the first, automatic show waits for the launch splash; asked from the settings it comes at once
+  const wait = delayed && shownFor === -1;
 
   return (
     <div className={wait ? 'tour tour-delayed' : 'tour'} role="dialog" aria-modal="true" aria-label={strings.tourTitle}>

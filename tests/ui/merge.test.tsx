@@ -44,7 +44,7 @@ describe('Połącz: list of files', () => {
     expect(cards()).toEqual(['Umowa.pdf', 'Aneks.pdf']);
     expect(screenEl().textContent).toContain(strings.docPages(3));
     expect(screenEl().textContent).toContain(strings.mergeSummary(2, 5));
-    expect(screen.queryByText(strings.toolMergeHint)).toBeNull();
+    expect(screen.queryByText('Ułóż strony w kolejności i zapisz PDF.')).toBeNull();
   });
 
   it('⋯ → Przesuń niżej moves the whole file; the document follows', async () => {

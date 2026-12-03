@@ -1,8 +1,8 @@
-import { ThemePicker } from './ThemePicker';
+import { SettingsBody } from './SettingsBody';
+import { useBackLayer } from './backStack';
 import { useEffect, useRef, useState } from 'react';
 import { isFlagged, useAppStore } from './store';
 import { strings } from './strings';
-import { openTour } from './DuckTour';
 import { IconClose, IconFilter, IconGear, IconRedo, IconUndo } from './icons';
 import { MoreMenu } from './MoreMenu';
 
@@ -105,11 +105,11 @@ export function Toolbar() {
   );
 }
 
-/** Home's ⚙ settings popover (the review screen has the deskew switch in its ⋯ menu). */
+/** Home's ⚙ settings popover (the editor has the same settings in its ⋯ menu). */
 export function Settings() {
-  const { deskew, setDeskew, autoRotate, setAutoRotate } = useAppStore();
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
+  useBackLayer(open, () => setOpen(false)); // the phone's Back closes the panel
 
   useEffect(() => {
     if (!open) return;
@@ -141,28 +141,7 @@ export function Settings() {
       </button>
       {open && (
         <div className="settings-panel">
-          <label className="switch-row">
-            <input type="checkbox" checked={deskew} onChange={(e) => setDeskew(e.target.checked)} />
-            <span>{strings.deskew}</span>
-          </label>
-          <label className="switch-row">
-            <input type="checkbox" checked={autoRotate} onChange={(e) => setAutoRotate(e.target.checked)} />
-            <span>{strings.autoRotate}</span>
-          </label>
-          <p className="settings-hint">{strings.deskewHint}</p>
-          <div className="menu-sep" />
-          <ThemePicker />
-          <div className="menu-sep" />
-          <button
-            type="button"
-            className="menu-item"
-            onClick={() => {
-              setOpen(false);
-              openTour();
-            }}
-          >
-            {strings.tourAgain}
-          </button>
+          <SettingsBody onDone={() => setOpen(false)} />
         </div>
       )}
     </div>

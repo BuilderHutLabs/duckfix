@@ -15,7 +15,7 @@ function editor() {
   const store = createAppStore(fakeDeps({ shareFirst: false }));
   store.load(docWithFlags(3), [source]);
   render(<App store={store} />);
-  fireEvent.click(screen.getByRole('button', { name: strings.more }));
+  fireEvent.click(screen.getByRole('button', { name: strings.moreDoc }));
   return store;
 }
 const tile = (name: string) => screen.getByRole('button', { name });

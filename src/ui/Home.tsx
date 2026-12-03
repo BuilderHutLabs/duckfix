@@ -6,7 +6,6 @@ import { strings } from './strings';
 import { Settings } from './Toolbar';
 import { useSecretTaps } from './Diagnostics';
 import { isSinglePhoto, openCamera } from './camera';
-import { DuckTour } from './DuckTour';
 import { DocsSheet } from './DocsSheet';
 import { IconCamera } from './icons';
 import { ToolGrid } from './ToolGrid';
@@ -313,7 +312,6 @@ export function Home() {
           }}
         />
       )}
-      <DuckTour delayed={isStandaloneLaunch()} />
       <input
         ref={input}
         className="visually-hidden"

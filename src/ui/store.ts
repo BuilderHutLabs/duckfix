@@ -41,7 +41,7 @@ import { createTesseractDetector, tesseractPaths } from '../orientation/tesserac
 import type { OrientationDetector } from '../orientation/detector';
 import { DEFAULT_THRESHOLDS } from '../orientation/policy';
 import { exportFileName, exportPdf } from '../export/exportPdf';
-import { MAX_LEVEL, browserRasterizer } from '../export/rasterize';
+import { MAX_LEVEL, browserOverlay, browserRasterizer } from '../export/rasterize';
 import { canShareFiles, downloadFile, pdfFile, prefersShareSheet, shareOrDownload } from '../export/share';
 import { createMetrics } from '../diagnostics/metrics';
 import { docNameFrom, indexedDbLibrary, sizeOf, type DocLibrary, type DocMeta } from '../storage/library';
@@ -81,6 +81,8 @@ export interface AppState {
   canShareFiles: boolean;
   /** "Zapisz PDF" opened the save options sheet. */
   saveSheetOpen: boolean;
+  /** The ⋯ menu is open (the duck's tips keep quiet meanwhile). */
+  menuOpen: boolean;
   /** Pages the save sheet saves (select mode); null = the whole document. */
   saveSheetIds: string[] | null;
   /** "Podziel": the pages of each new file, chosen on the Podziel screen (the save sheet saves them). */
@@ -185,6 +187,7 @@ function browserDeps(): StoreDeps {
         ocr: opts.ocr ?? undefined,
         signal: opts.signal,
         watermark: opts.watermark ? await watermarkPng(opts.watermark) : undefined,
+        overlay: browserOverlay,
       }),
     exportImages: (doc, sources, onProgress, opts) => exportImages(doc, sources, browserRasterizer, onProgress, opts),
     pageText: (page, source, ocr) => pageText(page, source, browserRasterizer, ocr),
@@ -311,6 +314,7 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
     exportSend: false,
     canShareFiles: deps.canShareFiles,
     saveSheetOpen: false,
+    menuOpen: false,
     saveSheetIds: null,
     splitParts: null,
     scanPhoto: null,
@@ -833,6 +837,10 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
       if (valid.length) set({ filterSheetIds: valid });
     },
 
+    setMenuOpen(menuOpen: boolean) {
+      if (state.menuOpen !== menuOpen) set({ menuOpen });
+    },
+
     closeFilterSheet() {
       set({ filterSheetIds: null });
     },
@@ -1014,13 +1022,11 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
     },
 
     /** Suggested file name (without extension): first file's name + " (poprawiony)"; `plain`: without it (Podziel). */
-    defaultFileName(plain = false): string {
+    /** The name shown above the pages (no "(poprawiony)": the saved file is called what the user sees). */
+    defaultFileName(_plain = false): string {
       const first = state.sources.values().next().value as SourceFile | undefined;
       if (docRenamed && docName) return docName;
-      return exportFileName(docName ? `${docName}.pdf` : (first?.name ?? strings.defaultDocName), plain ? '' : undefined).replace(
-        /\.pdf$/,
-        '',
-      );
+      return exportFileName(docName ? `${docName}.pdf` : (first?.name ?? strings.defaultDocName), '').replace(/\.pdf$/, '');
     },
 
     /** Stops a running export; nothing is saved and no error is shown. */

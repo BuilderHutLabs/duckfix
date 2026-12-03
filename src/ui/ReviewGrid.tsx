@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { dndText } from './dndText';
 import { DndContext, MouseSensor, TouchSensor, closestCenter, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core';
 import { SortableContext, rectSortingStrategy } from '@dnd-kit/sortable';
 import { isFlagged, useAppStore } from './store';
@@ -84,14 +85,22 @@ export function ReviewGrid() {
       {s.filterFlagged && flaggedCount === 0 && s.doc.pages.length > 0 && <p className="grid-note">{strings.nothingFlagged}</p>}
       {s.tool === 'delete' && <p className="grid-note delete-hint">{strings.deleteHint}</p>}
       {reordering && <p className="grid-note delete-hint">{strings.reorderHint}</p>}
-      {blankCount > 0 && ((!s.selecting && !s.rotating) || s.tool === 'delete') && (
+      {blankCount > 0 && ((!s.selecting && !s.rotating) || s.tool === 'delete' || (s.rotating && s.filterFlagged)) && (
         <div className="blank-bar">
           <button type="button" className="capsule blank-capsule" onClick={() => s.removeBlankPages()}>
             {strings.removeBlank(blankCount)}
           </button>
         </div>
       )}
-      <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
+      <DndContext
+        sensors={sensors}
+        collisionDetection={closestCenter}
+        onDragEnd={onDragEnd}
+        accessibility={dndText(
+          (id) => strings.page(s.doc.pages.findIndex((p) => p.id === id) + 1),
+          (id) => s.doc.pages.findIndex((p) => p.id === id) + 1,
+        )}
+      >
         <SortableContext items={items} strategy={rectSortingStrategy} disabled={SORTING_ENABLED}>
           <div className={s.tool === 'delete' ? 'grid deleting' : reordering ? 'grid reordering' : 'grid'}>
             {visible.map(({ page, index }) => (

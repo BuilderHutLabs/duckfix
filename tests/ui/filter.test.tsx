@@ -28,7 +28,7 @@ describe('look of pages already added', () => {
 
   it('"Wygląd stron" in the ⋯ menu whitens every page; Cofnij undoes it', () => {
     const store = setup();
-    fireEvent.click(screen.getByRole('button', { name: strings.more }));
+    fireEvent.click(screen.getByRole('button', { name: strings.moreDoc }));
     fireEvent.click(screen.getByRole('button', { name: strings.pageLook }));
     fireEvent.click(screen.getByRole('button', { name: strings.filterWhiten }));
     expect(looks(store)).toEqual(['whiten', 'whiten', 'whiten']);
@@ -45,5 +45,19 @@ describe('look of pages already added', () => {
     fireEvent.click(screen.getByRole('button', { name: strings.pageLook }));
     fireEvent.click(screen.getByRole('button', { name: strings.filterBw }));
     expect(looks(store)).toEqual(['color', 'bw', 'color']);
+  });
+
+  it('the sheet shows which look the pages have now (none marked when they differ)', () => {
+    const store = setup();
+    act(() => store.setFilter(['p1', 'p2', 'p3'], 'bw'));
+    act(() => store.openFilterSheet(['p1', 'p2']));
+    const bw = screen.getByRole('button', { name: strings.filterBw });
+    expect(bw.getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByRole('button', { name: strings.filterColor }).getAttribute('aria-pressed')).toBe('false');
+    act(() => store.closeFilterSheet());
+    act(() => store.setFilter(['p1'], 'whiten'));
+    act(() => store.openFilterSheet(['p1', 'p2']));
+    for (const name of [strings.filterBw, strings.filterWhiten, strings.filterColor])
+      expect(screen.getByRole('button', { name }).getAttribute('aria-pressed')).toBe('false');
   });
 });

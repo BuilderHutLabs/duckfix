@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { PDFDict, PDFDocument, PDFName, StandardFonts, degrees } from 'pdf-lib';
 import { describe, expect, it, vi } from 'vitest';
-import { exportFileName, exportPdf, type Rasterizer } from '../../src/export/exportPdf';
+import { exportFileName, exportPdf, overlayPlacement, type OverlayPainter, type Rasterizer } from '../../src/export/exportPdf';
 import type { Doc, Page, Rotation } from '../../src/model/document';
 import type { SourceFile } from '../../src/import/importFiles';
 
@@ -229,6 +229,86 @@ describe('exportPdf', () => {
     const out = await load(await exportPdf({ pages: [page] }, new Map([['i1', img]]), r));
     expect(r).toHaveBeenCalledTimes(1);
     expect(out.getPageCount()).toBe(1);
+  });
+});
+
+describe('marks on a PDF page with its own text', () => {
+  const tick = { id: 't', kind: 'check' as const, color: 'black' as const, x: 0.1, y: 0.1, w: 0.05, h: 0.05 };
+  const fakeOverlay = (): OverlayPainter & ReturnType<typeof vi.fn> => vi.fn(async () => ({ png: PNG }));
+
+  it('a ticked or signed page stays a PDF page (its text stays); the marks go on top as one picture', async () => {
+    const src = await makePdf([
+      [100, 100],
+      [100, 100],
+    ]);
+    const sig = { id: 's1', src: `data:image/png;base64,${btoa(String.fromCharCode(...PNG))}`, x: 0.5, y: 0.75, w: 0.4, h: 0.1 };
+    const r = fakeRaster();
+    const overlay = fakeOverlay();
+    const doc: Doc = { pages: [pdfPage(0, { marks: [tick] }), pdfPage(1, { stamps: [sig], rotation: 90 })] };
+    const out = await load(await exportPdf(doc, new Map([['f1', src]]), r, undefined, { overlay }));
+    expect(r).not.toHaveBeenCalled();
+    expect(overlay).toHaveBeenCalledTimes(2);
+    expect(overlay.mock.calls[1][0].stamps).toEqual([sig]);
+    expect(out.getPage(1).getRotation().angle).toBe(90);
+    // the original page content is still there (its font), plus the picture on top
+    for (const p of out.getPages()) {
+      expect(p.node.Resources()!.lookup(PDFName.of('Font'))).toBeTruthy();
+      expect(p.node.Resources()!.lookup(PDFName.of('XObject'))).toBeTruthy();
+    }
+  });
+
+  it('a cover, a crop, a look, a tilt, a smaller file or a picture page are still saved as an image', async () => {
+    const src = await makePdf([
+      [100, 100],
+      [100, 100],
+      [100, 100],
+      [100, 100],
+    ]);
+    const cover = { id: 'm', kind: 'cover' as const, color: 'white' as const, x: 0, y: 0, w: 1, h: 0.2 };
+    const pages = [
+      pdfPage(0, { marks: [tick, cover] }),
+      pdfPage(1, { marks: [tick], crop: { x: 0, y: 0, w: 0.5, h: 1 } }),
+      pdfPage(2, { marks: [tick], filter: 'bw' }),
+      pdfPage(3, { marks: [tick], skewDeg: 2 }),
+    ];
+    const r = fakeRaster();
+    const overlay = fakeOverlay();
+    await exportPdf({ pages }, new Map([['f1', src]]), r, undefined, { overlay });
+    expect(r).toHaveBeenCalledTimes(4);
+    expect(overlay).not.toHaveBeenCalled();
+    const r2 = fakeRaster();
+    await exportPdf({ pages: [pdfPage(0, { marks: [tick] })] }, new Map([['f1', src]]), r2, undefined, { overlay, compress: 2 });
+    expect(r2).toHaveBeenCalledTimes(1);
+  });
+
+  it('a scanned PDF page without text still becomes an image when its text is to be recognized', async () => {
+    const src = await makePdf([[100, 100]]);
+    const page = pdfPage(0, { marks: [tick] });
+    page.source = { ...page.source, hasTextLayer: false } as Page['source'];
+    const r = fakeRaster();
+    const ocr = { textLayer: vi.fn(async () => textOnlyPdf()) };
+    await exportPdf({ pages: [page] }, new Map([['f1', src]]), r, undefined, { overlay: fakeOverlay(), ocr: ocr as never });
+    expect(r).toHaveBeenCalledTimes(1);
+  });
+
+  it('the picture is placed so it reads upright on a page shown turned by /Rotate', () => {
+    // page box 100 x 200 at (10, 20)
+    expect(overlayPlacement({ x: 10, y: 20, width: 100, height: 200 }, 0)).toEqual({ x: 10, y: 20, width: 100, height: 200, rotate: 0 });
+    expect(overlayPlacement({ x: 10, y: 20, width: 100, height: 200 }, 90)).toEqual({ x: 110, y: 20, width: 200, height: 100, rotate: 90 });
+    expect(overlayPlacement({ x: 10, y: 20, width: 100, height: 200 }, 180)).toEqual({
+      x: 110,
+      y: 220,
+      width: 100,
+      height: 200,
+      rotate: 180,
+    });
+    expect(overlayPlacement({ x: 10, y: 20, width: 100, height: 200 }, 270)).toEqual({
+      x: 10,
+      y: 220,
+      width: 200,
+      height: 100,
+      rotate: 270,
+    });
   });
 });
 

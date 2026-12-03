@@ -432,6 +432,13 @@ button {
   font-weight: 600;
   flex: none;
 }
+/* ✕ that closes any message */
+.note-close {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  padding: 0;
+}
 .error-banner,
 .notice-banner {
   padding-top: 2px;
@@ -540,12 +547,10 @@ button.capsule.on {
   padding: 4px 16px;
 }
 .menu-section {
-  margin: 10px 0 8px;
-  color: var(--text-2);
-  font-size: 12px;
+  margin: 10px 2px 8px;
+  color: var(--text);
+  font-size: 14px;
   font-weight: 700;
-  letter-spacing: 0.4px;
-  text-transform: uppercase;
 }
 .menu-panel .tool-grid {
   margin-bottom: 10px;
@@ -832,14 +837,13 @@ img.thumb-frame {
   position: absolute;
   right: 8px;
   bottom: 8px;
+  display: grid;
+  place-items: center;
   width: 22px;
   height: 22px;
-  line-height: 22px;
   border-radius: 50%;
   background: var(--accent);
   color: #fff;
-  font-size: 14px;
-  text-align: center;
 }
 .check {
   position: absolute;
@@ -1910,6 +1914,44 @@ body.splashing .home .duck {
 }
 .sheet-choice:active {
   background: var(--fill);
+}
+/* "Filtr": a small picture of the page in each look, the current look ticked */
+.look-choice {
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+}
+.look-pic {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 8px;
+  background: var(--fill);
+  overflow: hidden;
+}
+.look-pic img {
+  max-width: 44px;
+  max-height: 44px;
+}
+.look-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.look-check {
+  flex: none;
+  width: 24px;
+  color: var(--accent);
+  font-weight: 800;
+  text-align: center;
+}
+.look-choice.on .sheet-option-label {
+  color: var(--accent);
+  font-weight: 700;
 }
 
 /* ---------- signature ---------- */
@@ -5964,7 +6006,8 @@ button.live-camera-thumb {
   width: min(300px, calc(100vw - 24px));
   padding: 10px 12px 8px;
   border-radius: 16px;
-  background: #2b2440;
+  /* dark and neutral in every look; the accent of the chosen colour set marks "Jasne" */
+  background: #232327;
   color: #fff;
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.3);
   animation: preview-fade 0.25s ease-out both;
@@ -5974,7 +6017,7 @@ button.live-camera-thumb {
   width: 14px;
   height: 14px;
   margin-left: -7px;
-  background: #2b2440;
+  background: #232327;
   transform: rotate(45deg);
 }
 .coach-tip.up .coach-arrow {
@@ -6000,7 +6043,7 @@ button.live-camera-thumb {
   padding: 0 6px;
   border: 0;
   background: transparent;
-  color: #c9b3ff;
+  color: color-mix(in srgb, var(--accent) 65%, #fff);
   font: inherit;
   font-weight: 700;
   cursor: pointer;
@@ -6013,8 +6056,4 @@ button.live-camera-thumb {
 .duck-note {
   gap: 10px;
   padding-left: 8px;
-}
-.duck-note-close {
-  min-width: 36px;
-  padding: 0 6px !important;
 }

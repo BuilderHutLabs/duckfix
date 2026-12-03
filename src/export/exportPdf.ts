@@ -11,6 +11,12 @@ export type Rasterizer = (
   opts?: { compress: number },
 ) => Promise<{ bytes: Uint8Array; format: 'png' | 'jpg'; widthPt: number; heightPt: number }>;
 
+/**
+ * Draws a page's signatures, stamps and "Edytuj" marks (no covers) as one see-through picture of
+ * the page as seen, so they can go on top of the original PDF page.
+ */
+export type OverlayPainter = (page: Page, source: SourceFile) => Promise<{ png: Uint8Array }>;
+
 const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 /** The "(poprawiony)" suffix of any language, plus " (1)" that Android may add. */
 const ANY_SUFFIX = new RegExp(
@@ -75,9 +81,41 @@ function needsRaster(page: Page): boolean {
   );
 }
 
+/**
+ * Marks, signatures and stamps on an otherwise untouched PDF page can lie on top of it as a
+ * picture: the page keeps its own text and sharpness. A cover must really remove what is under it,
+ * so a page with one is still saved as an image.
+ */
+function overlayable(page: Page): boolean {
+  return (
+    page.source.kind === 'pdf' &&
+    page.skewDeg === 0 &&
+    (page.filter === undefined || page.filter === 'color') &&
+    page.crop === undefined &&
+    ((page.stamps?.length ?? 0) > 0 || (page.marks?.length ?? 0) > 0) &&
+    !(page.marks ?? []).some((m) => m.kind === 'cover')
+  );
+}
+
+/**
+ * Where the overlay picture goes in the page's own space so that it covers `box` and reads upright
+ * once a viewer turns the page clockwise by `rotation` (drawImage turns around the picture's
+ * bottom-left corner, anticlockwise).
+ */
+export function overlayPlacement(
+  box: { x: number; y: number; width: number; height: number },
+  rotation: number,
+): { x: number; y: number; width: number; height: number; rotate: number } {
+  const r = (((rotation % 360) + 360) % 360) as 0 | 90 | 180 | 270;
+  const { x, y, width: W, height: H } = box;
+  const turned = r % 180 !== 0;
+  const corner = { 0: [x, y], 90: [x + W, y], 180: [x + W, y + H], 270: [x, y + H] }[r];
+  return { x: corner[0], y: corner[1], width: turned ? H : W, height: turned ? W : H, rotate: r };
+}
+
 /** A PDF page copied as is keeps its own text; anything else has none until OCR adds it. */
-function hasOwnText(page: Page): boolean {
-  return page.source.kind === 'pdf' && page.source.hasTextLayer && !needsRaster(page);
+function hasOwnText(page: Page, overlay: boolean): boolean {
+  return page.source.kind === 'pdf' && page.source.hasTextLayer && (!needsRaster(page) || (overlay && overlayable(page)));
 }
 
 export async function exportPdf(
@@ -86,7 +124,7 @@ export async function exportPdf(
   rasterize: Rasterizer,
   /** Called after each page with (pages done, total pages). */
   onProgress?: (done: number, total: number) => void,
-  opts: { compress?: number; ocr?: OcrEngine; signal?: AbortSignal; watermark?: WatermarkImage } = {},
+  opts: { compress?: number; ocr?: OcrEngine; signal?: AbortSignal; watermark?: WatermarkImage; overlay?: OverlayPainter } = {},
 ): Promise<Uint8Array> {
   const compress = opts.compress ?? 0;
   opts.signal?.throwIfAborted();
@@ -110,8 +148,9 @@ export async function exportPdf(
     if (!source) throw new Error(`Missing source file ${page.source.fileId}`);
 
     // with OCR, a scanned PDF page without text is rasterized too, so it can be recognized
-    const ocrThis = opts.ocr && !hasOwnText(page);
-    if (compress > 0 || needsRaster(page) || ocrThis) {
+    const ocrThis = opts.ocr && !hasOwnText(page, !!opts.overlay);
+    const onTop = !!opts.overlay && compress === 0 && !ocrThis && overlayable(page);
+    if (compress > 0 || (needsRaster(page) && !onTop) || ocrThis) {
       const r = await rasterize(page, source, { compress });
       const image = r.format === 'png' ? await out.embedPng(r.bytes) : await out.embedJpg(r.bytes);
       const outPage = out.addPage([r.widthPt, r.heightPt]);
@@ -129,6 +168,11 @@ export async function exportPdf(
       // copyPages keeps the source /Rotate; set the absolute effective value.
       copied.setRotation(degrees(effectiveRotation(page)));
       out.addPage(copied);
+      if (onTop && opts.overlay) {
+        const { png } = await opts.overlay(page, source);
+        const at = overlayPlacement(copied.getCropBox(), effectiveRotation(page));
+        copied.drawImage(await out.embedPng(png), { ...at, rotate: degrees(at.rotate) });
+      }
       if (mark && markImage) drawWatermark(copied, markImage, mark, effectiveRotation(page));
     }
     onProgress?.(++done, total);

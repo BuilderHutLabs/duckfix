@@ -38,7 +38,7 @@ function setup(doc: Doc, deps = fakeDeps()): AppStore {
   return store;
 }
 
-const openMenu = () => fireEvent.click(screen.getByRole('button', { name: strings.more }));
+const openMenu = () => fireEvent.click(screen.getByRole('button', { name: strings.moreDoc }));
 const openSelectMode = () => {
   openMenu();
   fireEvent.click(screen.getByRole('button', { name: strings.select }));

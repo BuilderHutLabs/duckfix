@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { DndContext, MouseSensor, TouchSensor, closestCenter, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core';
+import { dndText } from './dndText';
 import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { effectiveRotation, type Page } from '../model/document';
 import { formatSize } from '../i18n';
@@ -214,7 +215,15 @@ export function MergeScreen() {
         <span className="toolbar-spacer" />
       </header>
       <p className="tool-lead">{strings.mergeLead}</p>
-      <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
+      <DndContext
+        sensors={sensors}
+        collisionDetection={closestCenter}
+        onDragEnd={onDragEnd}
+        accessibility={dndText(
+          (key) => s.sources.get(groups.find((g) => g.key === key)?.fileId ?? '')?.name ?? key,
+          (key) => keys.indexOf(key) + 1,
+        )}
+      >
         <SortableContext items={keys} strategy={verticalListSortingStrategy}>
           <ol className="merge-files">
             {groups.map((g, i) => (

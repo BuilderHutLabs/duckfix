@@ -8,6 +8,8 @@ import { Toolbar } from './Toolbar';
 import { QuickActions } from './QuickActions';
 import { EditorTips } from './Tips';
 import { DuckArt } from './DuckLogo';
+import { DuckTour } from './DuckTour';
+import { IconClose } from './icons';
 import { ActionBar } from './ActionBar';
 import { SaveSheet } from './SaveSheet';
 import { PasswordPrompt } from './PasswordPrompt';
@@ -145,6 +147,8 @@ function Shell() {
 
   return (
     <>
+      {/* the welcome card (and "Pokaż pomocnika" from either settings) */}
+      <DuckTour delayed={isStandaloneLaunch()} auto={phase === 'home'} />
       {phase === 'home' ? (
         <>
           <InAppBanner />
@@ -171,6 +175,7 @@ function Shell() {
             <AutoFixNote />
           </div>
           <ReviewGrid />
+          <ModeBackLayers />
           <EditorTips />
           <QuickActions />
           <ActionBar />
@@ -181,6 +186,15 @@ function Shell() {
       )}
     </>
   );
+}
+
+/** The phone's Back ends Zaznacz, Obróć and Kolejność stron before it leaves the document. */
+function ModeBackLayers() {
+  const { selecting, toggleSelecting, rotating, endRotating, tool, endTool } = useAppStore();
+  useBackLayer(selecting, toggleSelecting);
+  useBackLayer(rotating, endRotating);
+  useBackLayer(tool === 'reorder', endTool);
+  return null;
 }
 
 function ScanHost() {
@@ -210,9 +224,7 @@ function ErrorBanner() {
   return (
     <div className="error-banner" role="alert">
       <span>{error}</span>
-      <button type="button" className="btn btn-plain" onClick={dismissError}>
-        {strings.dismiss}
-      </button>
+      <NoteClose onClick={dismissError} />
     </div>
   );
 }
@@ -224,16 +236,31 @@ function NoticeBanner() {
     <div className="notice-banner duck-note" role="status">
       <DuckArt size={34} />
       <span>{notice}</span>
-      <button type="button" className="btn btn-plain" onClick={dismissNotice}>
-        {strings.dismiss}
-      </button>
+      <NoteClose onClick={dismissNotice} />
     </div>
   );
 }
 
+/** Every message closes the same way: ✕ on the right. */
+function NoteClose({ onClick }: { onClick(): void }) {
+  return (
+    <button type="button" className="btn btn-plain note-close" aria-label={strings.close} title={strings.close} onClick={onClick}>
+      <IconClose size={18} />
+    </button>
+  );
+}
+
+/** How long the duck's "Gotowe. Obróciłam…" stays before it goes by itself (Cofnij in the toolbar still works). */
+const AUTO_FIX_NOTE_MS = 10_000;
+
 /** The duck says what opening did by itself; "Cofnij" puts the pages back. */
 function AutoFixNote() {
   const { autoFixed, undoAutoFix, dismissAutoFixed } = useAppStore();
+  useEffect(() => {
+    if (!autoFixed) return;
+    const t = setTimeout(dismissAutoFixed, AUTO_FIX_NOTE_MS);
+    return () => clearTimeout(t);
+  }, [autoFixed, dismissAutoFixed]);
   if (!autoFixed) return null;
   return (
     <div className="notice-banner duck-note" role="status">
@@ -242,15 +269,7 @@ function AutoFixNote() {
       <button type="button" className="btn btn-plain" aria-label={`${strings.undo} ${strings.autoFixedWhat}`} onClick={undoAutoFix}>
         {strings.undo}
       </button>
-      <button
-        type="button"
-        className="btn btn-plain duck-note-close"
-        aria-label={strings.dismiss}
-        title={strings.dismiss}
-        onClick={dismissAutoFixed}
-      >
-        ✕
-      </button>
+      <NoteClose onClick={dismissAutoFixed} />
     </div>
   );
 }

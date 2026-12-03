@@ -47,6 +47,21 @@ describe('Wstecz (the phone’s Back)', () => {
     expect(screen.getByRole('button', { name: strings.save })).toBeTruthy(); // still the document
   });
 
+  it('Zaznacz, Obróć and the ⋯ menu close on Back too; the document stays', () => {
+    const store = openDoc();
+    act(() => store.toggleSelecting());
+    back();
+    expect(store.getState().selecting).toBe(false);
+    act(() => store.startRotating());
+    back();
+    expect(store.getState().rotating).toBe(false);
+    fireEvent.click(screen.getByRole('button', { name: strings.moreDoc }));
+    expect(screen.getByText(strings.toolsForDoc)).toBeTruthy();
+    back();
+    expect(screen.queryByText(strings.toolsForDoc)).toBeNull();
+    expect(store.getState().phase).not.toBe('home');
+  });
+
   it('then the page preview, then the document goes back to the home screen', () => {
     const store = openDoc();
     act(() => store.openPreview('p1'));

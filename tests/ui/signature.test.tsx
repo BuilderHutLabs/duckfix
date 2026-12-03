@@ -111,7 +111,7 @@ describe('signature', () => {
     const store = createAppStore(fakeDeps());
     store.load(docWithFlags(1), [source]);
     const { container } = render(<App store={store} />);
-    fireEvent.click(screen.getByRole('button', { name: strings.more }));
+    fireEvent.click(screen.getByRole('button', { name: strings.moreDoc }));
     fireEvent.click(screen.getByRole('button', { name: strings.mySignature }));
     const sheet = screen.getByRole('dialog', { name: strings.signatureTitle });
     expect(sheet.closest('.toolbar')).toBeNull();
