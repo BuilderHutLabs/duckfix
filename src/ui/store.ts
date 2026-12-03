@@ -45,7 +45,7 @@ import { MAX_LEVEL, browserRasterizer } from '../export/rasterize';
 import { canShareFiles, downloadFile, pdfFile, prefersShareSheet, shareOrDownload } from '../export/share';
 import { createMetrics } from '../diagnostics/metrics';
 import { docNameFrom, indexedDbLibrary, sizeOf, type DocLibrary, type DocMeta } from '../storage/library';
-import { docThumbnail } from '../storage/docThumb';
+import { docThumbnail, THUMB_VERSION } from '../storage/docThumb';
 import { strings } from './strings';
 
 export type Phase = 'home' | 'analyzing' | 'review';
@@ -347,7 +347,7 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
     const lib = deps.library;
     void deps
       .docThumb(first, src)
-      .then((thumb) => (thumb ? lib.patch(id, { thumb }) : undefined))
+      .then((thumb) => (thumb ? lib.patch(id, { thumb, thumbV: THUMB_VERSION }) : undefined))
       .then(() => (state.phase === 'home' ? refreshLibrary() : undefined))
       .catch(() => {})
       .finally(() => {
@@ -356,14 +356,14 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
       });
   };
 
-  /** Documents kept without a small picture (from an earlier version) get one, one at a time. */
+  /** Documents kept without a current picture (none, or a smaller one from an earlier version) get one, one at a time. */
   let filling = false;
   const fillThumbs = async () => {
     const lib = deps.library;
     if (filling || !lib) return;
     filling = true;
     try {
-      for (const m of state.library.filter((x) => !x.thumb).slice(0, 10)) {
+      for (const m of state.library.filter((x) => !x.thumb || x.thumbV !== THUMB_VERSION)) {
         const s = await lib.load(m.id);
         const first = s?.doc.pages[0];
         const src = first && s.sources.find((f) => f.id === first.source.fileId);
@@ -371,8 +371,8 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
         const thumb = await deps.docThumb(first, src);
         if (src.id && docId !== m.id && !state.sources.has(src.id)) void deps.forgetPdf(src.id).catch(() => {});
         if (!thumb) continue;
-        await lib.patch(m.id, { thumb });
-        set({ library: state.library.map((x) => (x.id === m.id ? { ...x, thumb } : x)) });
+        await lib.patch(m.id, { thumb, thumbV: THUMB_VERSION });
+        set({ library: state.library.map((x) => (x.id === m.id ? { ...x, thumb, thumbV: THUMB_VERSION } : x)) });
       }
     } catch {
       /* no picture: the page icon stays */
@@ -413,6 +413,7 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
       pages: persistedDoc.pages.length,
       size: sizeOf(s),
       thumb: known?.thumb ?? null,
+      thumbV: known?.thumbV,
     };
     docName = meta.name;
     void deps.library.save(meta, s).then(() => updateThumb(meta.id, s.doc, state.sources));

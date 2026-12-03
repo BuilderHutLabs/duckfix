@@ -19,6 +19,8 @@ export interface DocMeta {
   size: number;
   /** Small picture of the first page (data URL), when made. */
   thumb: string | null;
+  /** Which size the picture was made at (THUMB_VERSION); none: an older, smaller one. */
+  thumbV?: number;
 }
 
 const INDEX = 'index';

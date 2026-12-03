@@ -18,6 +18,7 @@ import type { StoreDeps } from '../../src/ui/store';
 import type { Page } from '../../src/model/document';
 import type { SourceFile } from '../../src/import/importFiles';
 import { docMeta, fakeDeps, memoryLibrary, page, source } from './fixtures';
+import { THUMB_VERSION } from '../../src/storage/docThumb';
 
 const result = (pageId: string, over: Partial<PageAnalysis> = {}): PageAnalysis => ({
   pageId,
@@ -244,6 +245,29 @@ describe('Moje dokumenty', () => {
     await waitFor(() => expect(list.querySelector('.doc-thumb img')?.getAttribute('src')).toBe('data:image/jpeg;base64,old'));
   });
 
+  it('a small, blurry picture from an earlier version is made again, sharper; a current one is left alone', async () => {
+    const { library, docs } = memoryLibrary([
+      { meta: docMeta('a', 'Stary', 200, { pages: 1, thumb: 'data:image/jpeg;base64,small' }), s: stored },
+      { meta: docMeta('b', 'Nowy', 300, { pages: 1, thumb: 'data:image/jpeg;base64,sharp', thumbV: THUMB_VERSION }), s: other },
+    ]);
+    const docThumb = vi.fn(async (_p: Page, _s: SourceFile) => 'data:image/jpeg;base64,big');
+    render(<App store={createAppStore(fakeDeps({ library, docThumb }))} />);
+    fireEvent.click(await screen.findByRole('button', { name: strings.docsShort(2) }));
+    await waitFor(() => expect(docs.get('a')!.meta.thumb).toBe('data:image/jpeg;base64,big'));
+    expect(docs.get('a')!.meta.thumbV).toBe(THUMB_VERSION);
+    expect(docs.get('b')!.meta.thumb).toBe('data:image/jpeg;base64,sharp');
+    expect(docThumb).toHaveBeenCalledTimes(1);
+  });
+
+  it('every kept document without a current picture gets one, not only the first ten', async () => {
+    const many = Array.from({ length: 12 }, (_, i) => kept(`d${i}`, `Dok ${i}`, 100 + i));
+    const { library, docs } = memoryLibrary(many);
+    const docThumb = vi.fn(async (_p: Page, _s: SourceFile) => 'data:image/jpeg;base64,big');
+    render(<App store={createAppStore(fakeDeps({ library, docThumb }))} />);
+    fireEvent.click(await screen.findByRole('button', { name: strings.docsShort(12) }));
+    await waitFor(() => expect([...docs.values()].every((d) => d.meta.thumbV === THUMB_VERSION)).toBe(true));
+  });
+
   it('the small picture of the first page is made for the list', async () => {
     const { library, docs } = memoryLibrary();
     const docThumb = vi.fn(async (_p: Page, _s: SourceFile) => 'data:image/jpeg;base64,abc');
@@ -251,6 +275,7 @@ describe('Moje dokumenty', () => {
     await store.open([new File(['x'], 'skan.pdf')]);
     await waitFor(() => expect([...docs.values()][0].meta.thumb).toBe('data:image/jpeg;base64,abc'));
     expect(docThumb.mock.calls[0][0].id).toBe('n1');
+    expect([...docs.values()][0].meta.thumbV).toBe(THUMB_VERSION);
   });
 });
 
