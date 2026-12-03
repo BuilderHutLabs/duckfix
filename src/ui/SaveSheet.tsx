@@ -54,14 +54,21 @@ export function SaveSheet() {
     if (tool === 'compress' && o.size === 'best') return { ...o, format: 'pdf' as const, size: 'mail' as const };
     return tool ? { ...o, format: 'pdf' as const } : o;
   });
-  const [name, setName] = useState(() => s.defaultFileName());
+  // "Podziel": the parts are "Nazwa 1.pdf", "Nazwa 2.pdf"…, so the name has no "(poprawiony)"
+  const [name, setName] = useState(() => s.defaultFileName(tool === 'split'));
+  const parts = tool === 'split' ? s.splitParts : null;
+  /** "1–2", "3–5", "6" for the summary of the parts. */
+  const partRanges = (parts ?? []).map((ids) => {
+    const at = ids.map((id) => s.doc.pages.findIndex((p) => p.id === id) + 1);
+    const lo = Math.min(...at);
+    const hi = Math.max(...at);
+    return lo === hi ? String(lo) : `${lo}–${hi}`;
+  });
   const ids = s.saveSheetIds;
   const all = s.doc.pages;
   // "Strony" (whole document only; in select mode the chosen pages are saved):
   // all of them, a range "od – do", or typed numbers ("2-4, 7")
   const [pagesMode, setPagesMode] = useState<'all' | 'range' | 'type'>('all');
-  /** "Podziel": every page its own file, or the chosen pages in one file. */
-  const [splitMode, setSplitMode] = useState<'each' | 'pick'>('each');
   const [range, setRange] = useState('');
   const [from, setFrom] = useState('1');
   const [to, setTo] = useState(() => String(all.length));
@@ -95,7 +102,8 @@ export function SaveSheet() {
     void s.export(opts, {
       name,
       ids: chosen,
-      split: pdf && (tool === 'split' ? splitMode === 'each' : split),
+      split: pdf && tool !== 'split' && split,
+      parts: parts ?? undefined,
       password: pdf && locked ? password : undefined,
       watermark: marked ? markText : undefined,
       send,
@@ -243,30 +251,8 @@ export function SaveSheet() {
             {passwordField}
           </div>
         )}
-        {tool === 'split' && all.length > 1 && (
-          <div className="sheet-field">
-            <div className="segmented" role="group" aria-label={strings.splitTitle}>
-              {(
-                [
-                  ['each', strings.splitEach],
-                  ['pick', strings.splitPick],
-                ] as const
-              ).map(([v, label]) => (
-                <button
-                  key={v}
-                  type="button"
-                  aria-pressed={splitMode === v}
-                  onClick={() => {
-                    setSplitMode(v);
-                    setPagesMode(v === 'each' ? 'all' : 'range');
-                  }}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-            {splitMode === 'pick' && pagesBlock}
-          </div>
+        {tool === 'split' && partRanges.length > 1 && (
+          <p className="sheet-sub split-summary">{strings.splitSummary(partRanges.length, partRanges.join(', '))}</p>
         )}
         {!tool && (
           <div className="segmented sheet-format" role="group" aria-label={strings.format}>

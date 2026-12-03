@@ -81,6 +81,8 @@ export interface AppState {
   saveSheetOpen: boolean;
   /** Pages the save sheet saves (select mode); null = the whole document. */
   saveSheetIds: string[] | null;
+  /** "Podziel": the pages of each new file, chosen on the Podziel screen (the save sheet saves them). */
+  splitParts: string[][] | null;
   /** Camera photo waiting on the crop screen. */
   scanPhoto: File | null;
   /** More camera photos waiting for the crop screen after this one (several pages in a row). */
@@ -301,6 +303,7 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
     canShareFiles: deps.canShareFiles,
     saveSheetOpen: false,
     saveSheetIds: null,
+    splitParts: null,
     scanPhoto: null,
     scanQueue: [],
     scanTotal: 0,
@@ -657,13 +660,14 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
     /** Starts a tool on the open document. */
     runTool(tool: Tool) {
       if (history.present.pages.length === 0) return set({ tool: null });
+      // Połącz and Podziel have their own screens (MergeScreen, SplitScreen)
+      if (tool === 'merge' || tool === 'split') return set({ tool, selecting: false, selection: new Set(), splitParts: null });
       if (SHEET_TOOLS.includes(tool)) {
         set({ tool });
         if (state.busy) return; // the sheet waits until the document is free
         set({ saveSheetOpen: true, saveSheetIds: null });
       } else if (tool === 'delete') set({ tool, selecting: true, selection: new Set() });
       else if (tool === 'reorder') set({ tool, selecting: false, selection: new Set() });
-      else if (tool === 'merge') set({ tool: null, notice: strings.toolMergeHint });
       else if (tool === 'unlock') {
         set({ tool: null, notice: strings.unlockedNotice });
         actions.openSaveSheet();
@@ -707,6 +711,15 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
     rotate(ids: Iterable<string>, delta: 90 | -90 | 180, aspectOf?: (id: string) => number | undefined) {
       const valid = existing(ids);
       if (valid.length) commit(rotatePages(history.present, valid, delta, aspectOf));
+    },
+
+    /** Puts the pages in this order (Połącz moves whole files); ignored unless `ids` are exactly the pages. */
+    reorderPages(ids: string[]) {
+      const pages = history.present.pages;
+      const byId = new Map(pages.map((p) => [p.id, p]));
+      if (ids.length !== pages.length || new Set(ids).size !== ids.length || !ids.every((id) => byId.has(id))) return;
+      if (ids.every((id, i) => pages[i].id === id)) return;
+      commit({ ...history.present, pages: ids.map((id) => byId.get(id)!) });
     },
 
     move(from: number, to: number) {
@@ -951,14 +964,26 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
       set({ saveSheetOpen: true, saveSheetIds: only });
     },
 
+    /** "Anuluj": back to the Połącz / Podziel screen it came from, else the tool ends. */
     closeSaveSheet() {
-      set({ saveSheetOpen: false, saveSheetIds: null, tool: null });
+      const back = state.tool === 'merge' || state.tool === 'split';
+      set({ saveSheetOpen: false, saveSheetIds: null, splitParts: null, tool: back ? state.tool : null });
     },
 
-    /** Suggested file name (without extension): first file's name + " (poprawiony)". */
-    defaultFileName(): string {
+    /** "Podziel na N pliki": the save sheet saves these groups of pages, one file each. */
+    splitInto(parts: string[][]) {
+      const valid = parts.map((ids) => existing(ids)).filter((ids) => ids.length > 0);
+      if (valid.length < 2 || state.busy) return;
+      set({ splitParts: valid, saveSheetOpen: true, saveSheetIds: null });
+    },
+
+    /** Suggested file name (without extension): first file's name + " (poprawiony)"; `plain`: without it (Podziel). */
+    defaultFileName(plain = false): string {
       const first = state.sources.values().next().value as SourceFile | undefined;
-      return exportFileName(docName ? `${docName}.pdf` : (first?.name ?? strings.defaultDocName)).replace(/\.pdf$/, '');
+      return exportFileName(docName ? `${docName}.pdf` : (first?.name ?? strings.defaultDocName), plain ? '' : undefined).replace(
+        /\.pdf$/,
+        '',
+      );
     },
 
     /** Stops a running export; nothing is saved and no error is shown. */
@@ -976,6 +1001,8 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
         password?: string;
         /** One PDF per page. */
         split?: boolean;
+        /** "Podziel": one PDF per group of pages. */
+        parts?: string[][];
         /** "Wyślij": the file waits for one tap that opens the share menu, instead of a download. */
         send?: boolean;
         /** "Znak wodny": this text and today's date across every page. */
@@ -989,7 +1016,9 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
       const own = session;
       const byId = new Map(history.present.pages.map((p) => [p.id, p]));
       // the chosen pages in the chosen order ("5-3" saves 5, 4, 3)
-      const doc = extra.ids ? { pages: extra.ids.map((id) => byId.get(id)).filter((p): p is Page => !!p) } : history.present;
+      const pick = (ids: string[]) => ids.map((id) => byId.get(id)).filter((p): p is Page => !!p);
+      const groups = extra.parts?.map(pick).filter((g) => g.length > 0) ?? null;
+      const doc = groups ? { pages: groups.flat() } : extra.ids ? { pages: pick(extra.ids) } : history.present;
       const send = !!extra.send;
       const watermark = extra.watermark?.trim() ? watermarkLine(extra.watermark, currentLanguage()) : undefined;
       const ready = send || deps.shareFirst;
@@ -1009,6 +1038,7 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
         notice: null,
         saveSheetOpen: false,
         saveSheetIds: null,
+        splitParts: null,
         exportOptions: byTool ? state.exportOptions : opts,
         tool: null,
       });
@@ -1067,7 +1097,11 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
           }
         }
         // one file, or one per page ("Każda strona osobno")
-        const parts = extra.split && doc.pages.length > 1 ? doc.pages.map((p) => ({ pages: [p] })) : [doc];
+        const parts = groups
+          ? groups.map((pages) => ({ pages }))
+          : extra.split && doc.pages.length > 1
+            ? doc.pages.map((p) => ({ pages: [p] }))
+            : [doc];
         const total = doc.pages.length;
         let files: File[];
         for (;;) {

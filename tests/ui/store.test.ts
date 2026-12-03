@@ -309,8 +309,8 @@ describe('PDF tools: one tool at a time', () => {
     return store;
   };
 
-  it('Kompresuj, Zaszyfruj, Podziel, Konwertuj open the save sheet with the tool set', async () => {
-    for (const tool of ['compress', 'encrypt', 'split', 'convert'] as const) {
+  it('Kompresuj, Zaszyfruj, Konwertuj open the save sheet with the tool set', async () => {
+    for (const tool of ['compress', 'encrypt', 'convert'] as const) {
       const store = await opened();
       store.runTool(tool);
       expect(store.getState().tool).toBe(tool);
@@ -451,5 +451,73 @@ describe('a message of one document does not stay for the next', () => {
     store.runTool('unlock');
     await store.open([new File(['x'], 'b.pdf')]);
     expect(store.getState().notice).toBeNull();
+  });
+});
+
+describe('Połącz / Podziel in the store', () => {
+  const ids = (s: ReturnType<typeof createAppStore>) => s.getState().doc.pages.map((p) => p.id);
+
+  it('reorderPages puts the pages in that order; undo brings the old one back', () => {
+    const store = createAppStore(fakeDeps());
+    store.load(docWithFlags(3), [source]);
+    store.reorderPages(['p3', 'p1', 'p2']);
+    expect(ids(store)).toEqual(['p3', 'p1', 'p2']);
+    store.undo();
+    expect(ids(store)).toEqual(['p1', 'p2', 'p3']);
+  });
+
+  it('reorderPages ignores a list that is not exactly the pages', () => {
+    const store = createAppStore(fakeDeps());
+    store.load(docWithFlags(3), [source]);
+    store.reorderPages(['p3', 'p1']);
+    store.reorderPages(['p3', 'p1', 'p1']);
+    store.reorderPages(['p3', 'p1', 'x']);
+    expect(ids(store)).toEqual(['p1', 'p2', 'p3']);
+  });
+
+  it('Połącz and Podziel open their own screen: no sheet, no message', () => {
+    const store = createAppStore(fakeDeps());
+    store.load(docWithFlags(3), [source]);
+    store.runTool('merge');
+    expect(store.getState()).toMatchObject({ tool: 'merge', saveSheetOpen: false, notice: null });
+    store.endTool();
+    store.runTool('split');
+    expect(store.getState()).toMatchObject({ tool: 'split', saveSheetOpen: false });
+  });
+
+  it('splitInto opens the save sheet; Anuluj goes back to the Podziel screen', () => {
+    const store = createAppStore(fakeDeps());
+    store.load(docWithFlags(3), [source]);
+    store.runTool('split');
+    store.splitInto([['p1', 'p2'], ['p3']]);
+    expect(store.getState()).toMatchObject({ saveSheetOpen: true, tool: 'split', splitParts: [['p1', 'p2'], ['p3']] });
+    store.closeSaveSheet();
+    expect(store.getState()).toMatchObject({ saveSheetOpen: false, tool: 'split', splitParts: null });
+  });
+
+  it('Anuluj in the save sheet from Połącz goes back to the Połącz screen', () => {
+    const store = createAppStore(fakeDeps());
+    store.load(docWithFlags(3), [source]);
+    store.runTool('merge');
+    store.openSaveSheet();
+    store.closeSaveSheet();
+    expect(store.getState().tool).toBe('merge');
+  });
+
+  it('export with parts: one PDF per part, "name 1.pdf", "name 2.pdf"', async () => {
+    const deps = fakeDeps({ shareFirst: false, download: vi.fn() });
+    const store = createAppStore(deps);
+    store.load(docWithFlags(3), [source]);
+    await store.export(undefined, { name: 'Raport', parts: [['p1', 'p2'], ['p3']] });
+    const parts = vi.mocked(deps.exportPdf).mock.calls.map((c) => c[0].pages.map((p) => p.id));
+    expect(parts).toEqual([['p1', 'p2'], ['p3']]);
+    expect(vi.mocked(deps.download).mock.calls.map((c) => c[0].name)).toEqual(['Raport 1.pdf', 'Raport 2.pdf']);
+  });
+
+  it('the plain file name has no "(poprawiony)"', () => {
+    const store = createAppStore(fakeDeps());
+    store.load(docWithFlags(1), [source]);
+    expect(store.defaultFileName()).toBe('skan (poprawiony)');
+    expect(store.defaultFileName(true)).toBe('skan');
   });
 });

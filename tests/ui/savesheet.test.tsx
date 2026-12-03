@@ -415,20 +415,16 @@ describe('PDF tools in the save sheet: only their part of it', () => {
     expect(vi.mocked(deps.encryptPdf).mock.calls[0][1]).toBe('tajne');
   });
 
-  it('Podziel: every page its own file, or the chosen pages in one file', async () => {
-    const { deps } = open('split');
+  it('Podziel: the parts chosen on the Podziel screen, the name without "(poprawiony)", one file per part', async () => {
+    const { deps, store } = open('split');
+    expect(screen.queryByRole('dialog', { name: strings.splitTitle })).toBeNull(); // the Podziel screen comes first
+    act(() => store.splitInto([['p1'], ['p2']]));
     expect(sheet().getAttribute('aria-label')).toBe(strings.splitTitle);
+    expect((screen.getByLabelText(strings.fileName) as HTMLInputElement).value).toBe('skan');
+    expect(screen.getByText(strings.splitSummary(2, '1, 2'))).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: strings.splitGo }));
-    await waitFor(() => expect(deps.download).toHaveBeenCalledTimes(2)); // 2 pages: 2 files
-  });
-
-  it('Podziel → Wybrane strony: a range saved as one file', async () => {
-    const { deps } = open('split');
-    fireEvent.click(screen.getByRole('button', { name: strings.splitPick }));
-    fireEvent.change(screen.getByLabelText(strings.pagesFrom), { target: { value: '2' } });
-    fireEvent.click(screen.getByRole('button', { name: strings.saveCount(1) }));
-    await waitFor(() => expect(deps.download).toHaveBeenCalledTimes(1));
-    expect(vi.mocked(deps.exportPdf).mock.calls[0][0].pages).toHaveLength(1);
+    await waitFor(() => expect(deps.download).toHaveBeenCalledTimes(2));
+    expect(vi.mocked(deps.download).mock.calls.map((c) => c[0].name)).toEqual(['skan 1.pdf', 'skan 2.pdf']);
   });
 
   it('Konwertuj: a PDF becomes JPG pictures (Na JPG chosen for a PDF)', async () => {
