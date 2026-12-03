@@ -6120,10 +6120,13 @@ button.live-camera-thumb {
   inset: 0;
   z-index: 2;
   pointer-events: none;
+  /* Sparse and soft: text lines are matched against the horizontal lines, the vertical ones only help a little. */
   background-image:
-    linear-gradient(to right, rgba(255, 140, 0, 0.45) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255, 140, 0, 0.45) 1px, transparent 1px);
-  background-size: 40px 40px;
+    linear-gradient(to bottom, rgba(255, 120, 0, 0.55) 1px, transparent 1px),
+    linear-gradient(to right, rgba(255, 120, 0, 0.25) 1px, transparent 1px);
+  background-size:
+    100% 90px,
+    120px 100%;
   background-position: center;
 }
 .preview-img.straightening {
