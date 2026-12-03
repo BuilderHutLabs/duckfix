@@ -69,6 +69,8 @@ export const de: Strings = {
   docsSearch: 'Dokument suchen',
   docsSort: 'Sortierung',
   docsSortNew: 'Neueste',
+  docsSortOld: 'Älteste',
+  docsSortTurn: 'Noch einmal tippen, um die Reihenfolge umzukehren',
   docsSortName: 'Name',
   docsSortSize: 'Größe',
   docsView: 'Ansicht',

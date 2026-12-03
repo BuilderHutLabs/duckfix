@@ -76,6 +76,8 @@ export const pl = {
   docsSearch: 'Szukaj dokumentu',
   docsSort: 'Sortowanie',
   docsSortNew: 'Najnowsze',
+  docsSortOld: 'Najstarsze',
+  docsSortTurn: 'Dotknij jeszcze raz, żeby odwrócić kolejność',
   docsSortName: 'Nazwa',
   docsSortSize: 'Rozmiar',
   docsView: 'Widok',

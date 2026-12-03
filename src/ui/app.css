@@ -3933,6 +3933,10 @@ span.live-camera-side {
   font-weight: 600;
   cursor: pointer;
 }
+.docs-sort-dir {
+  margin-left: 4px;
+  font-weight: 800;
+}
 .docs-sort button[aria-pressed='true'] {
   background: color-mix(in srgb, var(--accent) 16%, transparent);
   color: var(--accent);

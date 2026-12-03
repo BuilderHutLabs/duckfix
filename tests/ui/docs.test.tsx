@@ -174,3 +174,47 @@ describe('Dokumenty: lista / siatka', () => {
     await waitFor(() => expect(store.getState().phase).not.toBe('home'));
   });
 });
+
+describe('Dokumenty: odwrotna kolejność', () => {
+  beforeEach(() => localStorage.clear());
+
+  it('a second tap on Najnowsze shows the oldest first (Najstarsze), groups turned too', async () => {
+    setup();
+    const list = await openList();
+    fireEvent.click(within(list).getByRole('button', { name: strings.docsSortNew }));
+    expect(names(list)).toEqual(['Paragon Żabka', 'Faktura VAT', 'Umowa najmu']);
+    const btn = within(list).getByRole('button', { name: strings.docsSortOld });
+    expect(btn.getAttribute('aria-pressed')).toBe('true');
+    expect([...list.querySelectorAll('.docs-group')].map((g) => g.textContent)).toEqual([
+      strings.docGroupEarlier,
+      strings.docGroupYesterday,
+      strings.docGroupToday,
+    ]);
+    fireEvent.click(btn);
+    expect(names(list)).toEqual(['Umowa najmu', 'Faktura VAT', 'Paragon Żabka']);
+  });
+
+  it('a second tap on Nazwa gives Z–A, on Rozmiar the smallest first; a new sort starts the usual way', async () => {
+    setup();
+    const list = await openList();
+    const name = () => within(list).getByRole('button', { name: strings.docsSortName });
+    const size = () => within(list).getByRole('button', { name: strings.docsSortSize });
+    fireEvent.click(name());
+    fireEvent.click(name());
+    expect(names(list)).toEqual(['Umowa najmu', 'Paragon Żabka', 'Faktura VAT']);
+    fireEvent.click(size());
+    expect(names(list)).toEqual(['Umowa najmu', 'Paragon Żabka', 'Faktura VAT']);
+    fireEvent.click(size());
+    expect(names(list)).toEqual(['Faktura VAT', 'Paragon Żabka', 'Umowa najmu']);
+  });
+
+  it('the turned order is remembered', async () => {
+    const { store } = setup();
+    let list = await openList();
+    fireEvent.click(within(list).getByRole('button', { name: strings.docsSortName }));
+    fireEvent.click(within(list).getByRole('button', { name: strings.docsSortName }));
+    act(() => store.closeDocs());
+    list = await openList();
+    expect(names(list)).toEqual(['Umowa najmu', 'Paragon Żabka', 'Faktura VAT']);
+  });
+});

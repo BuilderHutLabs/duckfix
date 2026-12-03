@@ -41,17 +41,19 @@ const plain = (s: string) => s.toLocaleLowerCase().normalize('NFD').replace(/[̀
 
 type Sort = 'new' | 'name' | 'size';
 const SORT_KEY = storageKey('duckfix-docs-sort');
-function loadSort(): Sort {
+/** The sort and whether a second tap turned it round (oldest first, Z–A, smallest first). */
+type SortState = { by: Sort; rev: boolean };
+function loadSort(): SortState {
   try {
-    const v = localStorage.getItem(SORT_KEY);
-    return v === 'name' || v === 'size' ? v : 'new';
+    const [by, rev] = (localStorage.getItem(SORT_KEY) ?? '').split(':');
+    return { by: by === 'name' || by === 'size' ? by : 'new', rev: rev === 'rev' };
   } catch {
-    return 'new';
+    return { by: 'new', rev: false };
   }
 }
-function saveSort(s: Sort): void {
+function saveSort(s: SortState): void {
   try {
-    localStorage.setItem(SORT_KEY, s);
+    localStorage.setItem(SORT_KEY, s.rev ? `${s.by}:rev` : s.by);
   } catch {
     /* private mode */
   }
@@ -224,7 +226,8 @@ export function DocsSheet() {
   const { library, closeDocs, openStored } = useAppStore();
   const [actionsFor, setActionsFor] = useState<string | null>(null);
   const [query, setQuery] = useState('');
-  const [sort, setSort] = useState<Sort>(loadSort);
+  const [sortState, setSortState] = useState<SortState>(loadSort);
+  const sort = sortState.by;
   const [view, setView] = useState<View>(loadView);
   const backdrop = useBackdropClose(closeDocs);
   useEffect(() => {
@@ -242,10 +245,17 @@ export function DocsSheet() {
     const q = plain(query.trim());
     const found = q ? library.filter((m) => plain(m.name).includes(q)) : library;
     const lang = currentLanguage();
-    return [...found].sort((a, b) =>
-      sort === 'name' ? a.name.localeCompare(b.name, lang) : sort === 'size' ? (b.size || 0) - (a.size || 0) : b.updatedAt - a.updatedAt,
+    const dir = sortState.rev ? -1 : 1;
+    return [...found].sort(
+      (a, b) =>
+        dir *
+        (sort === 'name'
+          ? a.name.localeCompare(b.name, lang)
+          : sort === 'size'
+            ? (b.size || 0) - (a.size || 0)
+            : b.updatedAt - a.updatedAt),
     );
-  }, [library, query, sort]);
+  }, [library, query, sort, sortState.rev]);
   const chosen = library.find((m) => m.id === actionsFor) ?? null;
   const now = Date.now();
   const groupLabel = { today: strings.docGroupToday, yesterday: strings.docGroupYesterday, earlier: strings.docGroupEarlier };
@@ -376,7 +386,7 @@ export function DocsSheet() {
             <div className="docs-sort" role="group" aria-label={strings.docsSort}>
               {(
                 [
-                  ['new', strings.docsSortNew],
+                  ['new', sortState.by === 'new' && sortState.rev ? strings.docsSortOld : strings.docsSortNew],
                   ['name', strings.docsSortName],
                   ['size', strings.docsSortSize],
                 ] as const
@@ -385,12 +395,20 @@ export function DocsSheet() {
                   key={v}
                   type="button"
                   aria-pressed={sort === v}
+                  title={sort === v ? strings.docsSortTurn : undefined}
                   onClick={() => {
-                    setSort(v);
-                    saveSort(v);
+                    // a second tap turns the order round; another sort starts the usual way
+                    const next = { by: v, rev: sort === v ? !sortState.rev : false };
+                    setSortState(next);
+                    saveSort(next);
                   }}
                 >
                   {label}
+                  {sort === v && v !== 'new' && (
+                    <span className="docs-sort-dir" aria-hidden="true">
+                      {sortState.rev ? '↑' : '↓'}
+                    </span>
+                  )}
                 </button>
               ))}
             </div>
