@@ -10,8 +10,10 @@ function recorder() {
     font: '',
     fillStyle: '',
     textBaseline: '',
+    textAlign: 'start',
     fillRect: (x: number, y: number, w: number, h: number) => calls.push(`rect ${ctx.fillStyle} ${x},${y},${w},${h}`),
-    fillText: (t: string) => calls.push(`text ${ctx.font} ${ctx.fillStyle} ${t}`),
+    fillText: (t: string, x: number) =>
+      calls.push(`text ${ctx.font} ${ctx.fillStyle} ${t}${ctx.textAlign !== 'start' ? ` ${ctx.textAlign}@${x}` : ''}`),
   };
   return { ctx: ctx as unknown as CanvasRenderingContext2D, calls };
 }
@@ -30,6 +32,19 @@ describe('text style in the saved page', () => {
     paintMarks(ctx, [{ ...base, bold: true, bg: true, font: 'hand' }], 1000, 1000);
     expect(calls[0]).toBe('rect #ffffff 100,200,300,25');
     expect(calls[1]).toMatch(/^text bold 20px .*cursive #111111 Jan$/);
+  });
+
+  it('a page number: its own grey, a serif face, centred or from the right edge of its box', () => {
+    const { ctx, calls } = recorder();
+    paintMarks(
+      ctx,
+      [{ ...base, ink: '#6b6b6b', font: 'serif', align: 'center' }, { ...base, font: 'mono', align: 'right' }, base],
+      1000,
+      1000,
+    );
+    expect(calls[0]).toMatch(/^text 20px .*serif #6b6b6b Jan center@250$/);
+    expect(calls[1]).toMatch(/^text 20px .*monospace #111111 Jan right@400$/);
+    expect(calls[2]).toBe('text 20px sans-serif #111111 Jan'); // the next text starts from the left again
   });
 
   it('textFont rounds the size to a tenth', () => {

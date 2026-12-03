@@ -27,12 +27,16 @@ export function paintMarks(ctx: CanvasRenderingContext2D, marks: Mark[] | undefi
         ctx.fillRect(m.x * w, m.y * h, m.w * w, m.h * h);
       }
       ctx.font = textFont(m, px);
-      ctx.fillStyle = INK[m.color];
+      ctx.fillStyle = m.ink ?? INK[m.color];
       ctx.textBaseline = 'top';
+      // page numbers sit centred or at the right edge of their box
+      const at = m.align === 'center' ? (m.x + m.w / 2) * w : m.align === 'right' ? (m.x + m.w) * w : m.x * w;
+      if (m.align) ctx.textAlign = m.align;
       // the line box is 1.25 font heights; the glyphs sit in its middle
       m.text.split('\n').forEach((line, i) => {
-        ctx.fillText(line, m.x * w, m.y * h + (i * LINE_HEIGHT + (LINE_HEIGHT - 1) / 2) * px);
+        ctx.fillText(line, at, m.y * h + (i * LINE_HEIGHT + (LINE_HEIGHT - 1) / 2) * px);
       });
+      if (m.align) ctx.textAlign = 'start';
     } else if (m.kind === 'check' || m.kind === 'cross') {
       const bw = m.w * w;
       const bh = m.h * h;

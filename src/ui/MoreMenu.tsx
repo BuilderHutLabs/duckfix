@@ -6,6 +6,7 @@ import { useBackLayer } from './backStack';
 import { strings } from './strings';
 import { SettingsBody } from './SettingsBody';
 import { SignatureSheet } from './SignatureSheet';
+import { FooterSheet } from './FooterSheet';
 import { OwnStampsSheet } from './OwnStampsSheet';
 import { ToolGrid } from './ToolGrid';
 import type { Tool } from './store';
@@ -48,6 +49,7 @@ const Chevron = () => (
 );
 const STAMP = 'M9 3h6v5l-1 4h4a2 2 0 0 1 2 2v2H4v-2a2 2 0 0 1 2-2h4L9 8zM5 20h14';
 const SIGN = 'M3 17c3-6 5 2 8-3s4-5 6 0 3 2 4 0M3 21h18';
+const NUMBERS = 'M5 3h14v18H5zM9 17h6M11 13l1-1v5';
 const GEAR =
   'M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2zM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0z';
 
@@ -63,6 +65,7 @@ export function MoreMenu() {
   const [page, setPage] = useState<'main' | 'settings'>('main');
   const [signatureOpen, setSignatureOpen] = useState(false);
   const [stampsOpen, setStampsOpen] = useState(false);
+  const [footerOpen, setFooterOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   const [place, setPlace] = useState({ top: 0, right: 12 });
@@ -141,6 +144,11 @@ export function MoreMenu() {
                   }}
                 />
                 <div className="menu-rows">
+                  <button type="button" className="menu-row" disabled={busy !== null} onClick={choose(() => setFooterOpen(true))}>
+                    <MenuIcon d={NUMBERS} />
+                    <span>{strings.footerMenu}</span>
+                    <Chevron />
+                  </button>
                   <button type="button" className="menu-row" onClick={choose(() => setSignatureOpen(true))}>
                     <MenuIcon d={SIGN} />
                     <span>{strings.mySignature}</span>
@@ -209,6 +217,7 @@ export function MoreMenu() {
       {signatureOpen &&
         createPortal(<SignatureSheet onClose={() => setSignatureOpen(false)} onSaved={() => setSignatureOpen(false)} />, document.body)}
       {stampsOpen && createPortal(<OwnStampsSheet onClose={() => setStampsOpen(false)} />, document.body)}
+      {footerOpen && createPortal(<FooterSheet onClose={() => setFooterOpen(false)} />, document.body)}
     </div>
   );
 }

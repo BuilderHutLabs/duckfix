@@ -3,7 +3,7 @@ import { effectiveRotation } from '../model/document';
 import { releaseCanvas, renderPage } from '../imaging/render';
 import { applyCanvasFilter } from '../imaging/filter';
 import type { ThumbnailCache } from './thumbnails';
-import { useAppStore } from './store';
+import { footerWords, useAppStore } from './store';
 import { strings } from './strings';
 import { PreviewTip, SignTip } from './Tips';
 import { PagesPickSheet } from './edit/PagesPickSheet';
@@ -19,6 +19,7 @@ import { MarkBubble, StampBubble } from './edit/MarkBubble';
 import { EditLoupe } from './edit/EditLoupe';
 import { CropFrame } from './edit/CropFrame';
 import { cropClip } from './edit/MarksSvg';
+import { pageFooter } from '../edit/footer';
 import { TextSheet } from './TextSheet';
 import { SignatureSheet } from './SignatureSheet';
 import { loadSignatures, removeSignature, type SavedSignature, type SignatureKind, type StoredSignature } from '../signature/storage';
@@ -66,7 +67,7 @@ function canvasToBlob(canvas: HTMLCanvasElement): Promise<Blob> {
 
 let measureCtx: CanvasRenderingContext2D | null | undefined;
 /** Width of a line of text in the font of a text mark; estimated when there is no canvas. */
-function measureText(line: string, px: number, style: { bold?: boolean; font?: 'hand' } = {}): number {
+function measureText(line: string, px: number, style: { bold?: boolean; font?: 'hand' | 'serif' | 'mono' } = {}): number {
   if (measureCtx === undefined) measureCtx = document.createElement('canvas').getContext('2d');
   if (!measureCtx) return line.length * (style.bold ? 0.6 : 0.55) * px;
   measureCtx.font = textFont(style, px);
@@ -603,6 +604,7 @@ export function PagePreview({ pageIds, render = renderPage, cache }: Props) {
               <MarkLayer
                 page={page}
                 rect={rect}
+                extra={doc.footer ? pageFooter(doc.footer, page, doc.pages.indexOf(page), doc.pages.length, footerWords()) : undefined}
                 editing={editing && tool !== 'crop'}
                 tool={tool}
                 coverColor={coverColor}

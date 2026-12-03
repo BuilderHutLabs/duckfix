@@ -1,6 +1,8 @@
 import { memo, useEffect, useRef, useSyncExternalStore, type RefObject } from 'react';
 import { useFramedBox } from './edit/pageBox';
 import { Marks, cropClip } from './edit/MarksSvg';
+import { pageFooter, type Footer } from '../edit/footer';
+import { footerWords } from './store';
 import { useSortable } from '@dnd-kit/sortable';
 import { effectiveRotation, type Page } from '../model/document';
 import type { SourceFile } from '../import/importFiles';
@@ -14,6 +16,9 @@ interface Props {
   page: Page;
   /** Position in the whole document (0-based). */
   index: number;
+  /** "Numeracja i stopka" of the document, drawn on the page; with the page count. */
+  footer?: Footer;
+  total?: number;
   source: SourceFile | undefined;
   cache: ThumbnailCache;
   selecting: boolean;
@@ -30,6 +35,8 @@ interface Props {
 export const PageThumb = memo(function PageThumb({
   page,
   index,
+  footer,
+  total = 1,
   source,
   cache,
   selecting,
@@ -114,9 +121,13 @@ export const PageThumb = memo(function PageThumb({
           ) : (
             <div ref={frame as RefObject<HTMLDivElement>} className="thumb-frame thumb-pending" style={frameStyle} />
           )}
-          {pageBox && page.marks?.length ? (
+          {pageBox && (page.marks?.length || footer) ? (
             <div className="thumb-marks" style={{ left: pageBox.left, top: pageBox.top, width: pageBox.width, height: pageBox.height }}>
-              <Marks marks={page.marks} pageW={pageBox.width} pageH={pageBox.height} />
+              <Marks
+                marks={footer ? [...(page.marks ?? []), ...pageFooter(footer, page, index, total, footerWords())] : page.marks}
+                pageW={pageBox.width}
+                pageH={pageBox.height}
+              />
             </div>
           ) : null}
         </div>

@@ -25,10 +25,12 @@ export type MarkSize = 1 | 2 | 3;
 export const TEXT_FONTS = {
   sans: 'sans-serif',
   hand: "'Segoe Script', 'Bradley Hand', 'Snell Roundhand', 'Dancing Script', cursive",
+  serif: "Georgia, 'Times New Roman', serif",
+  mono: "'Courier New', Courier, monospace",
 } as const;
 
 /** The CSS / canvas font of a text mark at `px` pixels. */
-export function textFont(m: { bold?: boolean; font?: 'hand' }, px: number): string {
+export function textFont(m: { bold?: boolean; font?: 'hand' | 'serif' | 'mono' }, px: number): string {
   return `${m.bold ? 'bold ' : ''}${Math.round(px * 10) / 10}px ${TEXT_FONTS[m.font ?? 'sans']}`;
 }
 

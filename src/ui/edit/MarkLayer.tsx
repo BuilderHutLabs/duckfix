@@ -172,6 +172,7 @@ export function MarkLayer({
   onPlace,
   onFixText,
   onEditText,
+  extra,
   bubble,
 }: {
   page: Page;
@@ -195,6 +196,8 @@ export function MarkLayer({
   onPlace(tool: PlaceTool, at: { x: number; y: number }): void;
   /** "Popraw napis": the box dragged over the old words. */
   onFixText?(box: Box): void;
+  /** Drawn with the marks but not editable here (the page numbers of "Numeracja i stopka"). */
+  extra?: Mark[];
   /** A second tap on a selected text: change it. */
   onEditText(m: Extract<Mark, { kind: 'text' }>): void;
   /** Panel shown over the selected item (colour, size, duplicate, remove). */
@@ -488,7 +491,7 @@ export function MarkLayer({
       style={{ left: rect.left, top: rect.top, width: rect.width, height: rect.height }}
       onPointerDown={onLayerDown}
     >
-      <Marks marks={shown} pageW={rect.width} pageH={rect.height} />
+      <Marks marks={extra?.length ? [...shown, ...extra] : shown} pageW={rect.width} pageH={rect.height} />
       {live && guides.x !== null && <span className="snap-guide v" aria-hidden="true" style={{ left: pct(guides.x) }} />}
       {live && guides.y !== null && <span className="snap-guide h" aria-hidden="true" style={{ top: pct(guides.y) }} />}
       {editing &&

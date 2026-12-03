@@ -1,5 +1,5 @@
 import type { Box, Mark } from '../../model/document';
-import { CROSS_PATH, INK, LINE_HEIGHT, TICK_PATH, fontFrac } from '../../edit/text';
+import { CROSS_PATH, INK, LINE_HEIGHT, TEXT_FONTS, TICK_PATH, fontFrac } from '../../edit/text';
 import { HEAD_FRAC, HIGHLIGHT, HIGHLIGHT_ALPHA, HIGHLIGHT_FRAC, PEN_FRAC, arrowHead, penFrac } from '../../edit/draw';
 
 const COVER_FILL = { black: '#000', white: '#fff' } as const;
@@ -104,7 +104,9 @@ export function Marks({ marks, pageW, pageH }: { marks: Mark[] | undefined; page
                 left: pct(b.x),
                 top: pct(b.y),
                 ...(m.bg ? { width: pct(b.w), height: pct(b.h) } : {}),
-                color: INK[m.color],
+                ...(m.align ? { width: pct(b.w), textAlign: m.align } : {}),
+                ...(m.font === 'serif' || m.font === 'mono' ? { fontFamily: TEXT_FONTS[m.font] } : {}),
+                color: m.ink ?? INK[m.color],
                 fontSize: fontFrac({ text: m.text, h: b.h }) * pageH,
                 fontWeight: m.bold ? 700 : undefined,
                 lineHeight: LINE_HEIGHT,

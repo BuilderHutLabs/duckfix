@@ -51,8 +51,12 @@ export type Mark =
       bold?: boolean;
       /** A white box behind the text (it reads on a busy background). */
       bg?: boolean;
-      /** Pismo odręczne. */
-      font?: 'hand';
+      /** Pismo odręczne; serif / mono for page numbers. */
+      font?: 'hand' | 'serif' | 'mono';
+      /** Centred or right-aligned in its box (page numbers); missing: from the left. */
+      align?: 'center' | 'right';
+      /** A colour of its own (page numbers in grey), instead of `color`. */
+      ink?: string;
     } & Box)
   | ({ id: string; kind: 'check' | 'cross'; color: InkColor } & Box)
   /** arrow: from (x, y) to (x + w, y + h); w and h may be negative */
@@ -75,7 +79,7 @@ export type MarkPatch = Partial<{
   width: 1 | 2 | 3;
   bold: boolean;
   bg: boolean;
-  font: 'hand' | undefined;
+  font: 'hand' | 'serif' | 'mono' | undefined;
 }>;
 
 /**
@@ -102,8 +106,28 @@ export interface StampPreset {
   date: string;
 }
 
+/** The six places of "Numeracja i stopka": top / bottom, left / centre / right. */
+export type FooterSlot = 'tl' | 'tc' | 'tr' | 'bl' | 'bc' | 'br';
+/** 2 · 2 / 10 · 2 z 10 · Strona 2 · Strona 2 z 10 · – 2 – · str. 2 · UM-0002 */
+export type NumberFormat = 'n' | 'nt' | 'nOfT' | 'page' | 'pageOfT' | 'dash' | 'short' | 'code';
+export type FooterItem = { kind: 'number'; format: NumberFormat; prefix?: string } | { kind: 'text'; text: string };
+/** Page numbers and footer texts of the whole document (drawn on every page, renumbered as pages move). */
+export interface Footer {
+  items: Partial<Record<FooterSlot, FooterItem>>;
+  font: 'sans' | 'serif' | 'mono';
+  size: 1 | 2 | 3;
+  color: 'gray' | 'black' | 'blue';
+  /** The first page's number. */
+  start: number;
+  /** "Bez numeru na pierwszej stronie" (a cover letter): nothing there, the next page is still 2. */
+  skipFirst: boolean;
+  /** The ready style it started from (shown as chosen). */
+  style?: string;
+}
+
 export interface Doc {
   pages: Page[];
+  footer?: Footer;
 }
 
 export function addRotation(a: Rotation, b: number): Rotation {
@@ -112,7 +136,7 @@ export function addRotation(a: Rotation, b: number): Rotation {
 
 function mapPages(doc: Doc, ids: string[], fn: (p: Page) => Page): Doc {
   const set = new Set(ids);
-  return { pages: doc.pages.map((p) => (set.has(p.id) ? fn(p) : p)) };
+  return { ...doc, pages: doc.pages.map((p) => (set.has(p.id) ? fn(p) : p)) };
 }
 
 /** Flags a manual rotation resolves: the user has looked at the page ("checked"). */
@@ -134,7 +158,7 @@ export function movePage(doc: Doc, fromIndex: number, toIndex: number): Doc {
   const pages = [...doc.pages];
   const [moved] = pages.splice(fromIndex, 1);
   pages.splice(toIndex, 0, moved);
-  return { pages };
+  return { ...doc, pages };
 }
 
 /** Sets the look (Kolor / Wybielony / Czarno-biały) of the given pages. */
@@ -221,13 +245,13 @@ export function setCrop(doc: Doc, ids: string[], crop: Box | undefined): Doc {
 
 export function deletePages(doc: Doc, ids: string[]): Doc {
   const set = new Set(ids);
-  return { pages: doc.pages.filter((p) => !set.has(p.id)) };
+  return { ...doc, pages: doc.pages.filter((p) => !set.has(p.id)) };
 }
 
 export function insertPages(doc: Doc, atIndex: number, pages: Page[]): Doc {
   const next = [...doc.pages];
   next.splice(atIndex, 0, ...pages);
-  return { pages: next };
+  return { ...doc, pages: next };
 }
 
 export function applyAnalysis(doc: Doc, id: string, r: { rotation: Rotation; skewDeg: number; flags: PageFlag[] }): Doc {

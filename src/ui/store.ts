@@ -32,6 +32,7 @@ import {
   type MarkPatch,
   type Box,
   type Doc,
+  type Footer,
   type Page,
 } from '../model/document';
 import { createHistory, type History } from '../model/history';
@@ -46,6 +47,7 @@ import { exportFileName, exportPdf } from '../export/exportPdf';
 import { MAX_LEVEL, browserOverlay, browserRasterizer } from '../export/rasterize';
 import { canShareFiles, downloadFile, pdfFile, prefersShareSheet, shareOrDownload } from '../export/share';
 import { createMetrics } from '../diagnostics/metrics';
+import { withFooter, type FooterWords } from '../edit/footer';
 import { docNameFrom, indexedDbLibrary, sizeOf, type DocLibrary, type DocMeta, type Folder } from '../storage/library';
 import { docThumbnail, THUMB_VERSION } from '../storage/docThumb';
 import { strings } from './strings';
@@ -234,11 +236,20 @@ export function mergeAnalysis(doc: Doc, a: PageAnalysis): Doc {
   const next = applyAnalysis(doc, a.pageId, a);
   if (!userRotated) return next;
   return {
+    ...next,
     pages: next.pages.map((p) =>
       p.id === a.pageId ? { ...p, rotation: page.rotation, flags: p.flags.filter((f) => f !== 'check-orientation') } : p,
     ),
   };
 }
+
+/** The words of page numbers in the app's language. */
+export const footerWords = (): FooterWords => ({
+  page: strings.footerPage,
+  of: strings.footerOf,
+  short: strings.footerShort,
+  annex: strings.footerAnnex,
+});
 
 function errorMessage(e: unknown): string {
   return e instanceof ImportError ? strings.errors[e.code] : strings.genericError;
@@ -898,6 +909,14 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
     },
 
     /** "Prostuj": the page's tilt set by hand (one undo step). */
+    /** "Numeracja i stopka" for the whole document (undefined: none); one undo step. */
+    setFooter(footer: Footer | undefined) {
+      if (history.present.footer === footer) return;
+      const { footer: _old, ...rest } = history.present;
+      history.push(footer ? { ...rest, footer } : rest);
+      set({});
+    },
+
     setSkew(pageId: string, deg: number) {
       const page = history.present.pages.find((p) => p.id === pageId);
       if (page && page.skewDeg !== deg) commit(setSkewOn(history.present, pageId, deg));
@@ -1095,11 +1114,13 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
       const byTool = state.tool !== null;
       if (!byTool) saveExportOptions(deps.storage, opts);
       const own = session;
-      const byId = new Map(history.present.pages.map((p) => [p.id, p]));
+      // page numbers as in the whole document (a part keeps the numbers its pages have there)
+      const numbered = withFooter(history.present, footerWords());
+      const byId = new Map(numbered.pages.map((p) => [p.id, p]));
       // the chosen pages in the chosen order ("5-3" saves 5, 4, 3)
       const pick = (ids: string[]) => ids.map((id) => byId.get(id)).filter((p): p is Page => !!p);
       const groups = extra.parts?.map(pick).filter((g) => g.length > 0) ?? null;
-      const doc = groups ? { pages: groups.flat() } : extra.ids ? { pages: pick(extra.ids) } : history.present;
+      const doc = groups ? { pages: groups.flat() } : extra.ids ? { pages: pick(extra.ids) } : numbered;
       const send = !!extra.send;
       const watermark = extra.watermark?.trim() ? watermarkLine(extra.watermark, currentLanguage()) : undefined;
       const ready = send || deps.shareFirst;

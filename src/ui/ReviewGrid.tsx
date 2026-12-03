@@ -108,6 +108,8 @@ export function ReviewGrid() {
                 key={page.id}
                 page={page}
                 index={index}
+                footer={s.doc.footer}
+                total={s.doc.pages.length}
                 source={s.getSource(page.source.fileId)}
                 cache={cache}
                 selecting={s.selecting}
