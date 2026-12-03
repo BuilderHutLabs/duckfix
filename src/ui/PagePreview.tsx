@@ -5,7 +5,10 @@ import { applyCanvasFilter } from '../imaging/filter';
 import type { ThumbnailCache } from './thumbnails';
 import { useAppStore } from './store';
 import { strings } from './strings';
-import { PreviewTip } from './Tips';
+import { PreviewTip, SignTip } from './Tips';
+import { PagesPickSheet } from './edit/PagesPickSheet';
+import { loadInsertImage } from '../edit/imageInsert';
+import { MAX_SKEW } from '../model/document';
 import { useContinuousAngle } from './angle';
 import { IconChevronLeft, IconChevronRight, IconClose, IconRedo, IconUndo } from './icons';
 import { StampLayer } from './StampLayer';
@@ -28,9 +31,9 @@ import { fromIsoDay } from '../edit/stamps';
 import { stampImage } from '../edit/stampImage';
 import { MarkTextSheet } from './edit/MarkTextSheet';
 import { loadEditStyle, saveEditStyle, type EditStyle } from './edit/style';
-import { FONT_FRAC, TICK_FRAC, newTextBox, tickBox, todayText, type MarkSize } from '../edit/text';
+import { FONT_FRAC, TICK_FRAC, newTextBox, textFont, tickBox, todayText, type MarkSize } from '../edit/text';
 import { currentLanguage } from '../i18n';
-import type { HighlightColor, InkColor, Mark, Stamp } from '../model/document';
+import type { Box, HighlightColor, InkColor, Mark, Stamp } from '../model/document';
 
 interface Props {
   /** Visible pages in grid order; the arrows walk this list. */
@@ -62,11 +65,11 @@ function canvasToBlob(canvas: HTMLCanvasElement): Promise<Blob> {
 }
 
 let measureCtx: CanvasRenderingContext2D | null | undefined;
-/** Width of a line of text in the font marks use (sans-serif); estimated when there is no canvas. */
-function measureText(line: string, px: number): number {
+/** Width of a line of text in the font of a text mark; estimated when there is no canvas. */
+function measureText(line: string, px: number, style: { bold?: boolean; font?: 'hand' } = {}): number {
   if (measureCtx === undefined) measureCtx = document.createElement('canvas').getContext('2d');
-  if (!measureCtx) return line.length * 0.55 * px;
-  measureCtx.font = `${px}px sans-serif`;
+  if (!measureCtx) return line.length * (style.bold ? 0.6 : 0.55) * px;
+  measureCtx.font = textFont(style, px);
   return measureCtx.measureText(line).width;
 }
 
@@ -88,6 +91,11 @@ export function PagePreview({ pageIds, render = renderPage, cache }: Props) {
     moveStamp,
     markOnAllPages,
     stampOnAllPages,
+    markOnPages,
+    stampOnPages,
+    addMarks,
+    setSkew,
+    showError,
     hidePersonal,
     undo,
     redo,
@@ -109,6 +117,11 @@ export function PagePreview({ pageIds, render = renderPage, cache }: Props) {
   const ownStamps = () => loadSignatures().filter((s) => s.kind === 'stamp');
   const openStamps = () => setStamping(ownStamps());
   const [reading, setReading] = useState(false);
+  /** "Prostuj": the tilt shown while the slider moves (degrees), kept on Gotowe; null when not straightening. */
+  const [straight, setStraight] = useState<number | null>(null);
+  /** "Na wybrane strony…" open for an item of this page. */
+  const [pickPages, setPickPages] = useState<{ mark: Mark } | { stamp: Stamp } | null>(null);
+  const imageInput = useRef<HTMLInputElement>(null);
   const [editing, setEditing] = useState(false);
   /** Where the undo history was when editing began (✕ takes the changes back to it). */
   const editMark = useRef(0);
@@ -128,7 +141,7 @@ export function PagePreview({ pageIds, render = renderPage, cache }: Props) {
   /** The "Wpisz" sheet: a new text at a tap, or changing a text already on the page. */
   /** The layer over the page where an item's bubble is drawn (not cut by the crop). */
   const [bubbleHost, setBubbleHost] = useState<HTMLDivElement | null>(null);
-  const [writing, setWriting] = useState<{ at: { x: number; y: number } } | { id: string; text: string } | null>(null);
+  const [writing, setWriting] = useState<{ at: { x: number; y: number } } | { id: string; text: string } | { fix: Box } | null>(null);
   const imgRef = useRef<HTMLImageElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const page = previewId === null ? undefined : doc.pages.find((p) => p.id === previewId);
@@ -149,8 +162,11 @@ export function PagePreview({ pageIds, render = renderPage, cache }: Props) {
     setWriting(null);
     setFolded(false);
     setZoom(NO_ZOOM);
+    setStraight(null);
+    setPickPages(null);
   }, [pageId]);
-  const angleNow = page ? effectiveRotation(page) + page.skewDeg : 0;
+  useBackLayer(straight !== null, () => setStraight(null)); // the phone's Back: Anuluj
+  const angleNow = page ? effectiveRotation(page) + (straight ?? page.skewDeg) : 0;
   // turned one quarter at a time, forward (animated); another page starts at its own angle
   const shownAngle = useContinuousAngle(angleNow, page?.id);
   // measured again when the picture changes (miniature → sharp) and when the tool strip takes room
@@ -319,6 +335,33 @@ export function PagePreview({ pageIds, render = renderPage, cache }: Props) {
 
   const finishWriting = (text: string) => {
     if (!writing) return;
+    if ('fix' in writing) {
+      // "Popraw napis": a white cover over the old words and the new text on it, as high as they were
+      const b = writing.fix;
+      const lines = text.split('\n');
+      const font = b.h / (lines.length * 1.25);
+      const widest = Math.max(1, ...lines.map((l) => measureText(l, font * pageH)));
+      const size = ([1, 2, 3] as const).reduce(
+        (best, s) => (Math.abs(FONT_FRAC[s] - font) < Math.abs(FONT_FRAC[best] - font) ? s : best),
+        2 as MarkSize,
+      );
+      addMarks(page.id, [
+        { id: crypto.randomUUID(), kind: 'cover', color: 'white', ...b },
+        {
+          id: crypto.randomUUID(),
+          kind: 'text',
+          text,
+          color: style.ink,
+          size,
+          x: b.x,
+          y: b.y,
+          w: Math.min(1 - b.x, (widest * 1.04) / pageW),
+          h: b.h,
+        },
+      ]);
+      setWriting(null);
+      return;
+    }
     if ('at' in writing) {
       const id = crypto.randomUUID();
       addMark(page.id, {
@@ -342,6 +385,24 @@ export function PagePreview({ pageIds, render = renderPage, cache }: Props) {
     setWriting(null);
   };
 
+  /** Pogrubienie / białe tło / pismo odręczne: the box takes the width of the text in its new look. */
+  const textStyle = (m: Extract<Mark, { kind: 'text' }>, patch: { bold?: boolean; bg?: boolean; font?: 'hand' | undefined }) => {
+    const next = { ...m, ...patch };
+    const font = (m.h / (m.text.split('\n').length * 1.25)) * pageH;
+    const widest = Math.max(1, ...m.text.split('\n').map((l) => measureText(l, font, next)));
+    updateMark(page.id, m.id, { ...patch, w: Math.min(1 - m.x, (widest * 1.04) / pageW) });
+  };
+
+  /** "Obrazek": the chosen picture goes on the page like a stamp, to move, resize and turn. */
+  const insertImage = async (file: File) => {
+    try {
+      const img = await loadInsertImage(file);
+      placeStamp({ kind: 'own', src: img.src, aspect: img.aspect }, false);
+    } catch {
+      showError(strings.genericError);
+    }
+  };
+
   const duplicate = (m: Mark) => {
     const id = crypto.randomUUID();
     addMark(page.id, { ...moved(m, 0.03, 0.03), id } as Mark);
@@ -350,7 +411,7 @@ export function PagePreview({ pageIds, render = renderPage, cache }: Props) {
 
   /** A finger swipe sideways on the page (not while editing or zoomed in) shows the next / previous page. */
   const onSwipeStart = (e: ReactPointerEvent<HTMLDivElement>) => {
-    if (editing || !e.isPrimary || (e.target !== e.currentTarget && e.target !== imgRef.current)) return;
+    if (editing || straight !== null || !e.isPrimary || (e.target !== e.currentTarget && e.target !== imgRef.current)) return;
     swipe.current = { x: e.clientX, y: e.clientY, id: e.pointerId };
   };
   const onSwipeEnd = (e: ReactPointerEvent<HTMLDivElement>) => {
@@ -531,7 +592,7 @@ export function PagePreview({ pageIds, render = renderPage, cache }: Props) {
             {src && (
               <img
                 ref={imgRef}
-                className={sideways ? 'preview-img sideways' : 'preview-img'}
+                className={`preview-img${sideways ? ' sideways' : ''}${straight !== null ? ' straightening' : ''}`}
                 src={src}
                 alt=""
                 draggable={false}
@@ -553,6 +614,7 @@ export function PagePreview({ pageIds, render = renderPage, cache }: Props) {
                 selectedId={selectedId}
                 onSelect={setSelectedId}
                 onPlace={placeMark}
+                onFixText={(box) => setWriting({ fix: box })}
                 onEditText={(m: Extract<Mark, { kind: 'text' }>) => setWriting({ id: m.id, text: m.text })}
                 bubble={(m) => (
                   <MarkBubble
@@ -567,6 +629,8 @@ export function PagePreview({ pageIds, render = renderPage, cache }: Props) {
                     onEditText={() => m.kind === 'text' && setWriting({ id: m.id, text: m.text })}
                     onDuplicate={() => duplicate(m)}
                     onAllPages={doc.pages.length > 1 ? () => markOnAllPages(page.id, m) : undefined}
+                    onSomePages={doc.pages.length > 2 ? () => setPickPages({ mark: m }) : undefined}
+                    onTextStyle={m.kind === 'text' ? (patch) => textStyle(m, patch) : undefined}
                     onRemove={() => {
                       removeMark(page.id, m.id);
                       setSelectedId(null);
@@ -588,6 +652,7 @@ export function PagePreview({ pageIds, render = renderPage, cache }: Props) {
                   onChangeDate={isDated(s.preset) ? () => setRedating(s.id) : undefined}
                   onDuplicate={() => duplicateStamp(s)}
                   onAllPages={doc.pages.length > 1 ? () => stampOnAllPages(page.id, s) : undefined}
+                  onSomePages={doc.pages.length > 2 ? () => setPickPages({ stamp: s }) : undefined}
                   onRemove={() => {
                     removeStamp(page.id, s.id);
                     setSelectedId(null);
@@ -602,6 +667,7 @@ export function PagePreview({ pageIds, render = renderPage, cache }: Props) {
           )}
         </div>
         {editing && <EditLoupe stage={stageRef.current} img={imgRef.current} zoom={zoom} />}
+        {straight !== null && <div className="straighten-grid" aria-hidden="true" />}
         {editing && zoom.z > 1 && (
           <button type="button" className="preview-zoom-reset" onClick={() => setZoom(NO_ZOOM)}>
             {strings.zoomOut} · {zoom.z.toFixed(1)}×
@@ -633,6 +699,7 @@ export function PagePreview({ pageIds, render = renderPage, cache }: Props) {
           onSign={sign}
           onStamp={openStamps}
           onQr={() => setQr(true)}
+          onImage={() => imageInput.current?.click()}
           onHidePersonal={() => hidePersonal(page.id, coverColor)}
           onCropAll={() =>
             setCrop(
@@ -644,6 +711,32 @@ export function PagePreview({ pageIds, render = renderPage, cache }: Props) {
         />
       )}
       {writing && <MarkTextSheet initial={'text' in writing ? writing.text : ''} onDone={finishWriting} onClose={() => setWriting(null)} />}
+      {editing && !tool && !writing && !folded && <SignTip />}
+      <input
+        ref={imageInput}
+        className="visually-hidden insert-image"
+        type="file"
+        accept="image/*"
+        tabIndex={-1}
+        aria-hidden="true"
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          e.target.value = '';
+          if (file) void insertImage(file);
+        }}
+      />
+      {pickPages && (
+        <PagesPickSheet
+          pageIds={doc.pages.map((p) => p.id)}
+          current={page.id}
+          onClose={() => setPickPages(null)}
+          onPick={(ids) => {
+            if ('mark' in pickPages) markOnPages(pickPages.mark, ids);
+            else stampOnPages(pickPages.stamp, ids);
+            setPickPages(null);
+          }}
+        />
+      )}
       {reading && <TextSheet pageId={page.id} onClose={() => setReading(false)} />}
       {picking && (
         <SignaturePicker
@@ -733,7 +826,40 @@ export function PagePreview({ pageIds, render = renderPage, cache }: Props) {
           }}
         />
       )}
-      {!editing && (
+      {!editing && straight !== null && (
+        <div className="straighten-bar">
+          <p className="straighten-hint">{strings.straightenHint}</p>
+          <div className="straighten-row">
+            <input
+              type="range"
+              min={-MAX_SKEW}
+              max={MAX_SKEW}
+              step={0.1}
+              value={straight}
+              aria-label={strings.straightenAngle}
+              aria-valuetext={`${straight.toFixed(1)}°`}
+              onChange={(e) => setStraight(Number(e.target.value))}
+            />
+            <span className="straighten-value">{`${straight > 0 ? '+' : ''}${straight.toLocaleString(currentLanguage(), { minimumFractionDigits: 1, maximumFractionDigits: 1 })}°`}</span>
+          </div>
+          <div className="straighten-actions">
+            <button type="button" className="btn" onClick={() => setStraight(null)}>
+              {strings.cancel}
+            </button>
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={() => {
+                setSkew(page.id, straight);
+                setStraight(null);
+              }}
+            >
+              {strings.editDone}
+            </button>
+          </div>
+        </div>
+      )}
+      {!editing && straight === null && (
         <>
           <PreviewTip />
           <div className="preview-actions">
@@ -746,6 +872,12 @@ export function PagePreview({ pageIds, render = renderPage, cache }: Props) {
                 ↻
               </span>
               {strings.rotate}
+            </button>
+            <button type="button" className="preview-action" onClick={guarded(() => setStraight(page.skewDeg))}>
+              <span className="preview-action-icon" aria-hidden="true">
+                ⟋
+              </span>
+              {strings.straighten}
             </button>
             <button type="button" className="preview-action" onClick={guarded(() => setReading(true))}>
               <span className="preview-action-icon" aria-hidden="true">

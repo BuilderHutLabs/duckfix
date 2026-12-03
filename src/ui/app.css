@@ -2628,6 +2628,12 @@ body.splashing .home .duck {
   font-family: sans-serif;
   pointer-events: none;
 }
+.mark-text.hand {
+  font-family: 'Segoe Script', 'Bradley Hand', 'Snell Roundhand', 'Dancing Script', cursive;
+}
+.mark-text.bg {
+  background: #fff;
+}
 .mark-tick {
   position: absolute;
   overflow: visible;
@@ -6056,4 +6062,143 @@ button.live-camera-thumb {
 .duck-note {
   gap: 10px;
   padding-left: 8px;
+}
+
+/* ---------- a better editor: Prostuj, text style, snapping, chosen pages ---------- */
+
+/* "Prostuj": a slider under the page and a grid over it to line the text up with */
+.straighten-bar {
+  position: relative;
+  z-index: 3;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px max(14px, env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+  background: var(--pv-bar);
+  border-top: 1px solid var(--pv-line);
+}
+.straighten-hint {
+  margin: 0;
+  color: var(--pv-text-2, rgba(255, 255, 255, 0.7));
+  font-size: 13px;
+  text-align: center;
+}
+.straighten-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.straighten-row input[type='range'] {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  accent-color: var(--accent);
+}
+.straighten-value {
+  flex: none;
+  min-width: 56px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.straighten-actions {
+  display: flex;
+  gap: 10px;
+}
+.straighten-actions .btn {
+  flex: 1;
+}
+.straighten-grid {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background-image:
+    linear-gradient(to right, rgba(255, 140, 0, 0.45) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 140, 0, 0.45) 1px, transparent 1px);
+  background-size: 40px 40px;
+  background-position: center;
+}
+.preview-img.straightening {
+  transition: none;
+}
+
+/* the bubble's rows: the two page buttons side by side (a second line would push the bubble off screen) */
+.mark-bubble-extra {
+  flex-wrap: nowrap;
+}
+.mark-bubble-extra .mark-bubble-wide {
+  padding: 0 10px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.text-style {
+  display: flex;
+  gap: 6px;
+}
+.text-style-btn {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 40px;
+  border: 0;
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  cursor: pointer;
+}
+.text-style-btn[aria-pressed='true'] {
+  background: var(--accent);
+}
+
+/* a guide line while a moved item lies on the line of another */
+.snap-guide {
+  position: absolute;
+  z-index: 4;
+  pointer-events: none;
+  background: #ff2d87;
+}
+.snap-guide.v {
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  margin-left: -0.5px;
+}
+.snap-guide.h {
+  left: 0;
+  right: 0;
+  height: 1px;
+  margin-top: -0.5px;
+}
+
+/* "Na wybrane strony…" */
+.pages-pick-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(52px, 1fr));
+  gap: 8px;
+  max-height: 46vh;
+  overflow-y: auto;
+  padding: 4px 2px 12px;
+}
+.pages-pick-chip {
+  display: grid;
+  place-items: center;
+  min-height: 48px;
+  border: 1px solid var(--sep);
+  border-radius: 12px;
+  background: var(--fill);
+  color: var(--text);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.pages-pick-chip[aria-pressed='true'] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+.pages-pick-chip.here {
+  opacity: 0.4;
+  cursor: default;
 }

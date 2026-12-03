@@ -8,12 +8,13 @@ import { useAppStore } from '../store';
 import type { PageBox } from './pageBox';
 import { rafThrottle } from '../device';
 import { Marks } from './MarksSvg';
+import { snapLines, snapMove } from '../../edit/snap';
 
 /** Tools that put something on the page with a tap. */
 export type PlaceTool = 'write' | 'tick' | 'cross' | 'date';
 /** Tools that draw with a finger drag. */
 export type DrawTool = 'pen' | 'highlight' | 'eraser' | 'arrow' | 'rect' | 'ellipse';
-export type EditTool = 'cover' | 'crop' | PlaceTool | DrawTool | null;
+export type EditTool = 'cover' | 'crop' | 'fixText' | PlaceTool | DrawTool | null;
 export const PLACE_TOOLS: readonly PlaceTool[] = ['write', 'tick', 'cross', 'date'];
 export const DRAW_TOOLS: readonly DrawTool[] = ['pen', 'highlight', 'eraser', 'arrow', 'rect', 'ellipse'];
 const isPlaceTool = (t: EditTool): t is PlaceTool => PLACE_TOOLS.includes(t as PlaceTool);
@@ -36,6 +37,10 @@ const ERASE = 0.025;
 const SMALL_PX = 48;
 /** Room around a thin drawing so it can still be grabbed (fraction of the page). */
 const GRAB = 0.015;
+/** A moved item snaps to a line this close to it (px on screen). */
+const SNAP_PX = 6;
+/** A finger held this long on the page with Wpisz / ✓ / ✗ / Data brings the magnifier (ms). */
+const LOUPE_HOLD_MS = 150;
 
 type Handle = CropHandle | 'start' | 'end';
 /** Items a chosen tool reaches through (things are put inside them); small ones stay tappable. */
@@ -165,6 +170,7 @@ export function MarkLayer({
   selectedId,
   onSelect,
   onPlace,
+  onFixText,
   onEditText,
   bubble,
 }: {
@@ -187,6 +193,8 @@ export function MarkLayer({
   onSelect(id: string | null): void;
   /** A tap on the page with Wpisz / ✓ / ✗ / Data, at page fractions. */
   onPlace(tool: PlaceTool, at: { x: number; y: number }): void;
+  /** "Popraw napis": the box dragged over the old words. */
+  onFixText?(box: Box): void;
   /** A second tap on a selected text: change it. */
   onEditText(m: Extract<Mark, { kind: 'text' }>): void;
   /** Panel shown over the selected item (colour, size, duplicate, remove). */
@@ -197,6 +205,8 @@ export function MarkLayer({
   const [live, setLive] = useState<Mark | null>(null);
   /** Drawings the gumka went over in the gesture under way (removed when the finger lifts). */
   const [erased, setErased] = useState<string[]>([]);
+  /** Guide lines while a moved item lies on a line of another (page fractions). */
+  const [guides, setGuides] = useState<{ x: number | null; y: number | null }>({ x: null, y: null });
 
   /** Pointer position as fractions of the page. */
   const frac = (e: { clientX: number; clientY: number }, layer: HTMLElement) => {
@@ -264,15 +274,25 @@ export function MarkLayer({
     const id = crypto.randomUUID();
 
     if (isPlaceTool(tool)) {
+      // a finger covers the spot: held or slid, the magnifier shows it and the item goes where the finger lifts
+      const finger = e.pointerType === 'touch';
+      let at = a;
       let far = false;
+      const start = { clientX: e.clientX, clientY: e.clientY, pointerType: e.pointerType };
+      const hold = finger ? window.setTimeout(() => loupeAt(start), LOUPE_HOLD_MS) : 0;
       follow(
         layer,
         e.pointerId,
         (ev) => {
-          if (dist(a, frac(ev, layer)) > 10) far = true;
+          at = frac(ev, layer);
+          if (dist(a, at) > 10) far = true;
+          if (finger) loupeAt(ev);
         },
         () => {
-          if (!far) onPlace(tool, a);
+          window.clearTimeout(hold);
+          loupeOff();
+          if (finger) onPlace(tool, { x: clamp01(at.x), y: clamp01(at.y) });
+          else if (!far) onPlace(tool, a);
         },
       );
       return;
@@ -336,13 +356,14 @@ export function MarkLayer({
       return;
     }
 
-    // Zasłoń, Strzałka, Prostokąt, Kółko: a drag from corner to corner (arrow: from start to tip)
+    // Zasłoń, Popraw napis, Strzałka, Prostokąt, Kółko: a drag from corner to corner (arrow: from start to tip)
     let b = a;
     const shape = (): Mark => {
       if (tool === 'arrow') return { id, kind: 'arrow', color: ink, x: a.x, y: a.y, w: clamp01(b.x) - a.x, h: clamp01(b.y) - a.y };
       const x = clamp01(Math.min(a.x, b.x));
       const y = clamp01(Math.min(a.y, b.y));
       const box = { x, y, w: clamp01(Math.max(a.x, b.x)) - x, h: clamp01(Math.max(a.y, b.y)) - y };
+      if (tool === 'fixText') return { id, kind: 'cover', color: 'white', ...box };
       return tool === 'cover'
         ? { id, kind: 'cover', color: coverColor, ...box }
         : { id, kind: tool as 'rect' | 'ellipse', color: ink, ...box };
@@ -352,11 +373,20 @@ export function MarkLayer({
       e.pointerId,
       (ev) => {
         b = frac(ev, layer);
+        loupeAt(ev); // the corner under the finger, magnified
         setLive(shape());
       },
       () => {
+        loupeOff();
         setLive(null);
         const small = dist(a, b) < 12;
+        if (tool === 'fixText') {
+          const m = shape() as BoxMark;
+          // a tap: a line-high box from the finger
+          const box = small ? { x: clamp01(a.x - TAP_BOX.w / 2), y: clamp01(a.y - TAP_BOX.h / 2), w: TAP_BOX.w, h: TAP_BOX.h } : m;
+          onFixText?.({ x: Math.min(box.x, 1 - box.w), y: Math.min(box.y, 1 - box.h), w: Math.max(box.w, MIN), h: Math.max(box.h, MIN) });
+          return;
+        }
         if (tool === 'cover' && small) {
           // a tap: a ready-made box around the finger
           const box = { x: clamp01(a.x - TAP_BOX.w / 2), y: clamp01(a.y - TAP_BOX.h / 2), w: TAP_BOX.w, h: TAP_BOX.h };
@@ -400,6 +430,11 @@ export function MarkLayer({
     const keepShape = (m.kind === 'text' || m.kind === 'check' || m.kind === 'cross') && handle !== 'move';
     let next: Mark = m;
     let far = false;
+    // a moved item snaps to the middle of the page and to the edges and middles of the other items
+    const lines = snapLines(
+      [...(page.marks ?? []).filter((o) => o.id !== m.id).map(hitBox), ...(page.stamps ?? [])].filter((o) => o.w > 0 && o.h > 0),
+    );
+    const own = hitBox(m);
     follow(
       e.currentTarget,
       e.pointerId,
@@ -408,8 +443,14 @@ export function MarkLayer({
         const b = frac(ev, layer);
         if (dist(a, b) > 6) far = true;
         if (!far) return;
-        const dx = b.x - a.x;
-        const dy = b.y - a.y;
+        let dx = b.x - a.x;
+        let dy = b.y - a.y;
+        if (handle === 'move') {
+          const s = snapMove({ ...own, x: own.x + dx, y: own.y + dy }, lines, SNAP_PX / rect.width, SNAP_PX / rect.height);
+          dx += s.dx;
+          dy += s.dy;
+          setGuides({ x: s.gx, y: s.gy });
+        }
         if (handle === 'move') next = moved(m, dx, dy);
         else if (m.kind === 'arrow' && handle === 'start') next = { ...m, x: m.x + dx, y: m.y + dy, w: m.w - dx, h: m.h - dy };
         else if (m.kind === 'arrow' && handle === 'end') next = { ...m, w: m.w + dx, h: m.h + dy };
@@ -426,6 +467,7 @@ export function MarkLayer({
       () => {
         loupeOff();
         setLive(null);
+        setGuides({ x: null, y: null });
         if (far && next !== m) {
           const { id: _id, kind: _kind, ...patch } = next as Mark & Record<string, unknown>;
           updateMark(page.id, m.id, patch);
@@ -447,6 +489,8 @@ export function MarkLayer({
       onPointerDown={onLayerDown}
     >
       <Marks marks={shown} pageW={rect.width} pageH={rect.height} />
+      {live && guides.x !== null && <span className="snap-guide v" aria-hidden="true" style={{ left: pct(guides.x) }} />}
+      {live && guides.y !== null && <span className="snap-guide h" aria-hidden="true" style={{ top: pct(guides.y) }} />}
       {editing &&
         shown.map((m) => {
           const b = hitBox(m);

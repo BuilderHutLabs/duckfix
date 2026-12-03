@@ -58,6 +58,8 @@ export function MarkBubble({
   onEditText,
   onDuplicate,
   onAllPages,
+  onSomePages,
+  onTextStyle,
   onRemove,
 }: {
   mark: Mark;
@@ -69,10 +71,14 @@ export function MarkBubble({
   onDuplicate(): void;
   /** Missing when the document has one page. */
   onAllPages?(): void;
+  /** "Na wybrane strony…" (missing with one page). */
+  onSomePages?(): void;
+  /** Bold / white background / handwriting of a text. */
+  onTextStyle?(patch: { bold?: boolean; bg?: boolean; font?: 'hand' | undefined }): void;
   onRemove(): void;
 }) {
-  const [open, setOpen] = useState<'color' | 'size' | 'more' | null>(null);
-  const toggle = (row: 'color' | 'size' | 'more') => setOpen(open === row ? null : row);
+  const [open, setOpen] = useState<'color' | 'size' | 'style' | 'more' | null>(null);
+  const toggle = (row: 'color' | 'size' | 'style' | 'more') => setOpen(open === row ? null : row);
   const sized = mark.kind === 'text' || mark.kind === 'check' || mark.kind === 'cross' || mark.kind === 'pen';
   const size =
     mark.kind === 'text' ? (mark.size as MarkSize) : mark.kind === 'pen' ? (mark.width ?? 1) : sized ? tickSize(mark.w) : undefined;
@@ -92,12 +98,19 @@ export function MarkBubble({
               <Swatches colors={INK_COLORS} value={mark.color} paint={INK} label={INK_LABEL} onPick={onInk} />
             ))}
           {open === 'size' && <SizePicker value={size} onPick={onSize} />}
-          {open === 'more' && onAllPages && (
-            <button type="button" className="mark-bubble-wide" onClick={onAllPages}>
-              <Icon name="pages" size={18} />
-              {strings.onAllPages}
-            </button>
+          {open === 'style' && mark.kind === 'text' && onTextStyle && (
+            <div className="text-style" role="group" aria-label={strings.textStyle}>
+              <StyleToggle icon="bold" label={strings.textBold} on={!!mark.bold} onClick={() => onTextStyle({ bold: !mark.bold })} />
+              <StyleToggle icon="textBg" label={strings.textBg} on={!!mark.bg} onClick={() => onTextStyle({ bg: !mark.bg })} />
+              <StyleToggle
+                icon="hand"
+                label={strings.textHand}
+                on={mark.font === 'hand'}
+                onClick={() => onTextStyle({ font: mark.font === 'hand' ? undefined : 'hand' })}
+              />
+            </div>
           )}
+          {open === 'more' && onAllPages && <PagesButtons onAllPages={onAllPages} onSomePages={onSomePages} />}
         </div>
       )}
       <div className="mark-bubble-row">
@@ -112,6 +125,13 @@ export function MarkBubble({
           </BubbleButton>
         )}
         <span className="mark-bubble-sep" aria-hidden="true" />
+        {mark.kind === 'text' && onTextStyle && (
+          <BubbleButton label={strings.textStyle} pressed={open === 'style'} onClick={() => toggle('style')}>
+            <span className="mark-bubble-size" aria-hidden="true">
+              Aa
+            </span>
+          </BubbleButton>
+        )}
         {mark.kind === 'text' && <BubbleButton icon="edit" label={strings.changeText} onClick={onEditText} />}
         <BubbleButton icon="copy" label={strings.duplicate} onClick={onDuplicate} />
         <BubbleButton icon="trash" label={strings.removeMark} danger onClick={onRemove} />
@@ -126,17 +146,45 @@ export function MarkBubble({
   );
 }
 
-/** The same bar for a signature: duplicate, remove, ⋯ "Na wszystkie strony". */
+/** A toggle of the text style row (pressed when on). */
+function StyleToggle({ icon, label, on, onClick }: { icon: IconName; label: string; on: boolean; onClick(): void }) {
+  return (
+    <button type="button" className="text-style-btn" aria-label={label} title={label} aria-pressed={on} onClick={onClick}>
+      <Icon name={icon} size={18} />
+    </button>
+  );
+}
+
+/** "Na wszystkie strony" and "Na wybrane strony…" under ⋯. */
+function PagesButtons({ onAllPages, onSomePages }: { onAllPages(): void; onSomePages?(): void }) {
+  return (
+    <>
+      <button type="button" className="mark-bubble-wide" aria-label={strings.onAllPages} onClick={onAllPages}>
+        <Icon name="pages" size={18} />
+        {onSomePages ? strings.pagesAllShort : strings.onAllPages}
+      </button>
+      {onSomePages && (
+        <button type="button" className="mark-bubble-wide" aria-label={strings.onSomePages} onClick={onSomePages}>
+          {strings.pagesSomeShort}
+        </button>
+      )}
+    </>
+  );
+}
+
+/** The same bar for a signature: duplicate, remove, ⋯ "Na wszystkie strony" / "Na wybrane strony…". */
 export function StampBubble({
   onChangeDate,
   onDuplicate,
   onAllPages,
+  onSomePages,
   onRemove,
 }: {
   /** A ready-made stamp with a date: "Zmień datę". */
   onChangeDate?(): void;
   onDuplicate(): void;
   onAllPages?(): void;
+  onSomePages?(): void;
   onRemove(): void;
 }) {
   const [more, setMore] = useState(false);
@@ -144,10 +192,7 @@ export function StampBubble({
     <div className="mark-bubble" role="group" aria-label={strings.selectedItem} onPointerDown={(e) => e.stopPropagation()}>
       {more && onAllPages && (
         <div className="mark-bubble-row mark-bubble-extra">
-          <button type="button" className="mark-bubble-wide" onClick={onAllPages}>
-            <Icon name="pages" size={18} />
-            {strings.onAllPages}
-          </button>
+          <PagesButtons onAllPages={onAllPages} onSomePages={onSomePages} />
         </div>
       )}
       <div className="mark-bubble-row">

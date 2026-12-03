@@ -26,6 +26,7 @@ const COVER_LABEL = (c: CoverColor) => (c === 'black' ? strings.coverBlack : str
 type Tool = Exclude<EditTool, null>;
 const HINT: Record<Tool, () => string> = {
   write: () => strings.writeHint,
+  fixText: () => strings.fixTextHint,
   tick: () => strings.tickHint,
   cross: () => strings.tickHint,
   date: () => strings.dateHint,
@@ -42,7 +43,7 @@ const HINT: Record<Tool, () => string> = {
 /** The buttons of the tool row; a group with several tools shows them as a choice above. */
 export type ToolGroup = 'text' | 'marks' | 'draw' | 'highlight' | 'shapes' | 'hide';
 const GROUPS: Array<{ id: ToolGroup; icon: IconName; label: () => string; tools: Tool[] }> = [
-  { id: 'text', icon: 'text', label: () => strings.toolWrite, tools: ['write'] },
+  { id: 'text', icon: 'text', label: () => strings.toolWrite, tools: ['write', 'fixText'] },
   { id: 'marks', icon: 'marks', label: () => strings.toolMarks, tools: ['tick', 'cross', 'date'] },
   { id: 'draw', icon: 'draw', label: () => strings.groupDraw, tools: ['pen', 'eraser'] },
   { id: 'highlight', icon: 'highlight', label: () => strings.toolHighlight, tools: ['highlight'] },
@@ -55,6 +56,8 @@ const SWIPE_SLOP = 10;
 /** Groups under "Więcej" (tiles), so the row keeps five roomy buttons. */
 const MORE: ToolGroup[] = ['highlight', 'shapes', 'hide'];
 const SUB: Partial<Record<Tool, [IconName, () => string]>> = {
+  write: ['text', () => strings.writeNew],
+  fixText: ['fixText', () => strings.fixText],
   tick: ['tick', () => strings.toolTick],
   cross: ['cross', () => strings.toolCross],
   date: ['date', () => strings.toolDate],
@@ -135,6 +138,7 @@ export function EditTools({
   onSign,
   onStamp,
   onQr,
+  onImage,
   onCropAll,
   onCropNone,
   onHidePersonal,
@@ -158,6 +162,8 @@ export function EditTools({
   onStamp(): void;
   /** "Kod QR": a link, a transfer or a business card as a code on the page. */
   onQr(): void;
+  /** "Obrazek": a picture from the phone onto the page. */
+  onImage(): void;
   onCropAll(): void;
   onCropNone(): void;
   /** "Ukryj dane osobowe": covers what it finds on the page; resolves to how many. */
@@ -309,6 +315,18 @@ export function EditTools({
           >
             <Icon name="qr" />
             <span aria-hidden="true">{strings.qrTool}</span>
+          </button>
+          <button
+            type="button"
+            className="edit-tile"
+            aria-label={strings.toolImage}
+            onClick={() => {
+              setMoreOpen(false);
+              onImage();
+            }}
+          >
+            <Icon name="image" />
+            <span aria-hidden="true">{strings.toolImage}</span>
           </button>
         </div>
       )}

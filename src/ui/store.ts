@@ -19,6 +19,8 @@ import {
   moveStamp as moveStampOn,
   removeStamp as removeStampFrom,
   addMark as addMarkTo,
+  addMarks as addMarksTo,
+  setSkew as setSkewOn,
   updateMark as updateMarkOn,
   removeMark as removeMarkFrom,
   removeMarks as removeMarksFrom,
@@ -875,6 +877,29 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
 
     removeMarks(pageId: string, markIds: string[]) {
       if (markIds.length) commit(removeMarksFrom(history.present, pageId, markIds));
+    },
+
+    /** Several marks at once, one undo step. */
+    addMarks(pageId: string, marks: Mark[]) {
+      if (marks.length && existing([pageId]).length) commit(addMarksTo(history.present, pageId, marks));
+    },
+
+    /** "Prostuj": the page's tilt set by hand (one undo step). */
+    setSkew(pageId: string, deg: number) {
+      const page = history.present.pages.find((p) => p.id === pageId);
+      if (page && page.skewDeg !== deg) commit(setSkewOn(history.present, pageId, deg));
+    },
+
+    /** "Na wybrane strony": a mark copied onto the given pages, same place (one undo step). */
+    markOnPages(mark: Mark, pageIds: string[]) {
+      const valid = existing(pageIds);
+      if (valid.length) commit(copyMarkToPages(history.present, mark, valid, () => crypto.randomUUID()));
+    },
+
+    /** "Na wybrane strony" for a signature or picture. */
+    stampOnPages(stamp: Stamp, pageIds: string[]) {
+      const valid = existing(pageIds);
+      if (valid.length) commit(copyStampToPages(history.present, stamp, valid, () => crypto.randomUUID()));
     },
 
     /** Copies a mark of one page onto every other page, same place (one undo step). */

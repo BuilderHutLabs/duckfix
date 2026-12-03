@@ -21,6 +21,17 @@ const CHAR_W = 0.55;
 
 export type MarkSize = 1 | 2 | 3;
 
+/** Font families of text marks: plain, or "Pismo odręczne" (the phone's own handwriting face). */
+export const TEXT_FONTS = {
+  sans: 'sans-serif',
+  hand: "'Segoe Script', 'Bradley Hand', 'Snell Roundhand', 'Dancing Script', cursive",
+} as const;
+
+/** The CSS / canvas font of a text mark at `px` pixels. */
+export function textFont(m: { bold?: boolean; font?: 'hand' }, px: number): string {
+  return `${m.bold ? 'bold ' : ''}${Math.round(px * 10) / 10}px ${TEXT_FONTS[m.font ?? 'sans']}`;
+}
+
 const lineCount = (text: string) => Math.max(1, text.split('\n').length);
 
 /** Font height (fraction of the page height) of a text mark: its box height drives it, so resizing scales the text. */
@@ -59,8 +70,20 @@ export function todayText(lang: string, now = new Date()): string {
 }
 
 /** Tick and cross as polylines in the unit box (0..1), shared by the screen and the saved page. */
-export const TICK_PATH: Array<Array<[number, number]>> = [[[0.12, 0.55], [0.4, 0.82], [0.9, 0.18]]];
+export const TICK_PATH: Array<Array<[number, number]>> = [
+  [
+    [0.12, 0.55],
+    [0.4, 0.82],
+    [0.9, 0.18],
+  ],
+];
 export const CROSS_PATH: Array<Array<[number, number]>> = [
-  [[0.15, 0.15], [0.85, 0.85]],
-  [[0.85, 0.15], [0.15, 0.85]],
+  [
+    [0.15, 0.15],
+    [0.85, 0.85],
+  ],
+  [
+    [0.85, 0.15],
+    [0.15, 0.85],
+  ],
 ];

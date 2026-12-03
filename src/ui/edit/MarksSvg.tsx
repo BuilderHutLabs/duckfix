@@ -28,7 +28,14 @@ export function Marks({ marks, pageW, pageH }: { marks: Mark[] | undefined; page
             const pts = m.points.length === 2 ? [...m.points, m.points[0] + 0.0001, m.points[1]] : m.points;
             const points = pts.reduce((s, v, i) => s + (i % 2 ? `,${v}` : ` ${v}`), '').trim();
             return m.kind === 'pen' ? (
-              <polyline key={m.id} data-kind="pen" points={points} stroke={INK[m.color]} strokeWidth={Math.max(1, penFrac(m.width) * pageW)} {...line} />
+              <polyline
+                key={m.id}
+                data-kind="pen"
+                points={points}
+                stroke={INK[m.color]}
+                strokeWidth={Math.max(1, penFrac(m.width) * pageW)}
+                {...line}
+              />
             ) : (
               <polyline
                 key={m.id}
@@ -42,7 +49,19 @@ export function Marks({ marks, pageW, pageH }: { marks: Mark[] | undefined; page
             );
           }
           if (m.kind === 'rect') {
-            return <rect key={m.id} data-kind="rect" x={m.x} y={m.y} width={m.w} height={m.h} stroke={INK[m.color]} strokeWidth={pen} {...line} />;
+            return (
+              <rect
+                key={m.id}
+                data-kind="rect"
+                x={m.x}
+                y={m.y}
+                width={m.w}
+                height={m.h}
+                stroke={INK[m.color]}
+                strokeWidth={pen}
+                {...line}
+              />
+            );
           }
           if (m.kind === 'ellipse') {
             return (
@@ -80,12 +99,14 @@ export function Marks({ marks, pageW, pageH }: { marks: Mark[] | undefined; page
           return (
             <div
               key={m.id}
-              className="mark-text"
+              className={`mark-text${m.font === 'hand' ? ' hand' : ''}${m.bg ? ' bg' : ''}`}
               style={{
                 left: pct(b.x),
                 top: pct(b.y),
+                ...(m.bg ? { width: pct(b.w), height: pct(b.h) } : {}),
                 color: INK[m.color],
                 fontSize: fontFrac({ text: m.text, h: b.h }) * pageH,
+                fontWeight: m.bold ? 700 : undefined,
                 lineHeight: LINE_HEIGHT,
               }}
             >

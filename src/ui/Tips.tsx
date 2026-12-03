@@ -7,8 +7,8 @@ import { strings } from './strings';
 import { Scene, type SCENES } from './TourScene';
 
 /** The duck's tips in place: each is shown once, at the thing it is about, never two at once. */
-export type TipId = 'editor' | 'check' | 'preview';
-const TIPS: readonly TipId[] = ['editor', 'check', 'preview'];
+export type TipId = 'editor' | 'check' | 'preview' | 'sign';
+const TIPS: readonly TipId[] = ['editor', 'check', 'preview', 'sign'];
 const key = (id: TipId) => storageKey(`duckfix-tip-${id}`);
 
 export function tipSeen(id: TipId): boolean {
@@ -139,4 +139,11 @@ export function PreviewTip() {
   const [seen, done] = useTip('preview');
   if (seen) return null;
   return <CoachTip anchor=".preview-action.primary" scene="edit" text={strings.tipPreview} onDone={done} />;
+}
+
+/** The first time in "Edytuj": what "Podpisz" keeps for next time. */
+export function SignTip() {
+  const [seen, done] = useTip('sign');
+  if (seen) return null;
+  return <CoachTip anchor={`.edit-tool[aria-label="${strings.sign}"]`} scene="sign" text={strings.tipSign} onDone={done} />;
 }

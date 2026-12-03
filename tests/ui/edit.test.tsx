@@ -403,7 +403,7 @@ describe('Edytuj: tekst, ✓/✗, data', () => {
       within(tiles)
         .getAllByRole('button')
         .map((b) => b.getAttribute('aria-label')),
-    ).toEqual([strings.toolHighlight, strings.toolShapes, strings.groupHide, strings.stampTool, strings.qrTool]);
+    ).toEqual([strings.toolHighlight, strings.toolShapes, strings.groupHide, strings.stampTool, strings.qrTool, strings.toolImage]);
     fireEvent.click(within(tiles).getByRole('button', { name: strings.toolShapes }));
     expect(screen.queryByRole('group', { name: strings.toolsMore })).toBeNull();
     expect(screen.getByRole('button', { name: strings.toolArrow }).getAttribute('aria-pressed')).toBe('true');

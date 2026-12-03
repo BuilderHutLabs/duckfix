@@ -1,5 +1,5 @@
 import type { Box, Mark, Stamp } from '../model/document';
-import { CROSS_PATH, INK, LINE_HEIGHT, TICK_PATH, fontFrac } from './text';
+import { CROSS_PATH, INK, LINE_HEIGHT, TICK_PATH, fontFrac, textFont } from './text';
 import { HEAD_FRAC, HIGHLIGHT, HIGHLIGHT_ALPHA, HIGHLIGHT_FRAC, PEN_FRAC, arrowHead, penFrac } from './draw';
 
 /** Pixel rectangle of a crop on a w×h canvas: whole pixels, inside the canvas, at least 1×1. */
@@ -22,7 +22,11 @@ export function paintMarks(ctx: CanvasRenderingContext2D, marks: Mark[] | undefi
       ctx.fillRect(m.x * w, m.y * h, m.w * w, m.h * h);
     } else if (m.kind === 'text') {
       const px = fontFrac(m) * h;
-      ctx.font = `${Math.round(px * 10) / 10}px sans-serif`;
+      if (m.bg) {
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(m.x * w, m.y * h, m.w * w, m.h * h);
+      }
+      ctx.font = textFont(m, px);
       ctx.fillStyle = INK[m.color];
       ctx.textBaseline = 'top';
       // the line box is 1.25 font heights; the glyphs sit in its middle
@@ -69,7 +73,10 @@ export function paintMarks(ctx: CanvasRenderingContext2D, marks: Mark[] | undefi
         ctx.ellipse((m.x + m.w / 2) * w, (m.y + m.h / 2) * h, Math.abs(m.w * w) / 2, Math.abs(m.h * h) / 2, 0, 0, Math.PI * 2);
         ctx.stroke();
       } else {
-        const x0 = m.x * w, y0 = m.y * h, x1 = (m.x + m.w) * w, y1 = (m.y + m.h) * h;
+        const x0 = m.x * w,
+          y0 = m.y * h,
+          x1 = (m.x + m.w) * w,
+          y1 = (m.y + m.h) * h;
         ctx.beginPath();
         ctx.moveTo(x0, y0);
         ctx.lineTo(x1, y1);

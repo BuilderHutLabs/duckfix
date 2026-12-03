@@ -5,8 +5,7 @@ export type Rotation = 0 | 90 | 180 | 270;
 export type PageFlag = 'check-orientation' | 'low-text' | 'blank';
 
 export type SourceRef =
-  | { kind: 'pdf'; fileId: string; pageIndex: number; baseRotation: Rotation; hasTextLayer: boolean }
-  | { kind: 'image'; fileId: string };
+  { kind: 'pdf'; fileId: string; pageIndex: number; baseRotation: Rotation; hasTextLayer: boolean } | { kind: 'image'; fileId: string };
 
 export interface Page {
   id: string;
@@ -42,7 +41,19 @@ export type HighlightColor = (typeof HIGHLIGHT_COLORS)[number];
 /** An item on the page in "Edytuj"; same frame as signatures. */
 export type Mark =
   | ({ id: string; kind: 'cover'; color: 'white' | 'black' } & Box)
-  | ({ id: string; kind: 'text'; text: string; color: InkColor; size: 1 | 2 | 3 } & Box)
+  | ({
+      id: string;
+      kind: 'text';
+      text: string;
+      color: InkColor;
+      size: 1 | 2 | 3;
+      /** Pogrubienie. */
+      bold?: boolean;
+      /** A white box behind the text (it reads on a busy background). */
+      bg?: boolean;
+      /** Pismo odręczne. */
+      font?: 'hand';
+    } & Box)
   | ({ id: string; kind: 'check' | 'cross'; color: InkColor } & Box)
   /** arrow: from (x, y) to (x + w, y + h); w and h may be negative */
   | ({ id: string; kind: 'rect' | 'ellipse' | 'arrow'; color: InkColor } & Box)
@@ -52,7 +63,20 @@ export type Mark =
   | { id: string; kind: 'highlight'; color: HighlightColor; points: number[] };
 
 /** Patch for a mark: any of its fields (kind and id stay). */
-export type MarkPatch = Partial<{ x: number; y: number; w: number; h: number; color: string; text: string; size: 1 | 2 | 3; points: number[]; width: 1 | 2 | 3 }>;
+export type MarkPatch = Partial<{
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  color: string;
+  text: string;
+  size: 1 | 2 | 3;
+  points: number[];
+  width: 1 | 2 | 3;
+  bold: boolean;
+  bg: boolean;
+  font: 'hand' | undefined;
+}>;
 
 /**
  * An image (signature) on a page: position and size as fractions of the page as it is saved
@@ -160,6 +184,20 @@ export function removeMarks(doc: Doc, pageId: string, markIds: string[]): Doc {
 }
 
 /** "Na wszystkie strony": a copy of the mark (same place on the page) on each of the other pages. */
+/** Several marks at once ("Popraw napis": a white cover and the new text), one change. */
+export function addMarks(doc: Doc, pageId: string, marks: Mark[]): Doc {
+  return mapPages(doc, [pageId], (p) => ({ ...p, marks: [...(p.marks ?? []), ...marks] }));
+}
+
+/** Largest tilt "Prostuj" sets by hand, either way (degrees). */
+export const MAX_SKEW = 15;
+
+/** "Prostuj": the page's tilt by hand (degrees, clockwise), within ±MAX_SKEW. */
+export function setSkew(doc: Doc, pageId: string, deg: number): Doc {
+  const skewDeg = Math.round(Math.min(MAX_SKEW, Math.max(-MAX_SKEW, deg)) * 10) / 10;
+  return mapPages(doc, [pageId], (p) => ({ ...p, skewDeg }));
+}
+
 export function copyMarkToPages(doc: Doc, mark: Mark, pageIds: string[], newId: () => string): Doc {
   return mapPages(doc, pageIds, (p) => ({ ...p, marks: [...(p.marks ?? []), { ...mark, id: newId() }] }));
 }
@@ -192,11 +230,7 @@ export function insertPages(doc: Doc, atIndex: number, pages: Page[]): Doc {
   return { pages: next };
 }
 
-export function applyAnalysis(
-  doc: Doc,
-  id: string,
-  r: { rotation: Rotation; skewDeg: number; flags: PageFlag[] },
-): Doc {
+export function applyAnalysis(doc: Doc, id: string, r: { rotation: Rotation; skewDeg: number; flags: PageFlag[] }): Doc {
   return mapPages(doc, [id], (p) => ({
     ...p,
     rotation: r.rotation,
