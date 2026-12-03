@@ -123,6 +123,31 @@ describe('Home: PDF tools', () => {
     expect(await screen.findByRole('dialog', { name: strings.compressTitle })).toBeTruthy();
   });
 
+  it('Kompresuj with one photo: the photo is framed first, then the editor opens with the Kompresuj sheet', async () => {
+    const store = createAppStore(fakeDeps());
+    render(<App store={store} />);
+    fireEvent.click(tile(strings.toolCompress));
+    const photo = new File(['x'], 'zdjecie.jpg', { type: 'image/jpeg' });
+    await act(async () => fireEvent.change(picker(), { target: { files: [photo] } }));
+    await act(() => store.addScan(new Blob(['jpg'], { type: 'image/jpeg' })));
+    await waitFor(() => expect(store.getState().tool).toBe('compress'));
+    expect(await screen.findByRole('dialog', { name: strings.compressTitle })).toBeTruthy();
+  });
+
+  it('one photo from "Otwórz PDF lub zdjęcia" starts no tool, even after a tool tile was used before', async () => {
+    const store = createAppStore(fakeDeps());
+    render(<App store={store} />);
+    fireEvent.click(tile(strings.toolCompress));
+    await act(async () => fireEvent.change(picker(), { target: { files: [new File(['x'], 'a.jpg', { type: 'image/jpeg' })] } }));
+    act(() => store.setScanPhoto(null)); // the framing was cancelled
+    fireEvent.click(tile(strings.homeOpen));
+    await act(async () => fireEvent.change(picker(), { target: { files: [new File(['x'], 'b.jpg', { type: 'image/jpeg' })] } }));
+    await act(() => store.addScan(new Blob(['jpg'], { type: 'image/jpeg' })));
+    await waitFor(() => expect(store.getState().phase).not.toBe('home'));
+    expect(store.getState().tool).toBeNull();
+    expect(store.getState().saveSheetOpen).toBe(false);
+  });
+
   it('Usuń strony: the editor opens picking pages', async () => {
     const store = createAppStore(fakeDeps());
     render(<App store={store} />);

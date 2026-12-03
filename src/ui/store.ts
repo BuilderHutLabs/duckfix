@@ -566,6 +566,9 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
     return [...ids].filter((id) => present.has(id));
   };
 
+  /** The start-screen tile a photo being framed was picked for (its tool starts once the photo opens). */
+  let scanTool: Tool | null = null;
+
   /**
    * A locked PDF waiting for its password: the passwords typed so far, and how to try again with one more
    * (opening a new document or adding files to the open one); `cancel` runs if no password is given.
@@ -730,13 +733,17 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
       });
     },
 
-    setScanPhoto(file: File | null, index: number | null = null) {
+    /** A photo to frame; `tool`: the start-screen tile it was picked for, started once it opens. */
+    setScanPhoto(file: File | null, index: number | null = null, tool: Tool | null = null) {
+      // only a new photo sets it (the round ends before its last page is added, so ending keeps it)
+      if (file) scanTool = tool;
       set({ scanPhoto: file, scanIndex: file ? index : null, scanQueue: [], scanTotal: file ? 1 : 0, scanCardFiles: [] });
     },
 
     /** Several camera photos go through the crop screen one after another. */
     setScanPhotos(files: File[], index: number | null = null, cardFiles: File[] = []) {
       if (!files.length) return actions.setScanPhoto(null);
+      scanTool = null;
       set({
         scanPhoto: files[0],
         scanQueue: files.slice(1),
@@ -756,11 +763,13 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
 
     /** Adds a straightened camera page: opens a new document from Home, else appends it. */
     addScan(blob: Blob, at: number | null = null): Promise<void> {
+      const tool = scanTool ?? undefined;
+      scanTool = null;
       scanChain = scanChain
         .then(async () => {
           const day = new Date().toISOString().slice(0, 10);
           const file = new File([blob], `${strings.scanName} ${day}.jpg`, { type: 'image/jpeg' });
-          if (state.phase === 'home') await actions.open([file]);
+          if (state.phase === 'home') await actions.open([file], tool);
           else await actions.insertAt(at ?? history.present.pages.length, [file]);
         })
         .catch(() => set({ error: strings.genericError }));

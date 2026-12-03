@@ -329,7 +329,7 @@ export function Home() {
           pendingTool.current = null;
           if (files.length === 0) return;
           if (isSinglePhoto(files))
-            setScanPhoto(files[0]); // one photo goes through the crop screen, as a scan
+            setScanPhoto(files[0], null, tool); // one photo goes through the crop screen, as a scan (the tool after it)
           else void open(files, tool ?? undefined);
         }}
       />
