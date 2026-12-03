@@ -566,8 +566,29 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
     return [...ids].filter((id) => present.has(id));
   };
 
-  /** Files waiting for a locked PDF's password (and the passwords typed so far). */
-  let locked: { files: File[]; tool?: Tool; passwords: Map<File, string>; file: File } | null = null;
+  /**
+   * A locked PDF waiting for its password: the passwords typed so far, and how to try again with one more
+   * (opening a new document or adding files to the open one); `cancel` runs if no password is given.
+   */
+  let locked: {
+    file: File;
+    passwords: Map<File, string>;
+    retry: (passwords: Map<File, string>) => Promise<void>;
+    cancel: () => void;
+  } | null = null;
+
+  /** The error is a locked PDF: its password is asked for (true), else false. */
+  const askPassword = (
+    e: unknown,
+    passwords: Map<File, string>,
+    retry: (passwords: Map<File, string>) => Promise<void>,
+    cancel: () => void,
+  ): boolean => {
+    if (!(e instanceof ImportError && (e.code === 'encrypted' || e.code === 'wrongPassword') && e.file)) return false;
+    locked = { file: e.file, passwords, retry, cancel };
+    set({ busy: null, passwordAsk: { name: e.file.name, wrong: e.code === 'wrongPassword' } });
+    return true;
+  };
 
   const actions = {
     /** Shows a document right away and analyzes its unanalyzed pages in the background. */
@@ -605,11 +626,8 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
         if (tool) actions.runTool(tool);
       } catch (e) {
         // a locked PDF: its password is asked for, then the same files open again
-        if (e instanceof ImportError && (e.code === 'encrypted' || e.code === 'wrongPassword') && e.file) {
-          locked = { files, tool, passwords, file: e.file };
-          set({ busy: null, passwordAsk: { name: e.file.name, wrong: e.code === 'wrongPassword' } });
-          return;
-        }
+        const retry = (pw: Map<File, string>) => actions.open(files, tool, pw);
+        if (askPassword(e, passwords, retry, () => set({ tool: null }))) return;
         set({ busy: null, error: errorMessage(e), tool: null });
       }
     },
@@ -617,15 +635,18 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
     /** The password typed for the locked PDF: the files are opened again with it. */
     async unlockWith(password: string) {
       if (!locked) return;
-      const { files, tool, passwords, file } = locked;
+      const { passwords, file, retry } = locked;
       locked = null;
-      await actions.open(files, tool, new Map(passwords).set(file, password));
+      set({ passwordAsk: null });
+      await retry(new Map(passwords).set(file, password));
     },
 
-    /** No password after all: nothing opens. */
+    /** No password after all: nothing opens (or nothing is added). */
     cancelPassword() {
+      const cancel = locked?.cancel;
       locked = null;
-      set({ passwordAsk: null, tool: null });
+      set({ passwordAsk: null });
+      cancel?.();
     },
 
     /** Starts a tool on the open document. */
@@ -863,12 +884,12 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
       actions.remove(history.present.pages.filter((p) => p.flags.includes('blank')).map((p) => p.id));
     },
 
-    async insertAt(index: number, files: File[]) {
+    async insertAt(index: number, files: File[], passwords: Map<File, string> = new Map()) {
       if (files.length === 0 || state.busy) return;
       const own = session;
-      set({ busy: 'opening', error: null });
+      set({ busy: 'opening', error: null, passwordAsk: null });
       try {
-        const { sources, pages } = await deps.importFiles(files);
+        const { sources, pages } = await deps.importFiles(files, { passwords });
         if (own !== session) {
           sources.forEach((s) => void deps.forgetPdf(s.id).catch(() => {}));
           return;
@@ -881,7 +902,11 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
         saveAll();
         void runAnalysis(pages);
       } catch (e) {
-        if (own === session) set({ busy: null, error: errorMessage(e) });
+        if (own !== session) return;
+        // a locked PDF: its password is asked for, then the same files are added again
+        const retry = (pw: Map<File, string>) => (own === session ? actions.insertAt(index, files, pw) : Promise.resolve());
+        if (askPassword(e, passwords, retry, () => {})) return;
+        set({ busy: null, error: errorMessage(e) });
       }
     },
 
