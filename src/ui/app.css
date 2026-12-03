@@ -6755,3 +6755,102 @@ button.live-camera-thumb {
   flex: 0 0 52px;
   padding: 0;
 }
+
+/* ---------- "+" between pages: files or a blank page ---------- */
+.insert-options {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+}
+.insert-option {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 12px 14px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--fill);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.insert-option-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--accent) 13%, transparent);
+  color: var(--accent);
+}
+.insert-option-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.insert-option-text strong {
+  font-size: 16px;
+}
+.insert-option-text span {
+  color: var(--text-2);
+  font-size: 13px;
+}
+
+/* ---------- settings: "Rozpoznawanie tekstu bez internetu" ---------- */
+.offline-ocr {
+  padding: 6px 0 0;
+  text-align: left;
+}
+.offline-ocr-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 40px;
+}
+.offline-ocr-title {
+  font-size: 15px;
+}
+.offline-ocr-ok {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 13px;
+  background: color-mix(in srgb, #2b8a3e 16%, transparent);
+  color: #2b8a3e;
+}
+.offline-ocr-btn {
+  flex: none;
+  min-height: 34px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 17px;
+  background: var(--accent);
+  color: #fff;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.offline-ocr-btn:disabled {
+  opacity: 0.45;
+}
+.offline-ocr-bar {
+  height: 5px;
+  margin: 4px 0 2px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--fill);
+}
+.offline-ocr-bar span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transition: width 0.3s ease;
+}

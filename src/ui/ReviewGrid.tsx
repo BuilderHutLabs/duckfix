@@ -10,6 +10,7 @@ import { FILE_ACCEPT } from './Home';
 import { isSinglePhoto, openCamera } from './camera';
 import { IconCamera, IconFileAdd, IconPencil } from './icons';
 import { RenameSheet } from './RenameSheet';
+import { IconBlankPage, InsertSheet } from './InsertSheet';
 import { createPortal } from 'react-dom';
 import { formatSize } from '../i18n';
 import { strings } from './strings';
@@ -71,6 +72,9 @@ export function ReviewGrid() {
     insertIndex.current = index;
     input.current?.click();
   }, []);
+  /** "+" between pages: what to put there (files or a blank page). */
+  const [insertFor, setInsertFor] = useState<number | null>(null);
+  const askInsert = useCallback((index: number) => setInsertFor(index), []);
 
   const onDragEnd = ({ active, over, activatorEvent }: DragEndEvent) => {
     // a touch drag starts after a hold; the click that follows letting go is not a tap
@@ -116,7 +120,7 @@ export function ReviewGrid() {
                 selected={s.selection.has(page.id)}
                 onTap={onTap}
                 rotating={s.rotating}
-                onInsertBefore={s.selecting || s.rotating ? undefined : pickFiles}
+                onInsertBefore={s.selecting || s.rotating ? undefined : askInsert}
               />
             ))}
             {!s.selecting && !s.rotating && (
@@ -131,12 +135,32 @@ export function ReviewGrid() {
                   <IconCamera size={26} />
                   {strings.takePhoto}
                 </button>
+                <span className="add-sep" aria-hidden="true" />
+                <button
+                  type="button"
+                  className="add-half"
+                  disabled={s.busy !== null}
+                  onClick={() => void s.insertBlank(s.doc.pages.length)}
+                >
+                  <IconBlankPage size={26} />
+                  {strings.blankPage}
+                </button>
               </div>
             )}
           </div>
         </SortableContext>
       </DndContext>
       <PagePreview pageIds={items} cache={cache} />
+      {insertFor !== null &&
+        createPortal(
+          <InsertSheet
+            index={insertFor}
+            onFiles={() => pickFiles(insertFor)}
+            onBlank={() => void s.insertBlank(insertFor)}
+            onClose={() => setInsertFor(null)}
+          />,
+          document.body,
+        )}
       <input
         ref={input}
         className="visually-hidden"

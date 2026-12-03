@@ -1,4 +1,5 @@
 import { useAppStore } from './store';
+import { OfflineOcrRow } from './OfflineOcrRow';
 import { strings } from './strings';
 import { ThemePicker } from './ThemePicker';
 import { openTour } from './DuckTour';
@@ -21,6 +22,8 @@ export function SettingsBody({ onDone }: { onDone(): void }) {
       </label>
       <p className="settings-hint">{strings.deskewHint}</p>
       <div className="menu-sep" />
+      <OfflineOcrRow />
+      {typeof caches !== 'undefined' && <div className="menu-sep" />}
       <ThemePicker />
       <div className="menu-sep" />
       <button

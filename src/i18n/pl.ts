@@ -522,6 +522,16 @@ export const pl = {
   autoFixed: (turned: number, straight: number) =>
     `Gotowe. ${[turned && `Obróciłam ${turned} ${plural(turned, 'stronę', 'strony', 'stron')}`, straight && `${turned ? 'wyprostowałam' : 'Wyprostowałam'} ${straight} ${plural(straight, 'stronę', 'strony', 'stron')}`].filter(Boolean).join(' i ')}.`,
   autoFixedWhat: 'obracania i prostowania',
+  offlineOcr: 'Rozpoznawanie tekstu bez internetu',
+  offlineChecking: 'Sprawdzam…',
+  offlineReady: 'Gotowe. Działa też w samolocie.',
+  offlineMissing: (size: string) =>
+    size ? `Do pobrania ok. ${size}. Potem działa bez internetu.` : 'Kilka plików do pobrania. Potem działa bez internetu.',
+  offlineDownload: 'Pobierz',
+  offlineDownloading: (pct: number) => `Pobieram… ${pct}%`,
+  offlineFailed: 'Nie udało się pobrać. Sprawdź internet i spróbuj jeszcze raz.',
+  offlineRetry: 'Spróbuj ponownie',
+  offlineNeedNet: 'Połącz się z internetem, żeby pobrać.',
   tourAgain: 'Pokaż pomocnika',
   privacyTitle: 'Prywatnie i bezpiecznie',
   privacyNote: 'Dokumenty są obrabiane w Twoim telefonie.',
@@ -548,6 +558,11 @@ export const pl = {
   watermarkPlaceholder: 'Kopia dla banku PKO',
   sendConfirm: 'Wyślij',
   sendNow: 'Wyślij plik',
+  blankPage: 'Pusta strona',
+  blankPageHint: 'Biała kartka A4, np. na notatkę albo przekładka do druku dwustronnego',
+  insertBefore: (n: number) => `Wstaw przed stroną ${n}`,
+  insertFiles: 'Pliki z telefonu',
+  insertFilesHint: 'PDF albo zdjęcia',
   insertHere: 'Wstaw strony tutaj',
   addAtEnd: 'Dodaj pliki',
 

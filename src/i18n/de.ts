@@ -515,6 +515,18 @@ export const de: Strings = {
   autoFixed: (turned: number, straight: number) =>
     `Fertig. ${[turned && `${turned} ${s(turned, 'Seite', 'Seiten')} gedreht`, straight && `${straight} ${s(straight, 'Seite', 'Seiten')} gerade gerichtet`].filter(Boolean).join(' und ')}.`,
   autoFixedWhat: 'Drehen und Geraderichten',
+  offlineOcr: 'Texterkennung ohne Internet',
+  offlineChecking: 'Prüfe…',
+  offlineReady: 'Fertig. Funktioniert auch im Flugzeug.',
+  offlineMissing: (size: string) =>
+    size
+      ? `Etwa ${size} zum Herunterladen. Danach geht es ohne Internet.`
+      : 'Ein paar Dateien zum Herunterladen. Danach geht es ohne Internet.',
+  offlineDownload: 'Herunterladen',
+  offlineDownloading: (pct: number) => `Lade herunter… ${pct}%`,
+  offlineFailed: 'Das Herunterladen ist fehlgeschlagen. Prüfe das Internet und versuche es erneut.',
+  offlineRetry: 'Erneut versuchen',
+  offlineNeedNet: 'Verbinde dich mit dem Internet, um herunterzuladen.',
   tourAgain: 'Helfer zeigen',
   privacyTitle: 'Privat und sicher',
   privacyNote: 'Dokumente werden auf deinem Handy bearbeitet.',
@@ -542,6 +554,11 @@ export const de: Strings = {
   watermarkPlaceholder: 'Kopie für die Bank',
   sendConfirm: 'Senden',
   sendNow: 'Datei senden',
+  blankPage: 'Leere Seite',
+  blankPageHint: 'Ein weißes A4-Blatt, z. B. für eine Notiz oder als Trennblatt beim beidseitigen Druck',
+  insertBefore: (n: number) => `Vor Seite ${n} einfügen`,
+  insertFiles: 'Dateien vom Handy',
+  insertFilesHint: 'PDF oder Fotos',
   insertHere: 'Seiten hier einfügen',
   addAtEnd: 'Dateien hinzufügen',
 

@@ -48,6 +48,7 @@ import { MAX_LEVEL, browserOverlay, browserRasterizer } from '../export/rasteriz
 import { canShareFiles, downloadFile, pdfFile, prefersShareSheet, shareOrDownload } from '../export/share';
 import { createMetrics } from '../diagnostics/metrics';
 import { withFooter, type FooterWords } from '../edit/footer';
+import { blankPageFile } from '../import/blankPage';
 import { docNameFrom, indexedDbLibrary, sizeOf, type DocLibrary, type DocMeta, type Folder } from '../storage/library';
 import { docThumbnail, THUMB_VERSION } from '../storage/docThumb';
 import { strings } from './strings';
@@ -1049,6 +1050,26 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
     /** "Usuń puste strony": removes every page flagged blank (undoable like any removal). */
     removeBlankPages() {
       actions.remove(history.present.pages.filter((p) => p.flags.includes('blank')).map((p) => p.id));
+    },
+
+    /** "Pusta strona": a white A4 page at `index`, meant to be empty (not analysed, not offered to "Usuń puste"). */
+    async insertBlank(index: number) {
+      if (state.busy) return;
+      const own = session;
+      set({ busy: 'opening', error: null });
+      try {
+        const { sources, pages } = await deps.importFiles([await blankPageFile(strings.blankPage)]);
+        if (own !== session) return;
+        const at = Math.max(0, Math.min(Math.trunc(index) || 0, history.present.pages.length));
+        const all = new Map(state.sources);
+        sources.forEach((s) => all.set(s.id, s));
+        const blank = pages.map((p) => ({ ...p, analyzed: true, flags: [], autoRotation: 0 as const }));
+        history.push(insertPages(history.present, at, blank));
+        set({ sources: all, busy: null });
+        saveAll();
+      } catch (e) {
+        if (own === session) set({ busy: null, error: errorMessage(e) });
+      }
     },
 
     async insertAt(index: number, files: File[], passwords: Map<File, string> = new Map()) {

@@ -514,6 +514,16 @@ export const en: Strings = {
   autoFixed: (turned: number, straight: number) =>
     `Done. ${[turned && `I turned ${turned} ${s(turned, 'page', 'pages')}`, straight && `${turned ? 'straightened' : 'I straightened'} ${straight} ${s(straight, 'page', 'pages')}`].filter(Boolean).join(' and ')}.`,
   autoFixedWhat: 'turning and straightening',
+  offlineOcr: 'Text recognition without internet',
+  offlineChecking: 'Checking…',
+  offlineReady: 'Ready. Works on a plane too.',
+  offlineMissing: (size: string) =>
+    size ? `About ${size} to download. Then it works without internet.` : 'A few files to download. Then it works without internet.',
+  offlineDownload: 'Download',
+  offlineDownloading: (pct: number) => `Downloading… ${pct}%`,
+  offlineFailed: 'The download failed. Check the internet and try again.',
+  offlineRetry: 'Try again',
+  offlineNeedNet: 'Connect to the internet to download.',
   tourAgain: 'Show the helper',
   privacyTitle: 'Private and secure',
   privacyNote: 'Documents are processed on your phone.',
@@ -540,6 +550,11 @@ export const en: Strings = {
   watermarkPlaceholder: 'Copy for the bank',
   sendConfirm: 'Send',
   sendNow: 'Send file',
+  blankPage: 'Blank page',
+  blankPageHint: 'A white A4 sheet, e.g. for a note or as a divider for double-sided printing',
+  insertBefore: (n: number) => `Insert before page ${n}`,
+  insertFiles: 'Files from the phone',
+  insertFilesHint: 'PDF or photos',
   insertHere: 'Insert pages here',
   addAtEnd: 'Add files',
 

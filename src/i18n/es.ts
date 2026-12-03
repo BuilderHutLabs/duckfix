@@ -521,6 +521,16 @@ export const es: Strings = {
   autoFixed: (turned: number, straight: number) =>
     `Listo. ${[turned && `Giré ${turned} ${s(turned, 'página', 'páginas')}`, straight && `${turned ? 'enderecé' : 'Enderecé'} ${straight} ${s(straight, 'página', 'páginas')}`].filter(Boolean).join(' y ')}.`,
   autoFixedWhat: 'giro y enderezado',
+  offlineOcr: 'Reconocimiento de texto sin internet',
+  offlineChecking: 'Comprobando…',
+  offlineReady: 'Listo. Funciona también en el avión.',
+  offlineMissing: (size: string) =>
+    size ? `Unos ${size} por descargar. Después funciona sin internet.` : 'Algunos archivos por descargar. Después funciona sin internet.',
+  offlineDownload: 'Descargar',
+  offlineDownloading: (pct: number) => `Descargando… ${pct}%`,
+  offlineFailed: 'No se pudo descargar. Revisa internet e inténtalo de nuevo.',
+  offlineRetry: 'Reintentar',
+  offlineNeedNet: 'Conéctate a internet para descargar.',
   tourAgain: 'Mostrar el ayudante',
   privacyTitle: 'Privado y seguro',
   privacyNote: 'Los documentos se procesan en tu teléfono.',
@@ -547,6 +557,11 @@ export const es: Strings = {
   watermarkPlaceholder: 'Copia para el banco',
   sendConfirm: 'Enviar',
   sendNow: 'Enviar archivo',
+  blankPage: 'Página en blanco',
+  blankPageHint: 'Una hoja A4 blanca, p. ej. para una nota o como separador al imprimir a doble cara',
+  insertBefore: (n: number) => `Insertar antes de la página ${n}`,
+  insertFiles: 'Archivos del teléfono',
+  insertFilesHint: 'PDF o fotos',
   insertHere: 'Insertar páginas aquí',
   addAtEnd: 'Añadir archivos',
 

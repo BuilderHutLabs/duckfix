@@ -28,10 +28,11 @@ cleanupOutdatedCaches();
 // the app is one page: every navigation inside the scope gets index.html (offline too)
 registerRoute(new NavigationRoute(createHandlerBoundToURL('index.html')));
 
-// searchable text in German / Spanish: traineddata cached on first use, not at install
+// text recognition files not cached at install (German / Spanish, or any the user downloaded in
+// "Rozpoznawanie tekstu bez internetu"): kept on first use or in advance, then served without internet
 registerRoute(
-  ({ url }) => /\/tessdata\/(deu|spa)\.traineddata$/.test(url.pathname),
-  new CacheFirst({ cacheName: 'duckfix-ocr-langs', plugins: [new ExpirationPlugin({ maxEntries: 4 })] }),
+  ({ url }) => /\/(tessdata\/[a-z]+\.traineddata|tesseract\/[\w.-]+\.js)$/.test(url.pathname),
+  new CacheFirst({ cacheName: 'duckfix-ocr-langs', plugins: [new ExpirationPlugin({ maxEntries: 16 })] }),
 );
 
 // "Odśwież" in the update prompt
