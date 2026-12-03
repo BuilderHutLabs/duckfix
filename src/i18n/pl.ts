@@ -48,7 +48,7 @@ export const pl = {
   toolAttach: 'Dołącz plik',
   toolToJpg: 'Zapisz jako JPG',
   compressTitle: 'Kompresuj PDF',
-  compressGo: 'Kompresuj i zapisz',
+  compressGo: 'Kompresuj',
   compressNow: (size: string) => `Teraz: ${size}`,
   compressedNotice: (name: string, before: string, after: string) => `Zapisano „${name}”: było ${before}, jest ${after}.`,
   sizeCustom: 'Własny limit',

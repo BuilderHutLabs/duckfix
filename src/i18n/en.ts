@@ -41,7 +41,7 @@ export const en: Strings = {
   toolAttach: 'Add a file',
   toolToJpg: 'Save as JPG',
   compressTitle: 'Compress PDF',
-  compressGo: 'Compress and save',
+  compressGo: 'Compress',
   compressNow: (size) => `Now: ${size}`,
   compressedNotice: (name, before, after) => `Saved “${name}”: it was ${before}, now ${after}.`,
   sizeCustom: 'Own limit',
