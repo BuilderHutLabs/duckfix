@@ -2174,47 +2174,9 @@ body.splashing .home .duck {
 .tour-delayed .tour-card {
   animation-delay: 1.2s;
 }
-.tour-duck {
-  position: absolute;
-  top: -34px;
-  left: 18px;
-  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.25));
-}
-.tour-duck .duck-svg {
-  border-radius: 16px;
-}
-.tour-bubble {
-  animation: preview-fade 0.25s ease-out;
-}
-.tour-bubble p {
-  margin: 0;
-  font-size: 16px;
-  line-height: 1.45;
-}
-.tour-dots {
-  display: flex;
-  gap: 6px;
-  margin-top: 12px;
-}
-.tour-dots span {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--sep);
-}
-.tour-dots span.on {
-  background: var(--accent);
-}
-.tour-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-  margin-top: 12px;
-}
 @media (prefers-reduced-motion: reduce) {
   .tour,
-  .tour-card,
-  .tour-bubble {
+  .tour-card {
     animation: none;
   }
 }
@@ -5867,42 +5829,9 @@ button.live-camera-thumb {
   margin: 10px 0;
   background: var(--sep);
 }
-.tap-tip {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  max-width: 420px;
-  padding: 10px 10px 10px 14px;
-  border-radius: 14px;
-  background: #2b2440;
-  color: #fff;
-  font-size: 13.5px;
-  line-height: 1.35;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
-}
-.tap-tip p {
-  flex: 1;
-  margin: 0;
-}
-.tap-tip-ok {
-  flex: none;
-  min-width: 44px;
-  height: 34px;
-  border: 0;
-  border-radius: 10px;
-  background: var(--accent);
-  color: #fff;
-  font: inherit;
-  font-weight: 700;
-  cursor: pointer;
-}
 /* room for the capsule (and the tip) under the last row */
 .review:has(.quick-wrap) .grid-wrap {
   padding-bottom: calc(150px + env(safe-area-inset-bottom));
-}
-.review:has(.tap-tip) .grid-wrap {
-  padding-bottom: calc(220px + env(safe-area-inset-bottom));
 }
 
 .rotate-badge {
@@ -5968,4 +5897,124 @@ button.live-camera-thumb {
 }
 .rename-hint {
   margin: 8px 2px 14px;
+}
+
+/* ---------- the duck: welcome card, tips in place, notes ---------- */
+
+.welcome-card {
+  padding: 18px 18px 14px;
+  text-align: left;
+}
+.welcome-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.welcome-head .duck-svg {
+  flex: none;
+  border-radius: 16px;
+}
+.welcome-title {
+  margin: 0;
+  font-size: 21px;
+}
+.welcome-lead {
+  margin: 2px 0 0;
+  color: var(--text-2);
+  font-size: 14px;
+  line-height: 1.35;
+}
+.welcome-points {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 16px 0;
+  padding: 0;
+  list-style: none;
+  font-size: 15px;
+}
+.welcome-points li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.welcome-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--accent) 13%, transparent);
+  color: var(--accent);
+}
+.welcome-start {
+  width: 100%;
+}
+.welcome-foot {
+  margin: 10px 0 0;
+  text-align: center;
+  color: var(--text-2);
+  font-size: 12.5px;
+}
+
+.coach-tip {
+  position: fixed;
+  z-index: 60;
+  width: min(300px, calc(100vw - 24px));
+  padding: 10px 12px 8px;
+  border-radius: 16px;
+  background: #2b2440;
+  color: #fff;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.3);
+  animation: preview-fade 0.25s ease-out both;
+}
+.coach-arrow {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  margin-left: -7px;
+  background: #2b2440;
+  transform: rotate(45deg);
+}
+.coach-tip.up .coach-arrow {
+  top: -6px;
+}
+.coach-tip.down .coach-arrow {
+  bottom: -6px;
+}
+.coach-tip .tour-scene {
+  height: 72px;
+  margin: 0 0 8px;
+  background: rgba(255, 255, 255, 0.08);
+}
+.coach-tip p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.4;
+}
+.coach-ok {
+  display: block;
+  margin: 4px 0 0 auto;
+  min-height: 36px;
+  padding: 0 6px;
+  border: 0;
+  background: transparent;
+  color: #c9b3ff;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.duck-note .duck-svg {
+  flex: none;
+  border-radius: 10px;
+}
+.duck-note {
+  gap: 10px;
+  padding-left: 8px;
+}
+.duck-note-close {
+  min-width: 36px;
+  padding: 0 6px !important;
 }

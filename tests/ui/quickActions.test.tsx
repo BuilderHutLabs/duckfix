@@ -52,14 +52,6 @@ describe('editor: quick actions', () => {
     fireEvent.click(within(quick()).getByRole('button', { name: strings.pageLook }));
     expect(store.getState().filterSheetIds).toEqual(['p1', 'p2', 'p3']);
   });
-
-  it('a one-time tip says what a tap and a hold do; OK hides it for good', () => {
-    setup(3);
-    expect(screen.getByText(strings.tapTip)).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: strings.tapTipOk }));
-    expect(screen.queryByText(strings.tapTip)).toBeNull();
-    expect(localStorage.length).toBeGreaterThan(0);
-  });
 });
 
 describe('editor: Obróć mode', () => {

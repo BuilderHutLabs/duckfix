@@ -206,3 +206,10 @@ export const IconPencil = (p: IconProps) => (
     <path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4" />
   </Svg>
 );
+
+/** A sparkle: the app does it by itself. */
+export const IconSparkle = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.7 1.8 1.8.7-1.8.7L19 21l-.7-1.8-1.8-.7 1.8-.7z" />
+  </Svg>
+);

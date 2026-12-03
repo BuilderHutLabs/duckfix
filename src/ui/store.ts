@@ -102,6 +102,8 @@ export interface AppState {
   error: string | null;
   /** Short confirmation, e.g. where the saved file went. */
   notice: string | null;
+  /** What opening did by itself ("Obróciłam 3 strony i wyprostowałam 2"), with "Cofnij". */
+  autoFixed: { turned: number; straightened: number } | null;
   deskew: boolean;
   /** Turn pages found sideways or upside down (off: they keep the way they are in the file). */
   autoRotate: boolean;
@@ -321,6 +323,7 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
     tool: null,
     passwordAsk: null,
     notice: null,
+    autoFixed: null,
     error: null,
     deskew: readOn(DESKEW_KEY),
     autoRotate: readOn(AUTO_ROTATE_KEY),
@@ -503,6 +506,15 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
     return s;
   };
 
+  /** Pages the last analysis turned or straightened by itself ("Cofnij" puts them back). */
+  let autoIds = new Set<string>();
+  const autoCounts = (): AppState['autoFixed'] => {
+    const pages = history.present.pages.filter((p) => autoIds.has(p.id));
+    const turned = pages.filter((p) => p.rotation !== 0 && p.rotation === p.autoRotation).length;
+    const straightened = pages.filter((p) => Math.abs(p.skewDeg) >= FIXED_SKEW_DEG).length;
+    return turned || straightened ? { turned, straightened } : null;
+  };
+
   /** "Popraw skan" is done: how many pages were turned or straightened, then saving. */
   const finishFix = () => {
     const fixed = history.present.pages.filter(
@@ -519,6 +531,7 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
     const deskew = opts.deskew || state.deskew;
     const autoRotate = opts.deskew || state.autoRotate;
     const own = session;
+    if (own.runs === 0) autoIds = new Set(); // a new round of analysis: a new note
     const { signal } = own.controller;
     const current = () => own === session && !signal.aborted;
     own.runs++;
@@ -548,6 +561,7 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
           // turning off: the page keeps the way it is, and its way is not something to check
           const r = autoRotate ? a : { ...a, rotation: 0 as const, flags: a.flags.filter((f) => f !== 'check-orientation') };
           history.mapAll((d) => mergeAnalysis(d, r));
+          if (r.rotation !== 0 || Math.abs(r.skewDeg) >= FIXED_SKEW_DEG) autoIds.add(a.pageId);
           set({ progress: { ...state.progress, done: state.progress.done + 1 } });
         },
         { ...ANALYZE, deskew, signal },
@@ -558,8 +572,10 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
     } finally {
       own.runs--;
       if (own === session && own.runs === 0 && state.phase === 'analyzing') {
-        set({ phase: 'review' });
-        if (state.tool === 'fix') finishFix();
+        if (state.tool === 'fix') {
+          set({ phase: 'review' });
+          finishFix();
+        } else set({ phase: 'review', autoFixed: autoCounts() });
       }
     }
   };
@@ -630,6 +646,7 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
         exportProgress: null,
         restorable: false,
         notice: null, // a message of the last document is not about this one
+        autoFixed: null,
       });
       void runAnalysis(doc.pages, opts);
     },
@@ -722,6 +739,7 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
         exportProgress: null,
         tool: null,
         notice: null,
+        autoFixed: null,
       });
       void refreshLibrary();
     },
@@ -1183,6 +1201,21 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
       } catch {
         set({ error: strings.exportError });
       }
+    },
+
+    /** "Cofnij" on the duck's note: the pages it turned or straightened go back (one undo step). */
+    undoAutoFix() {
+      const ids = autoIds;
+      autoIds = new Set();
+      const pages = history.present.pages.map((p) =>
+        ids.has(p.id) ? { ...p, rotation: p.rotation === p.autoRotation ? (0 as const) : p.rotation, skewDeg: 0 } : p,
+      );
+      commit({ ...history.present, pages });
+      set({ autoFixed: null });
+    },
+
+    dismissAutoFixed() {
+      set({ autoFixed: null });
     },
 
     dismissNotice() {

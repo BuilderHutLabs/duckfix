@@ -6,6 +6,8 @@ import { AppStoreProvider, createAppStore, useAppStore, type AppStore } from './
 import { Home } from './Home';
 import { Toolbar } from './Toolbar';
 import { QuickActions } from './QuickActions';
+import { EditorTips } from './Tips';
+import { DuckArt } from './DuckLogo';
 import { ActionBar } from './ActionBar';
 import { SaveSheet } from './SaveSheet';
 import { PasswordPrompt } from './PasswordPrompt';
@@ -166,8 +168,10 @@ function Shell() {
             <InAppBanner />
             <ErrorBanner />
             <NoticeBanner />
+            <AutoFixNote />
           </div>
           <ReviewGrid />
+          <EditorTips />
           <QuickActions />
           <ActionBar />
           <SaveSheetHost />
@@ -217,10 +221,35 @@ function NoticeBanner() {
   const { notice, dismissNotice } = useAppStore();
   if (!notice) return null;
   return (
-    <div className="notice-banner" role="status">
+    <div className="notice-banner duck-note" role="status">
+      <DuckArt size={34} />
       <span>{notice}</span>
       <button type="button" className="btn btn-plain" onClick={dismissNotice}>
         {strings.dismiss}
+      </button>
+    </div>
+  );
+}
+
+/** The duck says what opening did by itself; "Cofnij" puts the pages back. */
+function AutoFixNote() {
+  const { autoFixed, undoAutoFix, dismissAutoFixed } = useAppStore();
+  if (!autoFixed) return null;
+  return (
+    <div className="notice-banner duck-note" role="status">
+      <DuckArt size={34} />
+      <span>{strings.autoFixed(autoFixed.turned, autoFixed.straightened)}</span>
+      <button type="button" className="btn btn-plain" aria-label={`${strings.undo} ${strings.autoFixedWhat}`} onClick={undoAutoFix}>
+        {strings.undo}
+      </button>
+      <button
+        type="button"
+        className="btn btn-plain duck-note-close"
+        aria-label={strings.dismiss}
+        title={strings.dismiss}
+        onClick={dismissAutoFixed}
+      >
+        ✕
       </button>
     </div>
   );

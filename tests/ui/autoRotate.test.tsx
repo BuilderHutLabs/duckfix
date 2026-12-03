@@ -61,11 +61,11 @@ describe('"Obracaj strony automatycznie"', () => {
 });
 
 describe('editor tip and rename sheet', () => {
-  it('the tip says it plainly (no "Nowość")', () => {
+  it('the first tip says it plainly (no "Nowość")', () => {
     const store = createAppStore(fakeDeps());
     store.load(docWithFlags(2), [source]);
     render(<App store={store} />);
-    expect(screen.getByText(strings.tapTip)).toBeTruthy();
+    expect(screen.getByText(strings.tipEditor)).toBeTruthy();
     expect(screen.queryByText(/Nowość/)).toBeNull();
   });
 

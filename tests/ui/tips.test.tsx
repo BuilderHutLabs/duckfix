@@ -1,0 +1,112 @@
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { vi } from 'vitest';
+
+vi.mock('../../src/imaging/render', () => ({
+  renderPage: vi.fn(() => new Promise(() => {})),
+  releaseCanvas: vi.fn(),
+  getPdf: vi.fn(),
+  forgetPdf: vi.fn(async () => {}),
+}));
+
+import { App } from '../../src/ui/App';
+import { createAppStore, type AppStore } from '../../src/ui/store';
+import { strings } from '../../src/ui/strings';
+import { markTip } from '../../src/ui/Tips';
+import type { PageAnalysis } from '../../src/pipeline/analyze';
+import { docWithFlags, fakeDeps, source } from './fixtures';
+
+beforeEach(() => localStorage.clear());
+
+function open(flagged: Parameters<typeof docWithFlags>[1] = {}): AppStore {
+  const store = createAppStore(fakeDeps());
+  store.load(docWithFlags(3, flagged), [source]);
+  render(<App store={store} />);
+  return store;
+}
+const tips = () => document.querySelectorAll('.coach-tip');
+
+describe('tips in place', () => {
+  it('first time in the editor: one tip with a picture at the pages; Jasne hides it for good', () => {
+    open();
+    expect(tips()).toHaveLength(1);
+    expect(screen.getByText(strings.tipEditor)).toBeTruthy();
+    expect(document.querySelector('.coach-tip .tour-scene-pages')).not.toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: strings.tipOk }));
+    expect(tips()).toHaveLength(0);
+    cleanup();
+    open();
+    expect(screen.queryByText(strings.tipEditor)).toBeNull();
+  });
+
+  it('any tap elsewhere puts it away too', () => {
+    open();
+    fireEvent.pointerDown(document.body);
+    expect(screen.queryByText(strings.tipEditor)).toBeNull();
+  });
+
+  it('pages to check: their tip comes once the first one is seen, never two at once', () => {
+    open({ 0: ['check-orientation'], 1: ['low-text'] });
+    expect(tips()).toHaveLength(1);
+    expect(screen.getByText(strings.tipEditor)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: strings.tipOk }));
+    expect(screen.getByText(strings.tipCheck(2))).toBeTruthy();
+    expect(document.querySelector('.coach-tip .tour-scene-camera')).not.toBeNull();
+  });
+
+  it('no tip for pages to check while turning them', () => {
+    markTip('editor');
+    const store = open({ 0: ['check-orientation'] });
+    act(() => store.startRotating(true));
+    expect(tips()).toHaveLength(0);
+  });
+
+  it('the first preview points at Edytuj', () => {
+    markTip('editor');
+    const store = open();
+    act(() => store.openPreview('p1'));
+    expect(screen.getByText(strings.tipPreview)).toBeTruthy();
+    expect(document.querySelector('.coach-tip .tour-scene-edit')).not.toBeNull();
+  });
+});
+
+describe('the duck says what it did', () => {
+  const fixing = () =>
+    vi.fn(async (pages: { id: string }[], _d: unknown, onResult: (a: PageAnalysis) => void) => {
+      onResult({ pageId: pages[0].id, rotation: 90, skewDeg: 0, flags: [], confidence: 9, ms: 1 });
+      onResult({ pageId: pages[1].id, rotation: 0, skewDeg: 2, flags: [], confidence: 9, ms: 1 });
+      onResult({ pageId: pages[2].id, rotation: 0, skewDeg: 0, flags: [], confidence: 9, ms: 1 });
+    });
+  const unanalyzed = () => ({ pages: docWithFlags(3).pages.map((p) => ({ ...p, analyzed: false })) });
+
+  it('after opening: how many pages it turned and straightened; Cofnij puts them back', async () => {
+    markTip('editor');
+    const store = createAppStore(fakeDeps({ analyzePages: fixing() as never }));
+    render(<App store={store} />);
+    act(() => store.load(unanalyzed(), [source]));
+    await waitFor(() => expect(screen.getByText(strings.autoFixed(1, 1))).toBeTruthy());
+    fireEvent.click(screen.getByRole('button', { name: strings.undo + ' ' + strings.autoFixedWhat }));
+    const [a, b] = store.getState().doc.pages;
+    expect(a.rotation).toBe(0);
+    expect(b.skewDeg).toBe(0);
+    expect(screen.queryByText(strings.autoFixed(1, 1))).toBeNull();
+    act(() => store.undo());
+    expect(store.getState().doc.pages[0].rotation).toBe(90);
+  });
+
+  it('says nothing when nothing was changed', async () => {
+    const quiet = vi.fn(async (pages: { id: string }[], _d: unknown, onResult: (a: PageAnalysis) => void) => {
+      for (const p of pages) onResult({ pageId: p.id, rotation: 0, skewDeg: 0, flags: [], confidence: 9, ms: 1 });
+    });
+    const store = createAppStore(fakeDeps({ analyzePages: quiet as never }));
+    act(() => store.load(unanalyzed(), [source]));
+    await waitFor(() => expect(store.getState().phase).toBe('review'));
+    expect(store.getState().autoFixed).toBeNull();
+  });
+
+  it('messages come with the duck', () => {
+    markTip('editor');
+    const store = open();
+    act(() => store.runTool('unlock'));
+    expect(document.querySelector('.notice-banner .duck-svg')).not.toBeNull();
+  });
+});

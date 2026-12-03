@@ -5,6 +5,7 @@ import { applyCanvasFilter } from '../imaging/filter';
 import type { ThumbnailCache } from './thumbnails';
 import { useAppStore } from './store';
 import { strings } from './strings';
+import { PreviewTip } from './Tips';
 import { useContinuousAngle } from './angle';
 import { IconChevronLeft, IconChevronRight, IconClose, IconRedo, IconUndo } from './icons';
 import { StampLayer } from './StampLayer';
@@ -734,6 +735,7 @@ export function PagePreview({ pageIds, render = renderPage, cache }: Props) {
       )}
       {!editing && (
         <>
+          <PreviewTip />
           <div className="preview-actions">
             <button
               type="button"

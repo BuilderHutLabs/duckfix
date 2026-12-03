@@ -1,0 +1,126 @@
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { storageKey } from '../config';
+import { isFlagged, useAppStore } from './store';
+import { strings } from './strings';
+import { Scene, type SCENES } from './TourScene';
+
+/** The duck's tips in place: each is shown once, at the thing it is about, never two at once. */
+export type TipId = 'editor' | 'check' | 'preview';
+const TIPS: readonly TipId[] = ['editor', 'check', 'preview'];
+const key = (id: TipId) => storageKey(`duckfix-tip-${id}`);
+
+export function tipSeen(id: TipId): boolean {
+  try {
+    return localStorage.getItem(key(id)) === '1';
+  } catch {
+    return true; // no storage: do not nag on every start
+  }
+}
+
+export function markTip(id: TipId): void {
+  try {
+    localStorage.setItem(key(id), '1');
+  } catch {
+    /* private mode */
+  }
+}
+
+/** "Pokaż pomocnika": every tip once more. */
+export function resetTips(): void {
+  try {
+    for (const id of TIPS) localStorage.removeItem(key(id));
+  } catch {
+    /* private mode */
+  }
+}
+
+/**
+ * A dark bubble with a small picture next to `anchor` (a CSS selector), with an arrow at it. It goes
+ * away for good on "Jasne" or on any tap, which still does what it does.
+ */
+function CoachTip({ anchor, scene, text, onDone }: { anchor: string; scene: (typeof SCENES)[number]; text: string; onDone(): void }) {
+  const [place, setPlace] = useState<{ top?: number; bottom?: number; left: number; arrow: number; up: boolean } | null>(null);
+  const done = useRef(onDone);
+  done.current = onDone;
+
+  useLayoutEffect(() => {
+    const measure = () => {
+      const el = document.querySelector(anchor);
+      const r = el?.getBoundingClientRect();
+      const w = Math.min(300, window.innerWidth - 24);
+      const cx = r ? r.left + r.width / 2 : window.innerWidth / 2;
+      const left = Math.max(12, Math.min(window.innerWidth - w - 12, cx - w / 2));
+      const arrow = Math.max(18, Math.min(w - 18, cx - left));
+      const up = !r || r.top + r.height / 2 < window.innerHeight * 0.55; // the thing is high up: the tip below it
+      setPlace(up ? { top: (r?.bottom ?? 80) + 12, left, arrow, up } : { bottom: window.innerHeight - r!.top + 12, left, arrow, up });
+    };
+    measure();
+    window.addEventListener('resize', measure);
+    window.addEventListener('scroll', measure, true);
+    return () => {
+      window.removeEventListener('resize', measure);
+      window.removeEventListener('scroll', measure, true);
+    };
+  }, [anchor]);
+
+  useEffect(() => {
+    // any tap puts it away (the tap that brought it up is over by now)
+    const off = () => done.current();
+    document.addEventListener('pointerdown', off, true);
+    return () => document.removeEventListener('pointerdown', off, true);
+  }, []);
+
+  if (!place) return null;
+  return createPortal(
+    <div
+      className={place.up ? 'coach-tip up' : 'coach-tip down'}
+      role="status"
+      style={{ top: place.top, bottom: place.bottom, left: place.left }}
+    >
+      <span className="coach-arrow" style={{ left: place.arrow }} aria-hidden="true" />
+      <Scene kind={scene} />
+      <p>{text}</p>
+      <button type="button" className="coach-ok" onClick={() => done.current()}>
+        {strings.tipOk}
+      </button>
+    </div>,
+    document.body,
+  );
+}
+
+function useTip(id: TipId) {
+  const [seen, setSeen] = useState(() => tipSeen(id));
+  return [
+    seen,
+    () => {
+      markTip(id);
+      setSeen(true);
+    },
+  ] as const;
+}
+
+/** The editor's tips: first how a tap and a hold work, then (once there are some) the pages to check. */
+export function EditorTips() {
+  const s = useAppStore();
+  const [editorSeen, editorDone] = useTip('editor');
+  const [checkSeen, checkDone] = useTip('check');
+  const flagged = s.doc.pages.filter(isFlagged).length;
+  const calm =
+    s.previewId === null && !s.selecting && !s.rotating && s.tool === null && !s.saveSheetOpen && !s.filterSheetIds && s.busy === null;
+  if (!calm || s.doc.pages.length === 0) return null;
+  if (!editorSeen) {
+    return <CoachTip anchor=".grid .thumb" scene="pages" text={strings.tipEditor} onDone={editorDone} />;
+  }
+  if (!checkSeen && flagged > 0) {
+    return <CoachTip anchor=".toolbar .capsule.flag" scene="camera" text={strings.tipCheck(flagged)} onDone={checkDone} />;
+  }
+  return null;
+}
+
+/** The first page preview: what "Edytuj" does. */
+export function PreviewTip() {
+  const [seen, done] = useTip('preview');
+  if (seen) return null;
+  return <CoachTip anchor=".preview-action.primary" scene="edit" text={strings.tipPreview} onDone={done} />;
+}
