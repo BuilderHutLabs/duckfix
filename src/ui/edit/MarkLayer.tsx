@@ -499,13 +499,21 @@ export function MarkLayer({
           const b = hitBox(m);
           const selected = m.id === selectedId;
           const ends = m.kind === 'arrow';
-          const corners = hasBox(m) && !ends;
+          // turned with its page: the frame turns with it; its size is changed in the bubble (S / M / L)
+          const turn = (m.kind === 'text' || m.kind === 'check' || m.kind === 'cross') && m.rot ? m.rot : 0;
+          const corners = hasBox(m) && !ends && !turn;
           return (
             <div
               key={m.id}
               data-mark={m.id}
               className={`mark-item${selected ? ' selected' : ''}${passes(m) ? ' through' : ''}${b.w * rect.width < SMALL_PX || b.h * rect.height < SMALL_PX ? ' small' : ''}`}
-              style={{ left: pct(b.x), top: pct(b.y), width: pct(b.w), height: pct(b.h) }}
+              style={{
+                left: pct(b.x),
+                top: pct(b.y),
+                width: pct(b.w),
+                height: pct(b.h),
+                ...(turn ? { transform: `rotate(${turn}deg)`, transformOrigin: 'center' } : {}),
+              }}
               onPointerDown={onItemDown(m, 'move')}
             >
               {selected && (

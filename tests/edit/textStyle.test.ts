@@ -11,6 +11,10 @@ function recorder() {
     fillStyle: '',
     textBaseline: '',
     textAlign: 'start',
+    save: () => calls.push('save'),
+    restore: () => calls.push('restore'),
+    translate: (x: number, y: number) => calls.push(`translate ${+x.toFixed(3)},${+y.toFixed(3)}`),
+    rotate: (a: number) => calls.push(`rotate ${Math.round((a * 180) / Math.PI)}`),
     fillRect: (x: number, y: number, w: number, h: number) => calls.push(`rect ${ctx.fillStyle} ${x},${y},${w},${h}`),
     fillText: (t: string, x: number) =>
       calls.push(`text ${ctx.font} ${ctx.fillStyle} ${t}${ctx.textAlign !== 'start' ? ` ${ctx.textAlign}@${x}` : ''}`),
@@ -45,6 +49,13 @@ describe('text style in the saved page', () => {
     expect(calls[0]).toMatch(/^text 20px .*serif #6b6b6b Jan center@250$/);
     expect(calls[1]).toMatch(/^text 20px .*monospace #111111 Jan right@400$/);
     expect(calls[2]).toBe('text 20px sans-serif #111111 Jan'); // the next text starts from the left again
+  });
+
+  it('a text turned with its page is drawn turned around its centre', () => {
+    const { ctx, calls } = recorder();
+    paintMarks(ctx, [{ ...base, rot: 90 }], 1000, 1000);
+    expect(calls.slice(0, 4)).toEqual(['save', 'translate 250,212.5', 'rotate 90', 'translate -250,-212.5']);
+    expect(calls.at(-1)).toBe('restore');
   });
 
   it('textFont rounds the size to a tenth', () => {

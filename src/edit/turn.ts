@@ -16,11 +16,26 @@ export function turnBox(b: Box, t: Turn): Box {
   return { x: Math.min(ax, bx), y: Math.min(ay, by), w: Math.abs(bx - ax), h: Math.abs(by - ay) };
 }
 
+/** A turn in degrees kept in 0..359 (none: undefined). */
+function addTurn(rot: number | undefined, t: Turn): number | undefined {
+  const r = ((((rot ?? 0) + t) % 360) + 360) % 360;
+  return r === 0 ? undefined : r;
+}
+
 /**
- * Text, ticks and signatures stay upright: only their centre follows the page, their real size stays.
- * `aspect` = width / height of the page before the turn.
+ * Text, ticks and signatures turn with the page like everything else on it: their centre follows the
+ * page, their real size stays (the box is their unturned size in the turned page) and they lie at the
+ * new angle. `aspect` = width / height of the page before the turn.
  */
-function turnUpright<T extends Box>(b: T, t: Turn, aspect: number): T {
+function turnAlong<T extends Box & { rot?: number }>(b: T, t: Turn, aspect: number): T {
+  const out = turnSized(b, t, aspect);
+  const rot = addTurn(b.rot, t);
+  if (rot === undefined) delete out.rot;
+  else out.rot = rot;
+  return out;
+}
+
+function turnSized<T extends Box>(b: T, t: Turn, aspect: number): T {
   const [cx, cy] = turnPoint(b.x + b.w / 2, b.y + b.h / 2, t);
   const w = t === 180 ? b.w : Math.min(1, b.w * aspect);
   const h = t === 180 ? b.h : Math.min(1, b.h / aspect);
@@ -45,7 +60,7 @@ function turnMark(m: Mark, t: Turn, aspect: number): Mark {
     case 'text':
     case 'check':
     case 'cross':
-      return turnUpright(m, t, aspect);
+      return turnAlong(m, t, aspect);
     default:
       return { ...m, ...turnBox(m, t) };
   }
@@ -55,7 +70,7 @@ function turnMark(m: Mark, t: Turn, aspect: number): Mark {
 export function turnPage(p: Page, t: Turn, aspect: number): Page {
   const out: Page = { ...p };
   if (p.marks) out.marks = p.marks.map((m) => turnMark(m, t, aspect));
-  if (p.stamps) out.stamps = p.stamps.map((s: Stamp) => turnUpright(s, t, aspect));
+  if (p.stamps) out.stamps = p.stamps.map((s: Stamp) => turnAlong(s, t, aspect));
   if (p.crop) out.crop = turnBox(p.crop, t);
   return out;
 }

@@ -105,6 +105,8 @@ export function Marks({ marks, pageW, pageH }: { marks: Mark[] | undefined; page
                 top: pct(b.y),
                 ...(m.bg ? { width: pct(b.w), height: pct(b.h) } : {}),
                 ...(m.align ? { width: pct(b.w), textAlign: m.align } : {}),
+                // turned with its page: its own box, turned around its middle
+                ...(m.rot ? { width: pct(b.w), height: pct(b.h), transform: `rotate(${m.rot}deg)`, transformOrigin: 'center' } : {}),
                 ...(m.font === 'serif' || m.font === 'mono' ? { fontFamily: TEXT_FONTS[m.font] } : {}),
                 color: m.ink ?? INK[m.color],
                 fontSize: fontFrac({ text: m.text, h: b.h }) * pageH,
@@ -124,7 +126,13 @@ export function Marks({ marks, pageW, pageH }: { marks: Mark[] | undefined; page
               key={m.id}
               data-kind={m.kind}
               className="mark-tick"
-              style={{ left: pct(b.x), top: pct(b.y), width: pct(b.w), height: pct(b.h) }}
+              style={{
+                left: pct(b.x),
+                top: pct(b.y),
+                width: pct(b.w),
+                height: pct(b.h),
+                ...(m.rot ? { transform: `rotate(${m.rot}deg)`, transformOrigin: 'center' } : {}),
+              }}
               viewBox="0 0 1 1"
               preserveAspectRatio="none"
               aria-hidden="true"

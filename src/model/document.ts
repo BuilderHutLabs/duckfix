@@ -57,8 +57,10 @@ export type Mark =
       align?: 'center' | 'right';
       /** A colour of its own (page numbers in grey), instead of `color`. */
       ink?: string;
+      /** Clockwise turn in degrees around the box centre (the page was turned with it on). */
+      rot?: number;
     } & Box)
-  | ({ id: string; kind: 'check' | 'cross'; color: InkColor } & Box)
+  | ({ id: string; kind: 'check' | 'cross'; color: InkColor; rot?: number } & Box)
   /** arrow: from (x, y) to (x + w, y + h); w and h may be negative */
   | ({ id: string; kind: 'rect' | 'ellipse' | 'arrow'; color: InkColor } & Box)
   /** points: flat [x0, y0, x1, y1, …] */

@@ -107,6 +107,30 @@ describe('Edytuj', () => {
     expect(marks(store)).toHaveLength(0);
   });
 
+  it('a text turned with its page: its frame in Edytuj turns with it, size from the bubble (no corner handles)', () => {
+    const doc = addMark(docWithFlags(1), 'p1', {
+      id: 't1',
+      kind: 'text',
+      text: 'Jan',
+      color: 'black',
+      size: 2,
+      x: 0.1,
+      y: 0.1,
+      w: 0.3,
+      h: 0.03,
+      rot: 90,
+    });
+    openPreview(doc);
+    fireEvent.click(screen.getByRole('button', { name: strings.edit }));
+    const item = document.querySelector('[data-mark="t1"]') as HTMLElement;
+    expect(item.style.transform).toBe('rotate(90deg)');
+    fireEvent.pointerDown(item, { clientX: 100, clientY: 80, pointerId: 1 });
+    fireEvent.pointerUp(item, { clientX: 100, clientY: 80, pointerId: 1 });
+    expect(item.classList.contains('selected')).toBe(true);
+    expect(item.querySelector('.mark-handle')).toBeNull();
+    expect(screen.getByRole('button', { name: strings.changeSize })).toBeTruthy();
+  });
+
   it('covers are shown on the page also outside Edytuj', () => {
     const doc = addMark(docWithFlags(1), 'p1', { id: 'c1', kind: 'cover', color: 'black', x: 0.1, y: 0.1, w: 0.3, h: 0.1 });
     openPreview(doc);

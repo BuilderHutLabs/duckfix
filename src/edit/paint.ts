@@ -17,6 +17,23 @@ const COVER = { white: '#ffffff', black: '#000000' } as const;
 /** Draws the marks of a page onto its saved image (w×h pixels, the page before crop). */
 export function paintMarks(ctx: CanvasRenderingContext2D, marks: Mark[] | undefined, w: number, h: number): void {
   for (const m of marks ?? []) {
+    // text and ticks turned with their page: drawn turned around their centre
+    const rot = (m.kind === 'text' || m.kind === 'check' || m.kind === 'cross') && m.rot ? m.rot : 0;
+    if (rot && 'w' in m) {
+      const cx = (m.x + m.w / 2) * w;
+      const cy = (m.y + m.h / 2) * h;
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate((rot * Math.PI) / 180);
+      ctx.translate(-cx, -cy);
+    }
+    paintMark(ctx, m, w, h);
+    if (rot) ctx.restore();
+  }
+}
+
+function paintMark(ctx: CanvasRenderingContext2D, m: Mark, w: number, h: number): void {
+  {
     if (m.kind === 'cover') {
       ctx.fillStyle = COVER[m.color];
       ctx.fillRect(m.x * w, m.y * h, m.w * w, m.h * h);
