@@ -56,7 +56,8 @@ import { strings } from './strings';
 export type Phase = 'home' | 'analyzing' | 'review';
 
 /** "Narzędzia PDF": what the user set out to do (a tile on the start screen, or ⋯ in the editor). */
-export type Tool = 'fix' | 'compress' | 'encrypt' | 'merge' | 'split' | 'number' | 'text' | 'delete' | 'reorder' | 'convert' | 'unlock';
+export type Tool =
+  'fix' | 'compress' | 'encrypt' | 'merge' | 'split' | 'number' | 'text' | 'create' | 'delete' | 'reorder' | 'convert' | 'unlock';
 /** Tools shown as the save sheet with only their part of it. */
 export const SHEET_TOOLS: readonly Tool[] = ['compress', 'encrypt', 'split', 'convert'];
 
@@ -1050,6 +1051,32 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
     /** "Usuń puste strony": removes every page flagged blank (undoable like any removal). */
     removeBlankPages() {
       actions.remove(history.present.pages.filter((p) => p.flags.includes('blank')).map((p) => p.id));
+    },
+
+    /** "Nowy dokument": white A4 pages with the given marks (none: one empty page), opened as a new document. */
+    async createDoc(name: string, pageMarks: Mark[][] = [[]]) {
+      if (state.busy) return;
+      set({ busy: 'opening', error: null, docsOpen: false });
+      try {
+        const count = Math.max(1, pageMarks.length);
+        const { sources, pages } = await deps.importFiles([await blankPageFile(name, count)]);
+        // made here, meant as they are: nothing to analyse, nothing to offer as "Pusta?"
+        const made = pages.map((p, i) => ({
+          ...p,
+          analyzed: true,
+          flags: [],
+          autoRotation: 0 as const,
+          ...(pageMarks[i]?.length ? { marks: pageMarks[i] } : {}),
+        }));
+        actions.load({ pages: made }, sources);
+        docId = crypto.randomUUID();
+        docName = name;
+        docRenamed = false;
+        saveAll();
+        if (pageMarks.every((m) => !m.length)) set({ previewId: made[0]?.id ?? null }); // open to write on it
+      } catch (e) {
+        set({ busy: null, error: errorMessage(e) });
+      }
     },
 
     /** "Pusta strona": a white A4 page at `index`, meant to be empty (not analysed, not offered to "Usuń puste"). */

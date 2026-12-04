@@ -14,4 +14,9 @@ describe('blankPageFile', () => {
     expect(Math.round(width)).toBe(595);
     expect(Math.round(height)).toBe(842);
   });
+
+  it('several pages when asked', async () => {
+    const pdf = await PDFDocument.load(await (await blankPageFile('Nowy dokument', 3)).arrayBuffer());
+    expect(pdf.getPageCount()).toBe(3);
+  });
 });

@@ -6854,3 +6854,32 @@ button.live-camera-thumb {
   background: var(--accent);
   transition: width 0.3s ease;
 }
+
+/* ---------- "PDF z tekstu" ---------- */
+.text-doc-sheet {
+  text-align: left;
+}
+.text-doc-sheet .footer-input {
+  margin-top: 12px;
+}
+.text-doc-body {
+  margin-top: 8px;
+  min-height: 34dvh;
+}
+.text-doc-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 10px;
+}
+.text-doc-row .segmented {
+  flex: 1;
+}
+.text-doc-pages {
+  flex: none;
+  min-width: 90px;
+  color: var(--text-2);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: right;
+}

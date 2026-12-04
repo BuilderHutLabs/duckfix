@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { NewDocSheet } from './NewDocSheet';
 import { DuckLogo } from './DuckLogo';
 import { SPLASH_TOTAL_MS, isStandaloneLaunch } from './Splash';
 import { useAppStore } from './store';
@@ -23,6 +24,7 @@ export const HOME_TOOLS: readonly Tool[] = [
   'split',
   'number',
   'text',
+  'create',
   'encrypt',
   'delete',
   'reorder',
@@ -234,7 +236,10 @@ export function Home() {
     input.current?.click();
   };
   /** A tool tile: the files chosen next open with the tool. */
+  const [newDoc, setNewDoc] = useState(false);
   const pickForTool = (tool: Tool) => {
+    // "Nowy dokument" starts from nothing: no file to choose
+    if (tool === 'create') return setNewDoc(true);
     pendingTool.current = tool;
     input.current?.click();
   };
@@ -315,6 +320,7 @@ export function Home() {
         </div>
       </section>
       {docsOpen && <DocsSheet />}
+      {newDoc && <NewDocSheet onClose={() => setNewDoc(false)} />}
       {allTools && (
         <ToolsSheet
           onClose={() => setAllTools(false)}
