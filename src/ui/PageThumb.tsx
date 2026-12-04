@@ -16,9 +16,10 @@ interface Props {
   page: Page;
   /** Position in the whole document (0-based). */
   index: number;
-  /** "Numeracja i stopka" of the document, drawn on the page; with the page count. */
+  /** "Numeracja i stopka" of the document, drawn on the page, and where this page stands in it (-1: not numbered). */
   footer?: Footer;
-  total?: number;
+  footerIndex?: number;
+  footerTotal?: number;
   source: SourceFile | undefined;
   cache: ThumbnailCache;
   selecting: boolean;
@@ -36,7 +37,8 @@ export const PageThumb = memo(function PageThumb({
   page,
   index,
   footer,
-  total = 1,
+  footerIndex = -1,
+  footerTotal = 1,
   source,
   cache,
   selecting,
@@ -121,10 +123,14 @@ export const PageThumb = memo(function PageThumb({
           ) : (
             <div ref={frame as RefObject<HTMLDivElement>} className="thumb-frame thumb-pending" style={frameStyle} />
           )}
-          {pageBox && (page.marks?.length || footer) ? (
+          {pageBox && (page.marks?.length || (footer && footerIndex >= 0)) ? (
             <div className="thumb-marks" style={{ left: pageBox.left, top: pageBox.top, width: pageBox.width, height: pageBox.height }}>
               <Marks
-                marks={footer ? [...(page.marks ?? []), ...pageFooter(footer, page, index, total, footerWords())] : page.marks}
+                marks={
+                  footer && footerIndex >= 0
+                    ? [...(page.marks ?? []), ...pageFooter(footer, page, footerIndex, footerTotal, footerWords())]
+                    : page.marks
+                }
                 pageW={pageBox.width}
                 pageH={pageBox.height}
               />

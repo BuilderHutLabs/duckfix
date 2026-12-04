@@ -19,7 +19,19 @@ import { MarkBubble, StampBubble } from './edit/MarkBubble';
 import { EditLoupe } from './edit/EditLoupe';
 import { CropFrame } from './edit/CropFrame';
 import { cropClip } from './edit/MarksSvg';
-import { pageFooter } from '../edit/footer';
+import { footerPlace, pageFooter } from '../edit/footer';
+import type { Doc } from '../model/document';
+
+/** The page numbers of "Numeracja i stopka" on this page (none when it is not numbered). */
+function previewFooter(doc: Doc, page: Doc['pages'][number]) {
+  if (!doc.footer) return undefined;
+  const at = footerPlace(
+    doc.footer,
+    doc.pages.map((p) => p.id),
+    page.id,
+  );
+  return at ? pageFooter(doc.footer, page, at.index, at.total, footerWords()) : undefined;
+}
 import { TextSheet } from './TextSheet';
 import { SignatureSheet } from './SignatureSheet';
 import { loadSignatures, removeSignature, type SavedSignature, type SignatureKind, type StoredSignature } from '../signature/storage';
@@ -604,7 +616,7 @@ export function PagePreview({ pageIds, render = renderPage, cache }: Props) {
               <MarkLayer
                 page={page}
                 rect={rect}
-                extra={doc.footer ? pageFooter(doc.footer, page, doc.pages.indexOf(page), doc.pages.length, footerWords()) : undefined}
+                extra={previewFooter(doc, page)}
                 editing={editing && tool !== 'crop'}
                 tool={tool}
                 coverColor={coverColor}

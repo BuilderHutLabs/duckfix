@@ -125,6 +125,8 @@ export interface Footer {
   skipFirst: boolean;
   /** The ready style it started from (shown as chosen). */
   style?: string;
+  /** "Tylko wybrane strony": the pages that get it (numbered among themselves); missing: every page. */
+  pages?: string[];
 }
 
 export interface Doc {

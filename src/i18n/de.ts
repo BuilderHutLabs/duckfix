@@ -164,6 +164,8 @@ export const de: Strings = {
   footerNumberHere: 'Seitenzahl',
   footerClear: 'Leeren',
   footerStart: 'Beginnen bei',
+  footerOnlySome: 'Nur ausgewählte Seiten',
+  footerOnlySomeHint: 'Nur die markierten Seiten werden nummeriert: die erste markierte bekommt die 1.',
   footerSkipFirst: 'Keine Zahl auf der ersten Seite',
   footerSkipHint: 'Auf der ersten Seite steht nichts, die zweite bekommt die 2.',
   footerLess: 'Kleiner',

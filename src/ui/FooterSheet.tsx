@@ -6,6 +6,7 @@ import {
   FOOTER_STYLES,
   codePrefix,
   footerMarks,
+  footerPlace,
   footerStyle,
   itemText,
   type Footer,
@@ -81,7 +82,6 @@ function usePagePicture(index: number): { url: string; aspect: number } | null {
 export function FooterSheet({ onClose }: { onClose(): void }) {
   const s = useAppStore();
   const backdrop = useBackdropClose(onClose);
-  const total = s.doc.pages.length;
   const had = s.doc.footer;
   const [draft, setDraft] = useState<Footer>(() => had ?? DEFAULT_FOOTER);
   const [tab, setTab] = useState<Tab>('style');
@@ -89,8 +89,14 @@ export function FooterSheet({ onClose }: { onClose(): void }) {
   const words = useMemo(footerWords, []);
   const name = s.defaultFileName(true);
   const ctx = useMemo(() => ({ date: todayText(currentLanguage()), name, words }), [name, words]);
-  const shownIndex = total > 1 ? 1 : 0;
-  const pic = usePagePicture(shownIndex);
+  const ids = s.doc.pages.map((p) => p.id);
+  // the page shown at the top: the 2nd numbered one (so the numbers read as numbers)
+  const numberedIds = draft.pages ? ids.filter((id) => draft.pages!.includes(id)) : ids;
+  const shownId = numberedIds[1] ?? numberedIds[0] ?? ids[0];
+  const place = footerPlace(draft, ids, shownId);
+  const shownIndex = place?.index ?? 0;
+  const numbered = place?.total ?? numberedIds.length;
+  const pic = usePagePicture(Math.max(0, ids.indexOf(shownId)));
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
@@ -148,7 +154,7 @@ export function FooterSheet({ onClose }: { onClose(): void }) {
     onClose();
   };
 
-  const marks = footerMarks(draft, shownIndex, total, words);
+  const marks = place ? footerMarks(draft, place.index, place.total, words) : [];
   const aspect = pic?.aspect ?? Math.SQRT1_2;
   const pageH = Math.round(Math.min(200, Math.max(150, window.innerHeight * 0.22)));
   const pageW = Math.round(pageH * aspect);
@@ -185,7 +191,7 @@ export function FooterSheet({ onClose }: { onClose(): void }) {
               const item = draft.items[at];
               const filled = !!item && (item.kind === 'number' || !!item.text.trim());
               const label = filled
-                ? `${strings.footerSlots[at]}: ${itemText(item!, shownIndex, total, draft.start, words)}`
+                ? `${strings.footerSlots[at]}: ${itemText(item!, shownIndex, numbered, draft.start, words)}`
                 : strings.footerSlotEmpty(strings.footerSlots[at]);
               return (
                 <button
@@ -217,7 +223,7 @@ export function FooterSheet({ onClose }: { onClose(): void }) {
               <div className="footer-styles">
                 {FOOTER_STYLES.map((id) => {
                   const items = footerStyle(id, ctx);
-                  const at = (p: FooterSlot) => (items[p] ? itemText(items[p]!, shownIndex, total, draft.start, words) : '');
+                  const at = (p: FooterSlot) => (items[p] ? itemText(items[p]!, shownIndex, numbered, draft.start, words) : '');
                   const [title, sub] = strings.footerStyleNames[id];
                   return (
                     <button key={id} type="button" className="footer-style" aria-pressed={draft.style === id} onClick={() => pickStyle(id)}>
@@ -295,7 +301,7 @@ export function FooterSheet({ onClose }: { onClose(): void }) {
                       aria-pressed={num?.format === f}
                       onClick={() => (numAt ? setItem(numAt, item) : setItem(slot, item))}
                     >
-                      {itemText(item, shownIndex, total, draft.start, words)}
+                      {itemText(item, shownIndex, numbered, draft.start, words)}
                     </button>
                   );
                 })}
@@ -400,10 +406,50 @@ export function FooterSheet({ onClose }: { onClose(): void }) {
                 </span>
               </div>
               <label className="switch-row footer-row">
-                <input type="checkbox" checked={draft.skipFirst} onChange={(e) => edit({ skipFirst: e.target.checked }, true)} />
-                <span>{strings.footerSkipFirst}</span>
+                <input
+                  type="checkbox"
+                  checked={!!draft.pages}
+                  onChange={(e) => edit(e.target.checked ? { pages: [...ids], skipFirst: false } : { pages: undefined }, true)}
+                />
+                <span>{strings.footerOnlySome}</span>
               </label>
-              <p className="footer-note">{strings.footerSkipHint}</p>
+              {draft.pages ? (
+                <>
+                  <div className="footer-pages" role="group" aria-label={strings.footerOnlySome}>
+                    {ids.map((id, i) => {
+                      const on = draft.pages!.includes(id);
+                      return (
+                        <button
+                          key={id}
+                          type="button"
+                          className="footer-page-chip"
+                          aria-label={strings.page(i + 1)}
+                          aria-pressed={on}
+                          onClick={() =>
+                            edit(
+                              {
+                                pages: on ? draft.pages!.filter((p) => p !== id) : ids.filter((p) => p === id || draft.pages!.includes(p)),
+                              },
+                              true,
+                            )
+                          }
+                        >
+                          {i + 1}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <p className="footer-note">{strings.footerOnlySomeHint}</p>
+                </>
+              ) : (
+                <>
+                  <label className="switch-row footer-row">
+                    <input type="checkbox" checked={draft.skipFirst} onChange={(e) => edit({ skipFirst: e.target.checked }, true)} />
+                    <span>{strings.footerSkipFirst}</span>
+                  </label>
+                  <p className="footer-note">{strings.footerSkipHint}</p>
+                </>
+              )}
             </div>
           )}
         </div>
@@ -413,8 +459,8 @@ export function FooterSheet({ onClose }: { onClose(): void }) {
               {strings.footerRemove}
             </button>
           )}
-          <button type="button" className="btn btn-primary" disabled={empty} onClick={done}>
-            {had ? strings.footerSave : strings.footerAdd(total)}
+          <button type="button" className="btn btn-primary" disabled={empty || numberedIds.length === 0} onClick={done}>
+            {had ? strings.footerSave : strings.footerAdd(numberedIds.length)}
           </button>
         </div>
       </div>

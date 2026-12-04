@@ -172,6 +172,8 @@ export const pl = {
   footerNumberHere: 'Numer strony',
   footerClear: 'Wyczyść',
   footerStart: 'Zacznij od numeru',
+  footerOnlySome: 'Tylko wybrane strony',
+  footerOnlySomeHint: 'Numery liczą się tylko na zaznaczonych stronach: pierwsza zaznaczona dostaje numer 1.',
   footerSkipFirst: 'Bez numeru na pierwszej stronie',
   footerSkipHint: 'Na pierwszej stronie nic się nie pokaże, a druga dostanie numer 2.',
   footerLess: 'Mniej',

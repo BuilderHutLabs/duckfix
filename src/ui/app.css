@@ -6883,3 +6883,74 @@ button.live-camera-thumb {
   font-weight: 600;
   text-align: right;
 }
+/* "Tylko wybrane strony": the pages to tick */
+.footer-pages {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
+  gap: 6px;
+  margin: 4px 0 6px;
+}
+.footer-page-chip {
+  min-height: 40px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--text-2);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 12%, transparent);
+  cursor: pointer;
+}
+.footer-page-chip[aria-pressed='true'] {
+  background: var(--accent);
+  color: #fff;
+  box-shadow: none;
+}
+
+/* a document just opened: a light wave runs over the three dots of ⋯ (twice), with a soft glow */
+.more-wave svg circle {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: dot-wave 0.75s ease-in-out 0.35s 2;
+}
+.more-wave svg circle:nth-child(2) {
+  animation-delay: 0.47s;
+}
+.more-wave svg circle:nth-child(3) {
+  animation-delay: 0.59s;
+}
+.more-wave {
+  animation: more-glow 1.8s ease-out 0.3s 1;
+}
+@keyframes dot-wave {
+  0%,
+  60%,
+  100% {
+    transform: translateY(0) scale(1);
+  }
+  30% {
+    transform: translateY(-3.5px) scale(1.25);
+  }
+}
+@keyframes more-glow {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 45%, transparent);
+  }
+  70% {
+    box-shadow: 0 0 0 9px color-mix(in srgb, var(--accent) 0%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .more-wave,
+  .more-wave svg circle {
+    animation: none;
+  }
+}
+/* a switch in the "Strony" card: its words right next to it */
+.switch-row.footer-row {
+  justify-content: flex-start;
+}

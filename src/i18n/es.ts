@@ -171,6 +171,8 @@ export const es: Strings = {
   footerNumberHere: 'Número de página',
   footerClear: 'Borrar',
   footerStart: 'Empezar en',
+  footerOnlySome: 'Solo páginas elegidas',
+  footerOnlySomeHint: 'Solo se numeran las páginas marcadas: la primera marcada lleva el 1.',
   footerSkipFirst: 'Sin número en la primera página',
   footerSkipHint: 'En la primera página no aparece nada y la segunda lleva el 2.',
   footerLess: 'Menos',

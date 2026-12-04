@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { codePrefix, footerMarks, footerStyle, numberText, withFooter, type Footer } from '../../src/edit/footer';
+import { codePrefix, footerMarks, footerPlace, footerStyle, numberText, withFooter, type Footer } from '../../src/edit/footer';
 import type { Doc, Mark } from '../../src/model/document';
 
 const words = { page: 'Strona', of: 'z', short: 'str.', annex: 'Załącznik nr 1' };
@@ -95,6 +95,34 @@ describe('withFooter', () => {
     expect(m.y + m.h).toBeCloseTo(0.2 + 0.5 * (plain.y + plain.h));
     expect(m.x).toBeCloseTo(0.1 + 0.5 * plain.x);
     expect(m.h).toBeCloseTo(0.5 * plain.h);
+  });
+});
+
+describe('only chosen pages', () => {
+  it('without a choice every page counts; with one only the chosen pages, numbered among themselves', () => {
+    const ids = ['a', 'b', 'c', 'd'];
+    expect(footerPlace(base, ids, 'c')).toEqual({ index: 2, total: 4 });
+    const chosen = { ...base, pages: ['d', 'b'] };
+    expect(footerPlace(chosen, ids, 'b')).toEqual({ index: 0, total: 2 });
+    expect(footerPlace(chosen, ids, 'd')).toEqual({ index: 1, total: 2 });
+    expect(footerPlace(chosen, ids, 'a')).toBeNull();
+  });
+
+  it('the saved pages: numbers only on the chosen ones', () => {
+    const pg = (id: string) => ({
+      id,
+      source: { kind: 'image' as const, fileId: 'f' },
+      rotation: 0 as const,
+      skewDeg: 0,
+      flags: [],
+      autoRotation: null,
+      analyzed: false,
+    });
+    const doc: Doc = {
+      pages: ['a', 'b', 'c'].map(pg),
+      footer: { ...base, items: { bc: { kind: 'number', format: 'nt' } }, pages: ['b', 'c'] },
+    };
+    expect(withFooter(doc, words).pages.map((p) => (p.marks ?? []).map(text))).toEqual([[], ['1 / 2'], ['2 / 2']]);
   });
 });
 

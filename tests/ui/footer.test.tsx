@@ -80,6 +80,20 @@ describe('Numeracja i stopka', () => {
     expect(store.getState().doc.footer).toMatchObject({ start: 2, skipFirst: true });
   });
 
+  it('Strony: "Tylko wybrane strony" shows the pages to tick; only the ticked ones get numbers', () => {
+    const store = setup();
+    const sheet = openSheet();
+    tab(sheet, strings.footerTabs.pages);
+    fireEvent.click(within(sheet).getByRole('checkbox', { name: strings.footerOnlySome }));
+    // every page ticked to start with; the "first page" switch is not needed then
+    const chip = (n: number) => within(sheet).getByRole('button', { name: strings.page(n) });
+    expect([1, 2, 3].map((n) => chip(n).getAttribute('aria-pressed'))).toEqual(['true', 'true', 'true']);
+    expect(within(sheet).queryByRole('checkbox', { name: strings.footerSkipFirst })).toBeNull();
+    fireEvent.click(chip(1));
+    fireEvent.click(within(sheet).getByRole('button', { name: strings.footerAdd(2) }));
+    expect(store.getState().doc.footer?.pages).toEqual(['p2', 'p3']);
+  });
+
   it('opened again it shows what is set; "Usuń numerację" takes it away', () => {
     const store = setup();
     fireEvent.click(within(openSheet()).getByRole('button', { name: strings.footerAdd(3) }));

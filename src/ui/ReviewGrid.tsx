@@ -11,6 +11,7 @@ import { isSinglePhoto, openCamera } from './camera';
 import { IconCamera, IconFileAdd, IconPencil } from './icons';
 import { RenameSheet } from './RenameSheet';
 import { IconBlankPage, InsertSheet } from './InsertSheet';
+import { footerPlace } from '../edit/footer';
 import { createPortal } from 'react-dom';
 import { formatSize } from '../i18n';
 import { strings } from './strings';
@@ -72,6 +73,18 @@ export function ReviewGrid() {
     insertIndex.current = index;
     input.current?.click();
   }, []);
+  /** Where each page stands in "Numeracja i stopka" (only chosen pages, when some are). */
+  const footerAt = useMemo(() => {
+    const at = new Map<string, { index: number; total: number }>();
+    const footer = s.doc.footer;
+    if (!footer) return at;
+    const ids = s.doc.pages.map((p) => p.id);
+    for (const id of ids) {
+      const place = footerPlace(footer, ids, id);
+      if (place) at.set(id, place);
+    }
+    return at;
+  }, [s.doc.footer, s.doc.pages]);
   /** "+" between pages: what to put there (files or a blank page). */
   const [insertFor, setInsertFor] = useState<number | null>(null);
   const askInsert = useCallback((index: number) => setInsertFor(index), []);
@@ -113,7 +126,8 @@ export function ReviewGrid() {
                 page={page}
                 index={index}
                 footer={s.doc.footer}
-                total={s.doc.pages.length}
+                footerIndex={footerAt.get(page.id)?.index ?? -1}
+                footerTotal={footerAt.get(page.id)?.total ?? 1}
                 source={s.getSource(page.source.fileId)}
                 cache={cache}
                 selecting={s.selecting}

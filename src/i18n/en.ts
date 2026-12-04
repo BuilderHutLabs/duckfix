@@ -164,6 +164,8 @@ export const en: Strings = {
   footerNumberHere: 'Page number',
   footerClear: 'Clear',
   footerStart: 'Start at number',
+  footerOnlySome: 'Only chosen pages',
+  footerOnlySomeHint: 'Only the ticked pages are numbered: the first one ticked is number 1.',
   footerSkipFirst: 'No number on the first page',
   footerSkipHint: 'Nothing shows on the first page, and the second one is number 2.',
   footerLess: 'Smaller',

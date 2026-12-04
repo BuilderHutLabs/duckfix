@@ -78,15 +78,28 @@ export function pageFooter(footer: Footer, page: Pick<Page, 'crop'>, index: numb
   return marks.map((m) => (m.kind === 'text' ? { ...m, x: c.x + m.x * c.w, y: c.y + m.y * c.h, w: m.w * c.w, h: m.h * c.h } : m));
 }
 
+/** Where a page stands in the numbering ("2 of 5"), or null when it gets no footer (not chosen). */
+export function footerPlace(footer: Footer, pageIds: readonly string[], id: string): { index: number; total: number } | null {
+  if (!footer.pages) {
+    const index = pageIds.indexOf(id);
+    return index < 0 ? null : { index, total: pageIds.length };
+  }
+  const chosen = new Set(footer.pages);
+  const numbered = pageIds.filter((p) => chosen.has(p));
+  const index = numbered.indexOf(id);
+  return index < 0 ? null : { index, total: numbered.length };
+}
+
 /** The doc as it is saved: every page with its footer on top of its own marks (the same doc without a footer). */
 export function withFooter(doc: Doc, w: FooterWords): Doc {
   const footer = doc.footer;
   if (!footer) return doc;
-  const total = doc.pages.length;
+  const ids = doc.pages.map((p) => p.id);
   return {
     ...doc,
-    pages: doc.pages.map((p, i) => {
-      const extra = pageFooter(footer, p, i, total, w);
+    pages: doc.pages.map((p) => {
+      const at = footerPlace(footer, ids, p.id);
+      const extra = at ? pageFooter(footer, p, at.index, at.total, w) : [];
       return extra.length ? { ...p, marks: [...(p.marks ?? []), ...extra] } : p;
     }),
   };
