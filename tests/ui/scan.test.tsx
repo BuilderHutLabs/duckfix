@@ -283,6 +283,21 @@ describe('built-in camera', () => {
     expect(stop).toHaveBeenCalled();
   });
 
+  it('"Kopia dowodu" opens the camera straight in "Dowód" (front first); the next scan starts as usual', async () => {
+    render(<App store={createAppStore(fakeDeps())} />);
+    fireEvent.click(within(document.querySelector('.tool-row') as HTMLElement).getByRole('button', { name: strings.toolIdCopy }));
+    fireEvent.click(
+      within(screen.getByRole('dialog', { name: strings.idCopyTitle })).getByRole('button', { name: new RegExp(strings.idCopyCamera) }),
+    );
+    await screen.findByRole('dialog', { name: strings.cameraTitle });
+    expect(screen.getByRole('button', { name: strings.modeCard }).getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByText(strings.cardFront)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: strings.close }));
+    fireEvent.click(screen.getByRole('button', { name: strings.homeScan }));
+    await screen.findByRole('dialog', { name: strings.cameraTitle });
+    expect(screen.getByRole('button', { name: strings.modeCard }).getAttribute('aria-pressed')).toBe('false');
+  });
+
   async function openLive(deps = fakeDeps()) {
     render(<App store={createAppStore(deps)} />);
     fireEvent.click(screen.getByRole('button', { name: strings.homeScan }));

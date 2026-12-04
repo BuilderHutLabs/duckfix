@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { IdCopySheet } from './IdCopySheet';
 import { NewDocSheet } from './NewDocSheet';
 import { DuckLogo } from './DuckLogo';
 import { SPLASH_TOTAL_MS, isStandaloneLaunch } from './Splash';
@@ -25,6 +26,7 @@ export const HOME_TOOLS: readonly Tool[] = [
   'number',
   'text',
   'create',
+  'idcopy',
   'encrypt',
   'delete',
   'reorder',
@@ -237,9 +239,11 @@ export function Home() {
   };
   /** A tool tile: the files chosen next open with the tool. */
   const [newDoc, setNewDoc] = useState(false);
+  const [idCopy, setIdCopy] = useState(false);
   const pickForTool = (tool: Tool) => {
     // "Nowy dokument" starts from nothing: no file to choose
     if (tool === 'create') return setNewDoc(true);
+    if (tool === 'idcopy') return setIdCopy(true);
     pendingTool.current = tool;
     input.current?.click();
   };
@@ -292,7 +296,7 @@ export function Home() {
           label={strings.homeScan}
           hint={strings.homeScanHint}
           disabled={busy === 'opening'}
-          onClick={openCamera}
+          onClick={() => openCamera()}
         />
         <HomeAction
           id="open"
@@ -321,6 +325,7 @@ export function Home() {
       </section>
       {docsOpen && <DocsSheet />}
       {newDoc && <NewDocSheet onClose={() => setNewDoc(false)} />}
+      {idCopy && <IdCopySheet onClose={() => setIdCopy(false)} />}
       {allTools && (
         <ToolsSheet
           onClose={() => setAllTools(false)}

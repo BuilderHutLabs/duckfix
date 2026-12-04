@@ -32,7 +32,7 @@ function setLiveOpen(v: boolean) {
 }
 
 /** The browser can show the camera inside the app (needs https and a camera API). */
-function hasLiveCamera(): boolean {
+export function hasLiveCamera(): boolean {
   return (
     typeof navigator !== 'undefined' &&
     !!navigator.mediaDevices?.getUserMedia &&
@@ -44,7 +44,11 @@ function hasLiveCamera(): boolean {
  * Opens the camera. Call it straight from a tap. Inside the app when the browser can (the page is not
  * left, so Android does not close it to free memory for the camera app); else the phone's camera.
  */
-export function openCamera(): void {
+/** A mode the next opening starts in ("Kopia dowodu" opens straight in "Dowód"). */
+let startMode: CameraMode | null = null;
+
+export function openCamera(mode?: 'card'): void {
+  startMode = mode === 'card' ? 'card' : null; // (a click handler may pass its event here)
   if (hasLiveCamera()) setLiveOpen(true);
   else cameraInput?.click();
 }
@@ -277,7 +281,11 @@ export function LiveCamera({
   /** Photos taken in "Dowód" (the card's sides); earlier ordinary photos are not counted. */
   const cardShots = shots.filter((s) => s.card).length;
   const modeRef = useRef<CameraMode>('auto');
-  const [mode, setMode] = useState(loadMode);
+  const [mode, setMode] = useState<CameraMode>(() => {
+    const m = startMode ?? loadMode();
+    startMode = null;
+    return m;
+  });
   const auto = mode !== 'manual';
   const [live, setLive] = useState<{ pts: Pt[] | null; state: LiveState; progress: number; hint: string }>({
     pts: null,

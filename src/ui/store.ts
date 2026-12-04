@@ -57,7 +57,19 @@ export type Phase = 'home' | 'analyzing' | 'review';
 
 /** "Narzędzia PDF": what the user set out to do (a tile on the start screen, or ⋯ in the editor). */
 export type Tool =
-  'fix' | 'compress' | 'encrypt' | 'merge' | 'split' | 'number' | 'text' | 'create' | 'delete' | 'reorder' | 'convert' | 'unlock';
+  | 'fix'
+  | 'compress'
+  | 'encrypt'
+  | 'merge'
+  | 'split'
+  | 'number'
+  | 'text'
+  | 'create'
+  | 'idcopy'
+  | 'delete'
+  | 'reorder'
+  | 'convert'
+  | 'unlock';
 /** Tools shown as the save sheet with only their part of it. */
 export const SHEET_TOOLS: readonly Tool[] = ['compress', 'encrypt', 'split', 'convert'];
 

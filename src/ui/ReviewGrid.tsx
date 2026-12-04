@@ -145,7 +145,7 @@ export function ReviewGrid() {
                 </button>
                 <span className="add-sep" aria-hidden="true" />
                 {/* off while opening or saving: a page added then would be dropped */}
-                <button type="button" className="add-half" disabled={s.busy !== null} onClick={openCamera}>
+                <button type="button" className="add-half" disabled={s.busy !== null} onClick={() => openCamera()}>
                   <IconCamera size={26} />
                   {strings.takePhoto}
                 </button>
