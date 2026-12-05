@@ -3,7 +3,8 @@ import { resetTips } from './Tips';
 import { storageKey } from '../config';
 import { DuckArt } from './DuckLogo';
 import { strings } from './strings';
-import { IconCamera, IconLock, IconSparkle } from './icons';
+import { IconCamera, IconLock } from './icons';
+import { SparkleFx } from './SparkleFx';
 import { useBackLayer } from './backStack';
 
 // the welcome card counts as seen for those who saw the last tour
@@ -70,7 +71,13 @@ export function DuckTour({ delayed = false, auto = true }: { delayed?: boolean; 
           {strings.welcomePoints.map((t, i) => (
             <li key={t}>
               <span className="welcome-icon" aria-hidden="true">
-                {[<IconCamera key="c" size={20} />, <IconSparkle key="s" size={20} />, <IconLock key="l" size={20} />][i]}
+                {
+                  [
+                    <IconCamera key="c" size={20} />,
+                    <SparkleFx key="s" size={20} delay={wait ? 1900 : 700} />,
+                    <IconLock key="l" size={20} />,
+                  ][i]
+                }
               </span>
               {t}
             </li>

@@ -111,6 +111,8 @@ describe('review grid', () => {
     expect(thumb(2).querySelector('.auto-icon')).not.toBeNull();
     expect(thumb(3).querySelector('.auto-icon')).toBeNull();
     expect(thumb(2).getAttribute('aria-label')).toContain(strings.autoRotated);
+    // the stars twinkle once, sending out three sparks
+    expect(thumb(2).querySelectorAll('.auto-icon .sparkle-fx .fx-spark')).toHaveLength(3);
   });
 
   it('an analysis result re-renders only the affected thumbnail', () => {

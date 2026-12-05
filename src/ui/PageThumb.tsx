@@ -10,7 +10,8 @@ import type { ThumbnailCache } from './thumbnails';
 import { isFlagged } from './store';
 import { strings } from './strings';
 import { useContinuousAngle } from './angle';
-import { IconRotate, IconSparkle } from './icons';
+import { IconRotate } from './icons';
+import { SparkleFx } from './SparkleFx';
 
 interface Props {
   page: Page;
@@ -152,7 +153,7 @@ export const PageThumb = memo(function PageThumb({
         )}
         {autoRotated && (
           <span className="auto-icon" aria-hidden="true" title={strings.autoRotated}>
-            <IconSparkle size={13} />
+            <SparkleFx size={13} delay={300 + Math.min(index, 8) * 120} />
           </span>
         )}
         {rotating && !selecting && (
