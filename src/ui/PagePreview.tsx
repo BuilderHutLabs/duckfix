@@ -197,8 +197,6 @@ export function PagePreview({ pageIds, render = renderPage, cache }: Props) {
   /** For a double tap in the preview. */
   const tapStart = useRef<{ id: number; x: number; y: number } | null>(null);
   const lastTap = useRef<{ x: number; y: number; t: number } | null>(null);
-  /** Until when the page grows out of its thumbnail: the sharp render waits, so the motion stays smooth. */
-  const growUntil = useRef(0);
   /** The frame of the angle gliding after "Auto" in Prostuj. */
   const glide = useRef(0);
   const pinch = useRef<{ d0: number; mx: number; my: number; from: Zoom } | null>(null);
@@ -303,10 +301,6 @@ export function PagePreview({ pageIds, render = renderPage, cache }: Props) {
     void (async () => {
       let canvas: HTMLCanvasElement | null = null;
       try {
-        // the heavy render waits for the page to finish growing out of its thumbnail
-        const wait = growUntil.current - performance.now();
-        if (wait > 0) await new Promise((r) => setTimeout(r, wait));
-        if (cancelled) return;
         canvas = await render(source, sourceRef, previewMaxSide());
         if (cancelled) return;
         applyCanvasFilter(canvas, look);
@@ -377,7 +371,6 @@ export function PagePreview({ pageIds, render = renderPage, cache }: Props) {
     const box = first && canAnimate(stage) ? thumbOf(previewId) : null;
     if (!stage || !box) return;
     stage.style.animation = 'none'; // instead of the plain zoom-in
-    growUntil.current = performance.now() + GROW_MS + 40;
     stage.animate(
       [
         { transform: thumbTransform(stage, box), opacity: 0.4 },
