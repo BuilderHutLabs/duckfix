@@ -1,20 +1,11 @@
 /**
- * Older, weaker phones (few cores or little memory, e.g. a Redmi 7) get a lighter app: a smaller
- * live camera picture, fewer effects. A new phone sees no difference.
+ * Older, weaker phones (few cores or little memory, e.g. a Redmi 7) get a lighter camera and a smaller
+ * preview picture. The look of the app is the same on every phone.
  */
 export function isWeakDevice(nav: { hardwareConcurrency?: number; deviceMemory?: number } = navigator as never): boolean {
   const cores = nav.hardwareConcurrency ?? 8;
   const memory = nav.deviceMemory; // GB, rounded down by the browser (Chrome only)
   return cores <= 4 || (memory !== undefined && memory <= 2);
-}
-
-/** Marks the page for the lighter look (no blurs, no drifting colours) on a weak phone. */
-export function markWeakDevice(): void {
-  try {
-    if (isWeakDevice()) document.documentElement.classList.add('weak');
-  } catch {
-    /* no document (tests) */
-  }
 }
 
 /**
