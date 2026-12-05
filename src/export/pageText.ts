@@ -1,5 +1,6 @@
 import type { OcrLine } from '../edit/personal';
-import type { Page } from '../model/document';
+import { effectiveRotation, type Page } from '../model/document';
+import { pdfTextLines, type PdfTextItem } from '../edit/fixText';
 import type { SourceFile } from '../import/importFiles';
 import { getPdf } from '../imaging/render';
 import type { Rasterizer } from './exportPdf';
@@ -53,4 +54,22 @@ export async function pageText(page: Page, source: SourceFile, rasterize: Raster
   const r = await rasterize(page, source, { compress: 0 });
   const engine = await ocr();
   return engine.text(new Blob([r.bytes as BlobPart], { type: r.format === 'png' ? 'image/png' : 'image/jpeg' }));
+}
+
+/**
+ * "Popraw tekst": a PDF page's own words (exact, at once), boxes as fractions of the whole page as it
+ * is seen; null when the page has no text layer or is straightened by hand (then it is read instead).
+ */
+export async function pdfWords(page: Page, source: SourceFile): Promise<OcrLine[] | null> {
+  if (page.source.kind !== 'pdf' || !page.source.hasTextLayer || page.skewDeg) return null;
+  const pdf = await getPdf(source);
+  const p = await pdf.getPage(page.source.pageIndex + 1);
+  try {
+    const vp = p.getViewport({ scale: 1, rotation: effectiveRotation(page) });
+    const content = await p.getTextContent();
+    const items = content.items.filter((i): i is PdfTextItem & typeof i => 'str' in i) as unknown as PdfTextItem[];
+    return pdfTextLines(items, vp.transform, vp.width, vp.height);
+  } finally {
+    p.cleanup();
+  }
 }

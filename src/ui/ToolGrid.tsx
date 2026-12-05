@@ -18,6 +18,7 @@ const LOOK: Record<Tool, { icon: ReactNode; tint: number }> = {
   text: { icon: <Line d="M4 6h16M4 10h16M4 14h10M4 18h13" />, tint: 5 },
   idcopy: { icon: <Line d="M3 6h18v12H3zM7 10h4v4H7zM14 10h3M14 13h3" />, tint: 3 },
   create: { icon: <Line d="M6 3h8l4 4v14H6zM12 10v6M9 13h6" />, tint: 1 },
+  fixtext: { icon: <Line d="M3 8h10v6H3zM15 16h6M18 8v12M16 8h4" />, tint: 7 },
 };
 
 /** A plain line icon in the tiles' size. */
@@ -55,6 +56,7 @@ export const toolName = (t: Tool): string =>
     text: strings.toolText,
     create: strings.toolCreate,
     idcopy: strings.toolIdCopy,
+    fixtext: strings.toolFixText,
   })[t];
 
 /**

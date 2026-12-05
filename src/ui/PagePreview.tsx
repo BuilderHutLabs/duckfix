@@ -16,7 +16,9 @@ import { usePageBox } from './edit/pageBox';
 import { MarkLayer, moved, type CoverColor, type EditTool } from './edit/MarkLayer';
 import { EditTools, type ToolGroup } from './edit/EditTools';
 import { MarkBubble, SnapNote, StampBubble } from './edit/MarkBubble';
-import { pageGray } from './edit/pageGray';
+import { FixTextSheet, type FixFont } from './edit/FixTextSheet';
+import { replaceBoxes, sampleColors, uncovered, type FixLine, type FixWord, type Rgba } from '../edit/fixText';
+import { cropUrl, grayOf, pageImage } from './edit/pageGray';
 import { findLine, textOnLine, type Gray, type WriteLine } from '../edit/lines';
 import { EditLoupe } from './edit/EditLoupe';
 import { Icon } from './edit/icons';
@@ -97,6 +99,9 @@ function measureText(line: string, px: number, style: { bold?: boolean; font?: '
 export function PagePreview({ pageIds, render = renderPage, cache }: Props) {
   const {
     previewId,
+    previewTool,
+    takePreviewTool,
+    pageWords,
     doc,
     sources,
     rotate,
@@ -169,7 +174,15 @@ export function PagePreview({ pageIds, render = renderPage, cache }: Props) {
     { at: { x: number; y: number }; line?: WriteLine | null } | { id: string; text: string } | { fix: Box } | null
   >(null);
   /** "Pisanie na kropkach": the text just put on a line, and where it would have gone without it ("Cofnij"). */
-  const [snap, setSnap] = useState<{ id: string; plain: Box } | null>(null);
+  const [snap, setSnap] = useState<{ id: string; plain?: Box } | null>(null);
+  /** "Popraw tekst": choosing the old words by hand (a drag) instead of tapping a word found on the page. */
+  const [fixManual, setFixManual] = useState(false);
+  /** The words found on the page for "Popraw tekst" (null while they are looked for). */
+  const [found, setFound] = useState<{ pageId: string; lines: FixLine[] | null; failed?: boolean } | null>(null);
+  /** The word being replaced, with its line and the colours of the paper and the ink around it. */
+  const [fixing, setFixing] = useState<{ word: FixWord; line: FixLine; colors: { paper: string; ink: string }; manual?: boolean } | null>(
+    null,
+  );
   // the note goes when something else is chosen, or by itself after a moment (the text stays chosen)
   useEffect(() => {
     if (!snap) return;
@@ -178,7 +191,14 @@ export function PagePreview({ pageIds, render = renderPage, cache }: Props) {
     return () => clearTimeout(t);
   }, [snap, selectedId]);
   /** The page in grey levels, looked at for lines to write on (made at the first tap, kept for the page). */
-  const gray = useRef<{ key: string; img: Gray | null } | null>(null);
+  const picture = useRef<{ key: string; img: Rgba | null; gray?: Gray | null } | null>(null);
+  /** The page as it is seen (turned, straightened), made once per page and kept. */
+  const pagePicture = () => {
+    const img = imgRef.current;
+    const key = `${page?.id}:${img?.currentSrc || img?.src || ''}:${angleNow}`;
+    if (picture.current?.key !== key) picture.current = { key, img: pageImage(img, angleNow) };
+    return picture.current;
+  };
   const imgRef = useRef<HTMLImageElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const page = previewId === null ? undefined : doc.pages.find((p) => p.id === previewId);
@@ -188,6 +208,18 @@ export function PagePreview({ pageIds, render = renderPage, cache }: Props) {
   const sourceRef = page?.source;
   const look = page?.filter;
   const pageId = open ? page.id : null;
+  // "Popraw tekst": the words of the page are looked for once the tool is on (read again for another page)
+  const lookingForWords = editing && tool === 'fixText' && !fixManual;
+  const fixWords = lookingForWords && page && found?.pageId === page.id && found.lines ? uncovered(found.lines, page.marks) : null;
+  useEffect(() => {
+    if (!lookingForWords || !page || found?.pageId === page.id) return;
+    const pageId = page.id;
+    setFound({ pageId, lines: null });
+    pageWords(pageId).then(
+      (lines) => setFound((f) => (f?.pageId === pageId ? { pageId, lines } : f)),
+      () => setFound((f) => (f?.pageId === pageId ? { pageId, lines: [], failed: true } : f)),
+    );
+  }, [lookingForWords, page, found, pageWords]);
 
   const [full, setFull] = useState<{ id: string; url: string } | null>(null);
 
@@ -202,6 +234,15 @@ export function PagePreview({ pageIds, render = renderPage, cache }: Props) {
     setStraight(null);
     setPickPages(null);
   }, [pageId]);
+  // (after the reset above) from the start-screen tile: straight into "Edytuj" with "Popraw tekst"
+  useEffect(() => {
+    if (previewTool !== 'fixText' || !page) return;
+    takePreviewTool();
+    editMark.current = historyMark();
+    setEditing(true);
+    setGroup('text');
+    setTool('fixText');
+  }, [previewTool, page, takePreviewTool, historyMark]);
   useBackLayer(straight !== null, () => setStraight(null)); // the phone's Back: Anuluj
   const angleNow = page ? effectiveRotation(page) + (straight ?? page.skewDeg) : 0;
   // turned one quarter at a time, forward (animated); another page starts at its own angle
@@ -354,10 +395,9 @@ export function PagePreview({ pageIds, render = renderPage, cache }: Props) {
 
   /** The line to write on under the finger, if the page has one there. */
   const lineAt = (at: { x: number; y: number }): WriteLine | null => {
-    const img = imgRef.current;
-    const key = `${page.id}:${img?.currentSrc || img?.src || ''}:${angleNow}`;
-    if (gray.current?.key !== key) gray.current = { key, img: pageGray(img, angleNow) };
-    return gray.current.img ? findLine(gray.current.img, at) : null;
+    const pic = pagePicture();
+    if (pic.gray === undefined) pic.gray = pic.img ? grayOf(pic.img) : null;
+    return pic.gray ? findLine(pic.gray, at) : null;
   };
   /** A new text: on the line when there is one (with "Ustawiony na linii · Cofnij"), else where the finger was. */
   const addText = (text: string, at: { x: number; y: number }, line: WriteLine | null | undefined) => {
@@ -379,6 +419,49 @@ export function PagePreview({ pageIds, render = renderPage, cache }: Props) {
     } else {
       addMark(page.id, { id, kind: tool === 'tick' ? 'check' : 'cross', color: style.ink, ...tickBox(style.size, at, pageW, pageH) });
     }
+  };
+
+  /** "Popraw tekst": the colours around a word, black on white when the page cannot be read. */
+  const colorsAt = (b: Box) => {
+    const img = pagePicture().img;
+    return img ? sampleColors(img, b) : { paper: '#ffffff', ink: '#111111' };
+  };
+  const openFix = (word: FixWord, line: FixLine) => setFixing({ word, line, colors: colorsAt(word) });
+  /** Where the cover and the new text go: from the letters read, or (by hand) the box dragged. */
+  const fixPlan = (manual: boolean | undefined) => (target: Box, text: string, font: FixFont) => {
+    const measure = (l: string, px: number) => measureText(l, px, { font: font === 'sans' ? undefined : font });
+    if (!manual) return replaceBoxes(target, text, pageW, pageH, measure);
+    const em = target.h / 1.25 / Math.max(1, text.split('\n').length);
+    const w = (Math.max(1, ...text.split('\n').map((l) => measure(l, em * pageH))) * 1.04) / pageW;
+    return { cover: target, text: { x: target.x, y: target.y, w: Math.min(1 - target.x, w), h: target.h } };
+  };
+  const finishFix = (fix: { scope: 'word' | 'line'; text: string; font: FixFont }) => {
+    if (!fixing) return;
+    const target = fix.scope === 'word' ? fixing.word : fixing.line.box;
+    const colors = fix.scope === 'word' ? fixing.colors : colorsAt(target);
+    const boxes = fixPlan(fixing.manual)(target, fix.text, fix.font);
+    const em = boxes.text.h / 1.25;
+    const size = ([1, 2, 3] as const).reduce(
+      (best, z) => (Math.abs(FONT_FRAC[z] - em) < Math.abs(FONT_FRAC[best] - em) ? z : best),
+      2 as MarkSize,
+    );
+    const id = crypto.randomUUID();
+    addMarks(page.id, [
+      { id: crypto.randomUUID(), kind: 'cover', color: 'white', fill: colors.paper, ...boxes.cover },
+      {
+        id,
+        kind: 'text',
+        text: fix.text,
+        color: 'black',
+        ink: colors.ink,
+        size,
+        ...(fix.font !== 'sans' && { font: fix.font }),
+        ...boxes.text,
+      },
+    ]);
+    setFixing(null);
+    setSelectedId(id);
+    setSnap({ id });
   };
 
   const finishWriting = (text: string) => {
@@ -655,7 +738,7 @@ export function PagePreview({ pageIds, render = renderPage, cache }: Props) {
                 rect={rect}
                 extra={previewFooter(doc, page)}
                 editing={editing && tool !== 'crop'}
-                tool={tool}
+                tool={tool === 'fixText' && !fixManual ? null : tool}
                 coverColor={coverColor}
                 ink={style.ink}
                 highlight={style.highlight}
@@ -665,7 +748,10 @@ export function PagePreview({ pageIds, render = renderPage, cache }: Props) {
                 selectedId={selectedId}
                 onSelect={setSelectedId}
                 onPlace={placeMark}
-                onFixText={(box) => setWriting({ fix: box })}
+                onFixText={(box) => {
+                  const word = { text: '', ...box };
+                  setFixing({ word, line: { text: '', words: [word], box }, colors: colorsAt(box), manual: true });
+                }}
                 onEmptyTap={(at) => {
                   // a signature "Pod spód" lies under the drawings' layer: a touch on it selects it
                   const under = [...(page.stamps ?? [])]
@@ -677,8 +763,10 @@ export function PagePreview({ pageIds, render = renderPage, cache }: Props) {
                 bubble={(m) =>
                   snap?.id === m.id ? (
                     <SnapNote
+                      label={snap.plain ? strings.onLine : strings.fixDone}
                       onUndo={() => {
-                        updateMark(page.id, m.id, snap.plain);
+                        if (snap.plain) updateMark(page.id, m.id, snap.plain);
+                        else undo();
                         setSnap(null);
                       }}
                     />
@@ -741,6 +829,22 @@ export function PagePreview({ pageIds, render = renderPage, cache }: Props) {
                 />
               )}
             />
+            {fixWords && rect && (
+              <div className="word-layer" style={{ left: rect.left, top: rect.top, width: rect.width, height: rect.height }}>
+                {fixWords.flatMap((l) =>
+                  l.words.map((w, i) => (
+                    <button
+                      key={`${w.x}:${w.y}:${i}`}
+                      type="button"
+                      className="word-box"
+                      aria-label={w.text}
+                      style={{ left: `${w.x * 100}%`, top: `${w.y * 100}%`, width: `${w.w * 100}%`, height: `${w.h * 100}%` }}
+                      onClick={() => openFix(w, l)}
+                    />
+                  )),
+                )}
+              </div>
+            )}
           </div>
           <div className="preview-bubbles" ref={setBubbleHost} />
           {editing && tool === 'crop' && rect && (
@@ -812,6 +916,17 @@ export function PagePreview({ pageIds, render = renderPage, cache }: Props) {
           onQr={() => setQr(true)}
           onImage={() => imageInput.current?.click()}
           onHidePersonal={() => hidePersonal(page.id, coverColor)}
+          fix={{
+            manual: fixManual,
+            onManual: setFixManual,
+            status: fixManual
+              ? 'manual'
+              : !found || found.pageId !== page.id || found.lines === null
+                ? 'busy'
+                : found.failed || !fixWords?.length
+                  ? 'none'
+                  : 'ready',
+          }}
           onCropAll={() =>
             setCrop(
               doc.pages.map((p) => p.id),
@@ -819,6 +934,22 @@ export function PagePreview({ pageIds, render = renderPage, cache }: Props) {
             )
           }
           onCropNone={() => setCrop([page.id], undefined)}
+        />
+      )}
+      {fixing && (
+        <FixTextSheet
+          key={`${fixing.word.x}:${fixing.word.y}`}
+          word={fixing.word}
+          line={fixing.line}
+          colors={fixing.colors}
+          aspect={pageH / pageW}
+          crop={(b) => {
+            const img = pagePicture().img;
+            return img ? cropUrl(img, b) : null;
+          }}
+          plan={fixPlan(fixing.manual)}
+          onDone={finishFix}
+          onClose={() => setFixing(null)}
         />
       )}
       {writing && <MarkTextSheet initial={'text' in writing ? writing.text : ''} onDone={finishWriting} onClose={() => setWriting(null)} />}

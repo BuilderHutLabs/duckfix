@@ -24,7 +24,7 @@ async function openFor(tool: 'number' | 'text') {
 
 describe('Numeruj strony and PDF na tekst on the start screen', () => {
   it('both tiles come right after Podziel', () => {
-    expect(HOME_TOOLS.slice(3, 6)).toEqual(['split', 'number', 'text']);
+    expect(HOME_TOOLS.slice(4, 7)).toEqual(['split', 'number', 'text']);
     render(<App store={createAppStore(fakeDeps())} />);
     const row = document.querySelector('.tool-row') as HTMLElement;
     expect(within(row).getByRole('button', { name: strings.toolNumber })).toBeTruthy();

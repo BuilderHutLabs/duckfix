@@ -142,6 +142,7 @@ export function EditTools({
   onCropAll,
   onCropNone,
   onHidePersonal,
+  fix,
 }: {
   tool: EditTool;
   onTool(t: EditTool): void;
@@ -168,6 +169,8 @@ export function EditTools({
   onCropNone(): void;
   /** "Ukryj dane osobowe": covers what it finds on the page; resolves to how many. */
   onHidePersonal?(): Promise<number>;
+  /** "Popraw tekst": words found on the page (tap one), still looked for, none, or chosen by hand. */
+  fix?: { status: 'busy' | 'ready' | 'none' | 'manual'; manual: boolean; onManual(manual: boolean): void };
 }) {
   const [personal, setPersonal] = useState<'busy' | 'failed' | number | null>(null);
   /** The "Więcej" tiles are open. */
@@ -342,7 +345,25 @@ export function EditTools({
               ))}
             </div>
           )}
-          <p className="edit-hint">{HINT[tool]()}</p>
+          {tool === 'fixText' && fix ? (
+            <>
+              <p className="edit-hint" role="status">
+                {fix.status === 'busy'
+                  ? strings.fixFinding
+                  : fix.status === 'none'
+                    ? strings.fixNone
+                    : fix.status === 'manual'
+                      ? strings.fixManualHint
+                      : strings.fixTextHint}
+              </p>
+              <button type="button" className="edit-wide" onClick={() => fix.onManual(!fix.manual)}>
+                <Icon name={fix.manual ? 'text' : 'rect'} size={18} />
+                {fix.manual ? strings.fixAuto : strings.fixManual}
+              </button>
+            </>
+          ) : (
+            <p className="edit-hint">{HINT[tool]()}</p>
+          )}
           {tool === 'crop' ? (
             <div className="edit-buttons">
               <button type="button" className="btn" onClick={onCropAll}>
@@ -352,7 +373,7 @@ export function EditTools({
                 {strings.pageCropNone}
               </button>
             </div>
-          ) : tool === 'eraser' ? null : (
+          ) : tool === 'eraser' || tool === 'fixText' ? null : (
             <div className="edit-style">
               {tool === 'cover' ? (
                 <Swatches

@@ -39,8 +39,9 @@ export const HIGHLIGHT_COLORS = ['yellow', 'green', 'pink', 'blue', 'orange'] as
 export type HighlightColor = (typeof HIGHLIGHT_COLORS)[number];
 
 /** An item on the page in "Edytuj"; same frame as signatures. "Zablokuj": `locked` keeps it in place. */
-export type Mark = (
-  | ({ id: string; kind: 'cover'; color: 'white' | 'black' } & Box)
+export type Mark = /** fill: "Popraw tekst" covers in the colour of the paper (missing: the colour itself) */
+(
+  | ({ id: string; kind: 'cover'; color: 'white' | 'black'; fill?: string } & Box)
   | ({
       id: string;
       kind: 'text';

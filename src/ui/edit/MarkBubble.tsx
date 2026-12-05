@@ -215,9 +215,9 @@ function MoreButtons({
 }
 
 /** "Pisanie na kropkach": the text was put on the line; "Cofnij" puts it where the finger was. */
-export function SnapNote({ onUndo }: { onUndo(): void }) {
+export function SnapNote({ label, onUndo }: { label: string; onUndo(): void }) {
   return (
-    <div className="mark-bubble snap-note" role="status" aria-label={strings.onLine} onPointerDown={(e) => e.stopPropagation()}>
+    <div className="mark-bubble snap-note" role="status" aria-label={label} onPointerDown={(e) => e.stopPropagation()}>
       <div className="mark-bubble-row">
         <svg
           viewBox="0 0 24 24"
@@ -232,7 +232,7 @@ export function SnapNote({ onUndo }: { onUndo(): void }) {
         >
           <path d="M5 12.5l4.5 4.5L19 7.5" />
         </svg>
-        <span>{strings.onLine}</span>
+        <span>{label}</span>
         <button type="button" className="mark-bubble-wide" onClick={onUndo}>
           {strings.undo}
         </button>

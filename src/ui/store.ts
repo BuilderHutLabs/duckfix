@@ -3,7 +3,7 @@ import { storageKey } from '../config';
 import { currentLanguage, formatSize, type Lang } from '../i18n';
 import { createOcrEngine, type OcrEngine } from '../export/ocr';
 import { exportImages } from '../export/images';
-import { pageLines, pageText } from '../export/pageText';
+import { pageLines, pageText, pdfWords } from '../export/pageText';
 import { watermarkLine, watermarkPng } from '../export/watermark';
 import { findPersonal, type OcrLine } from '../edit/personal';
 import { loadExportOptions, saveExportOptions, sizeLimit, sizeStart, type ExportOptions } from '../export/options';
@@ -37,6 +37,7 @@ import {
   mapPages,
 } from '../model/document';
 import { bringToFront, sendToBack, setLocked } from '../edit/layers';
+import { fixLines, type FixLine } from '../edit/fixText';
 import { createHistory, type History } from '../model/history';
 import { importFiles, type ImportOptions, type SourceFile } from '../import/importFiles';
 import { ImportError } from '../import/errors';
@@ -68,6 +69,7 @@ export type Tool =
   | 'text'
   | 'create'
   | 'idcopy'
+  | 'fixtext'
   | 'delete'
   | 'reorder'
   | 'convert'
@@ -87,6 +89,8 @@ export interface AppState {
   filterFlagged: boolean;
   /** Page shown in the full-screen preview. */
   previewId: string | null;
+  /** The preview opens straight in "Edytuj" with this tool ("Popraw tekst" from the start screen). */
+  previewTool: 'fixText' | null;
   canUndo: boolean;
   canRedo: boolean;
   busy: 'opening' | 'exporting' | null;
@@ -174,6 +178,8 @@ export interface StoreDeps {
   pageText(page: Page, source: SourceFile, ocr: () => Promise<OcrEngine>): Promise<string>;
   /** Lines of words of a page as saved, boxes as fractions of that picture ("Ukryj dane osobowe"). */
   pageLines(page: Page, source: SourceFile, ocr: () => Promise<OcrEngine>): Promise<OcrLine[]>;
+  /** A PDF page's own words, boxes as fractions of the whole page (null: none, read the picture instead). */
+  pdfWords?(page: Page, source: SourceFile): Promise<OcrLine[] | null>;
   copyText(text: string): Promise<void>;
   /** OCR engine for "Tekst do wyszukiwania" in the given language (may download deu/spa data). */
   createOcr(lang: Lang): Promise<OcrEngine>;
@@ -218,6 +224,7 @@ function browserDeps(): StoreDeps {
     exportImages: (doc, sources, onProgress, opts) => exportImages(doc, sources, browserRasterizer, onProgress, opts),
     pageText: (page, source, ocr) => pageText(page, source, browserRasterizer, ocr),
     pageLines: (page, source, ocr) => pageLines(page, source, browserRasterizer, ocr),
+    pdfWords,
     copyText: (text) => navigator.clipboard.writeText(text),
     createOcr: (lang) => createOcrEngine(lang, tesseractPaths(import.meta.env.BASE_URL)),
     share: shareOrDownload,
@@ -341,6 +348,7 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
     rotating: false,
     filterFlagged: false,
     previewId: null,
+    previewTool: null,
     canUndo: false,
     canRedo: false,
     busy: null,
@@ -753,6 +761,7 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
         set({ saveSheetOpen: true, saveSheetIds: null });
       } else if (tool === 'number') set({ tool: null, footerSheetOpen: true });
       else if (tool === 'text') set({ tool: null, docTextOpen: true });
+      else if (tool === 'fixtext') set({ tool: null, previewId: history.present.pages[0].id, previewTool: 'fixText' });
       else if (tool === 'delete') set({ tool, selecting: true, selection: new Set() });
       else if (tool === 'reorder') set({ tool, selecting: false, selection: new Set() });
       else if (tool === 'unlock') {
@@ -1029,6 +1038,16 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
       }
       commit(doc);
       return hits.length;
+    },
+
+    /** "Popraw tekst": the words of a page as it will be saved, as boxes on the whole page. */
+    async pageWords(pageId: string): Promise<FixLine[]> {
+      const page = history.present.pages.find((p) => p.id === pageId);
+      const source = page && state.sources.get(page.source.fileId);
+      if (!page || !source) return [];
+      const own = await deps.pdfWords?.(page, source).catch(() => null);
+      if (own?.length) return fixLines(own);
+      return fixLines(await deps.pageLines(page, source, getOcr), page.crop);
     },
 
     /** Text of a page for "Kopiuj tekst". */
@@ -1402,6 +1421,11 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
 
     openPreview(id: string) {
       set({ previewId: id });
+    },
+
+    /** The preview took its starting tool. */
+    takePreviewTool() {
+      if (state.previewTool) set({ previewTool: null });
     },
 
     closePreview() {

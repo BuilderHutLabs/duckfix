@@ -36,7 +36,7 @@ export function paintMarks(ctx: CanvasRenderingContext2D, marks: Mark[] | undefi
 function paintMark(ctx: CanvasRenderingContext2D, m: Mark, w: number, h: number): void {
   {
     if (m.kind === 'cover') {
-      ctx.fillStyle = COVER[m.color];
+      ctx.fillStyle = m.fill ?? COVER[m.color];
       ctx.fillRect(m.x * w, m.y * h, m.w * w, m.h * h);
     } else if (m.kind === 'text') {
       const px = fontFrac(m) * h;

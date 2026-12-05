@@ -92,7 +92,7 @@ describe('Home: PDF tools', () => {
     const row = document.querySelector('.home-panel .tool-row') as HTMLElement;
     expect(row).not.toBeNull();
     const names = [...row.querySelectorAll('.tool-tile')].map((b) => b.getAttribute('aria-label'));
-    expect(names.slice(0, 4)).toEqual([strings.toolFix, strings.toolCompress, strings.toolMerge, strings.toolSplit]);
+    expect(names.slice(0, 4)).toEqual([strings.toolFix, strings.toolFixText, strings.toolCompress, strings.toolMerge]);
   });
 
   it('"Wszystkie" opens every tool in a sheet; a tool from it asks for the file and the sheet closes', () => {

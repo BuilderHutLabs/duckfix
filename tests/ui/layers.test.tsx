@@ -13,13 +13,15 @@ vi.mock('../../src/imaging/render', () => ({
   forgetPdf: vi.fn(async () => {}),
 }));
 /** A page 500 × 700 with a dotted line at row 350, from x 100 to 450 (the stage of fakeLayout). */
-vi.mock('../../src/ui/edit/pageGray', () => ({
-  pageGray: vi.fn(() => {
+vi.mock('../../src/ui/edit/pageGray', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../src/ui/edit/pageGray')>()),
+  pageImage: vi.fn(() => {
     const W = 500;
     const H = 700;
-    const lum = new Uint8Array(W * H).fill(255);
-    for (let x = 100; x < 450; x += 5) for (const y of [350, 351]) lum[y * W + x] = lum[y * W + x + 1] = 20;
-    return { width: W, height: H, lum };
+    const data = new Uint8ClampedArray(W * H * 4).fill(255);
+    const ink = (x: number, y: number) => data.set([20, 20, 20, 255], (y * W + x) * 4);
+    for (let x = 100; x < 450; x += 5) for (const y of [350, 351]) (ink(x, y), ink(x + 1, y));
+    return { width: W, height: H, data };
   }),
 }));
 vi.mock('../../src/edit/imageInsert', () => ({

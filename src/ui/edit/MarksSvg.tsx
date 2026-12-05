@@ -20,7 +20,7 @@ export function Marks({ marks, pageW, pageH }: { marks: Mark[] | undefined; page
         {list.map((m) => {
           if (m.kind !== 'cover') return null;
           const b = boxOf(m);
-          return <rect key={m.id} data-kind="cover" x={b.x} y={b.y} width={b.w} height={b.h} fill={COVER_FILL[m.color]} />;
+          return <rect key={m.id} data-kind="cover" x={b.x} y={b.y} width={b.w} height={b.h} fill={m.fill ?? COVER_FILL[m.color]} />;
         })}
         {list.map((m) => {
           const line = { fill: 'none', strokeLinecap: 'round', strokeLinejoin: 'round', vectorEffect: 'non-scaling-stroke' } as const;

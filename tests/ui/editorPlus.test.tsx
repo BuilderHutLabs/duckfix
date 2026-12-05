@@ -93,20 +93,21 @@ describe('Prostuj: straightening by hand', () => {
   });
 });
 
-describe('Popraw napis', () => {
-  it('drag over the old words, type the new ones: a white cover and the new text in its place, one undo step', () => {
+describe('Popraw tekst by hand', () => {
+  it('Zaznacz ręcznie, drag over the old words, type the new ones: a cover and the new text in its place, one undo step', () => {
     const store = openPreview();
     fireEvent.click(screen.getByRole('button', { name: strings.edit }));
     fireEvent.click(screen.getByRole('button', { name: strings.toolWrite }));
     fireEvent.click(screen.getByRole('button', { name: strings.fixText }));
+    fireEvent.click(screen.getByRole('button', { name: strings.fixManual }));
     fireEvent.pointerDown(layer(), { clientX: 50, clientY: 70, pointerId: 1 });
     fireEvent.pointerMove(layer(), { clientX: 300, clientY: 91, pointerId: 1 });
     fireEvent.pointerUp(layer(), { clientX: 300, clientY: 91, pointerId: 1 });
-    const box = screen.getByRole('textbox', { name: strings.writeTitle });
-    fireEvent.change(box, { target: { value: 'Anna Nowak' } });
-    fireEvent.click(screen.getByRole('button', { name: strings.writeInsert }));
+    const sheet = screen.getByRole('dialog', { name: strings.fixText });
+    fireEvent.change(within(sheet).getByRole('textbox', { name: strings.fixText }), { target: { value: 'Anna Nowak' } });
+    fireEvent.click(within(sheet).getByRole('button', { name: strings.fixReplace }));
     const [cover, words] = marks(store) as [Extract<Mark, { kind: 'cover' }>, Extract<Mark, { kind: 'text' }>];
-    expect(cover).toMatchObject({ kind: 'cover', color: 'white' });
+    expect(cover).toMatchObject({ kind: 'cover', fill: '#ffffff' });
     expect(cover.x).toBeCloseTo(0.1);
     expect(cover.h).toBeCloseTo(0.03);
     expect(words).toMatchObject({ kind: 'text', text: 'Anna Nowak' });
