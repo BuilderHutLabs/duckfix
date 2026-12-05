@@ -771,7 +771,7 @@ describe('Edytuj: gumka, grubość, na wszystkie strony, podpis, powiększanie',
     expect(document.querySelector('[data-mark="k"]')!.classList.contains('small')).toBe(true);
   });
 
-  it('two fingers zoom the page in and nothing is drawn; "Pomniejsz" brings it back', () => {
+  it('two fingers zoom the page in and nothing is drawn; "Dopasuj" brings it back', () => {
     const store = openPreview();
     draw();
     fireEvent.click(screen.getByRole('button', { name: strings.toolPen }));
@@ -787,7 +787,7 @@ describe('Edytuj: gumka, grubość, na wszystkie strony, podpis, powiększanie',
     expect(marks(store)).toHaveLength(0);
     const zoomed = document.querySelector('.preview-zoom') as HTMLElement;
     expect(zoomed.style.transform).toMatch(/scale\(2/);
-    fireEvent.click(screen.getByRole('button', { name: new RegExp(strings.zoomOut) }));
+    fireEvent.click(screen.getByRole('button', { name: strings.zoomFit }));
     expect((document.querySelector('.preview-zoom') as HTMLElement).style.transform).toBe('');
   });
 });

@@ -3,7 +3,7 @@ import { releaseCanvas, renderPage, getPdf } from '../imaging/render';
 import { isNearBitonal, toGray } from '../imaging/gray';
 import type { OverlayPainter, Rasterizer } from './exportPdf';
 import { applyCanvasFilter } from '../imaging/filter';
-import { cropRect, paintMarks, paintStamps } from '../edit/paint';
+import { cropRect, paintPageItems } from '../edit/paint';
 
 /**
  * Quality levels, from full quality (0: 300 DPI, near-bitonal pages as PNG) to the smallest file.
@@ -120,8 +120,7 @@ async function finish(
     releaseCanvas(raw); // free the raw render before encoding (peak memory on iPad)
 
     // signatures and "Edytuj" marks become part of the page (a black cover really hides what is under it)
-    await paintStamps(ctx, page.stamps, full.w, full.h);
-    paintMarks(ctx, page.marks, full.w, full.h);
+    await paintPageItems(ctx, page, full.w, full.h);
     // "Kadruj": keep only the chosen part
     const c = cropRect(page.crop, full.w, full.h);
     if (page.crop) {
@@ -176,8 +175,7 @@ export const browserOverlay: OverlayPainter = async (page, source) => {
   canvas.height = Math.max(1, Math.round(box.h * k));
   try {
     const ctx = canvas.getContext('2d')!;
-    await paintStamps(ctx, page.stamps, canvas.width, canvas.height);
-    paintMarks(ctx, page.marks, canvas.width, canvas.height);
+    await paintPageItems(ctx, page, canvas.width, canvas.height);
     const blob = await toBlob(canvas, 'image/png');
     return { png: new Uint8Array(await blob.arrayBuffer()) };
   } finally {

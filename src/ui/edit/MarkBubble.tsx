@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { HIGHLIGHT_COLORS, INK_COLORS, type HighlightColor, type InkColor, type Mark } from '../../model/document';
+import { HIGHLIGHT_COLORS, INK_COLORS, type HighlightColor, type InkColor, type Mark, type Stamp } from '../../model/document';
 import { HIGHLIGHT } from '../../edit/draw';
 import { INK, TICK_FRAC, type MarkSize } from '../../edit/text';
 import { strings } from '../strings';
@@ -61,6 +61,8 @@ export function MarkBubble({
   onSomePages,
   onTextStyle,
   onRemove,
+  onLayer,
+  onLock,
 }: {
   mark: Mark;
   onInk(c: InkColor): void;
@@ -76,8 +78,13 @@ export function MarkBubble({
   /** Bold / white background / handwriting of a text. */
   onTextStyle?(patch: { bold?: boolean; bg?: boolean; font?: 'hand' | undefined }): void;
   onRemove(): void;
+  /** "Na wierzch" / "Pod spód". */
+  onLayer(to: 'front' | 'back'): void;
+  /** "Zablokuj" / "Odblokuj". */
+  onLock(locked: boolean): void;
 }) {
   const [open, setOpen] = useState<'color' | 'size' | 'style' | 'more' | null>(null);
+  if (mark.locked) return <LockedBubble onUnlock={() => onLock(false)} />;
   const toggle = (row: 'color' | 'size' | 'style' | 'more') => setOpen(open === row ? null : row);
   const sized = mark.kind === 'text' || mark.kind === 'check' || mark.kind === 'cross' || mark.kind === 'pen';
   const size =
@@ -110,7 +117,9 @@ export function MarkBubble({
               />
             </div>
           )}
-          {open === 'more' && onAllPages && <PagesButtons onAllPages={onAllPages} onSomePages={onSomePages} />}
+          {open === 'more' && (
+            <MoreButtons onLayer={onLayer} onLock={() => onLock(true)} onAllPages={onAllPages} onSomePages={onSomePages} />
+          )}
         </div>
       )}
       <div className="mark-bubble-row">
@@ -135,12 +144,8 @@ export function MarkBubble({
         {mark.kind === 'text' && <BubbleButton icon="edit" label={strings.changeText} onClick={onEditText} />}
         <BubbleButton icon="copy" label={strings.duplicate} onClick={onDuplicate} />
         <BubbleButton icon="trash" label={strings.removeMark} danger onClick={onRemove} />
-        {onAllPages && (
-          <>
-            <span className="mark-bubble-sep" aria-hidden="true" />
-            <BubbleButton icon="more" label={strings.moreOptions} pressed={open === 'more'} onClick={() => toggle('more')} />
-          </>
-        )}
+        <span className="mark-bubble-sep" aria-hidden="true" />
+        <BubbleButton icon="more" label={strings.moreOptions} pressed={open === 'more'} onClick={() => toggle('more')} />
       </div>
     </div>
   );
@@ -172,27 +177,149 @@ function PagesButtons({ onAllPages, onSomePages }: { onAllPages(): void; onSomeP
   );
 }
 
-/** The same bar for a signature: duplicate, remove, ⋯ "Na wszystkie strony" / "Na wybrane strony…". */
+/** Under ⋯: "Na wierzch", "Pod spód", "Zablokuj", then "Na wszystkie strony" / "Na wybrane strony…". */
+function MoreButtons({
+  onLayer,
+  onLock,
+  onAllPages,
+  onSomePages,
+}: {
+  onLayer(to: 'front' | 'back'): void;
+  onLock(): void;
+  onAllPages?(): void;
+  onSomePages?(): void;
+}) {
+  return (
+    <div className="mark-bubble-more">
+      <div className="mark-bubble-layers">
+        <button type="button" className="mark-bubble-wide" onClick={() => onLayer('front')}>
+          <Icon name="front" size={18} />
+          {strings.toFront}
+        </button>
+        <button type="button" className="mark-bubble-wide" onClick={() => onLayer('back')}>
+          <Icon name="back" size={18} />
+          {strings.toBack}
+        </button>
+        <button type="button" className="mark-bubble-wide mark-bubble-lock" onClick={onLock}>
+          <Icon name="lock" size={18} />
+          {strings.lockItem}
+        </button>
+      </div>
+      {onAllPages && (
+        <div className="mark-bubble-row">
+          <PagesButtons onAllPages={onAllPages} onSomePages={onSomePages} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** "Pisanie na kropkach": the text was put on the line; "Cofnij" puts it where the finger was. */
+export function SnapNote({ onUndo }: { onUndo(): void }) {
+  return (
+    <div className="mark-bubble snap-note" role="status" aria-label={strings.onLine} onPointerDown={(e) => e.stopPropagation()}>
+      <div className="mark-bubble-row">
+        <svg
+          viewBox="0 0 24 24"
+          width="18"
+          height="18"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.6"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M5 12.5l4.5 4.5L19 7.5" />
+        </svg>
+        <span>{strings.onLine}</span>
+        <button type="button" className="mark-bubble-wide" onClick={onUndo}>
+          {strings.undo}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/** A locked item: only "Odblokuj". */
+export function LockedBubble({ onUnlock }: { onUnlock(): void }) {
+  return (
+    <div className="mark-bubble" role="group" aria-label={strings.selectedItem} onPointerDown={(e) => e.stopPropagation()}>
+      <div className="mark-bubble-row">
+        <span className="mark-bubble-note">{strings.lockedItem}</span>
+        <button type="button" className="mark-bubble-wide" onClick={onUnlock}>
+          <Icon name="unlock" size={18} />
+          {strings.unlockItem}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/** "Przezroczystość" of a signature, stamp or picture: 20 – 100 %. */
+export const MIN_OPACITY = 0.2;
+
+/**
+ * The same bar for a signature: date (ready-made stamps), see-through level, duplicate, remove,
+ * and ⋯ (over / under, lock, other pages).
+ */
 export function StampBubble({
+  stamp,
   onChangeDate,
+  onOpacity,
   onDuplicate,
   onAllPages,
   onSomePages,
   onRemove,
+  onLayer,
+  onLock,
 }: {
+  stamp: Stamp;
   /** A ready-made stamp with a date: "Zmień datę". */
   onChangeDate?(): void;
+  /** While the slider moves (`done` false: shown only) and when the finger lifts (`done`: kept, one undo step). */
+  onOpacity(value: number, done: boolean): void;
   onDuplicate(): void;
   onAllPages?(): void;
   onSomePages?(): void;
   onRemove(): void;
+  onLayer(to: 'front' | 'back'): void;
+  onLock(locked: boolean): void;
 }) {
-  const [more, setMore] = useState(false);
+  const [open, setOpen] = useState<'opacity' | 'more' | null>(null);
+  const [value, setValue] = useState(Math.round((stamp.opacity ?? 1) * 100));
+  if (stamp.locked) return <LockedBubble onUnlock={() => onLock(false)} />;
+  const keep = () => onOpacity(value / 100, true);
   return (
     <div className="mark-bubble" role="group" aria-label={strings.selectedItem} onPointerDown={(e) => e.stopPropagation()}>
-      {more && onAllPages && (
+      {open === 'opacity' && (
+        <div className="mark-bubble-row mark-bubble-extra mark-bubble-opacity">
+          <span className="mark-bubble-note">{strings.opacity}</span>
+          <div className="straighten-row">
+            <input
+              type="range"
+              min={MIN_OPACITY * 100}
+              max={100}
+              step={5}
+              value={value}
+              aria-label={strings.opacity}
+              aria-valuetext={`${value}%`}
+              onChange={(e) => {
+                const v = Number(e.target.value);
+                setValue(v);
+                onOpacity(v / 100, false);
+              }}
+              onPointerUp={keep}
+              onKeyUp={keep}
+              onBlur={keep}
+            />
+            <span className="straighten-value">{value}%</span>
+          </div>
+        </div>
+      )}
+      {open === 'more' && (
         <div className="mark-bubble-row mark-bubble-extra">
-          <PagesButtons onAllPages={onAllPages} onSomePages={onSomePages} />
+          <MoreButtons onLayer={onLayer} onLock={() => onLock(true)} onAllPages={onAllPages} onSomePages={onSomePages} />
         </div>
       )}
       <div className="mark-bubble-row">
@@ -202,14 +329,21 @@ export function StampBubble({
             <span className="mark-bubble-sep" aria-hidden="true" />
           </>
         )}
+        <BubbleButton
+          icon="opacity"
+          label={strings.opacity}
+          pressed={open === 'opacity'}
+          onClick={() => setOpen(open === 'opacity' ? null : 'opacity')}
+        />
         <BubbleButton icon="copy" label={strings.duplicate} onClick={onDuplicate} />
         <BubbleButton icon="trash" label={strings.removeSignature} danger onClick={onRemove} />
-        {onAllPages && (
-          <>
-            <span className="mark-bubble-sep" aria-hidden="true" />
-            <BubbleButton icon="more" label={strings.moreOptions} pressed={more} onClick={() => setMore(!more)} />
-          </>
-        )}
+        <span className="mark-bubble-sep" aria-hidden="true" />
+        <BubbleButton
+          icon="more"
+          label={strings.moreOptions}
+          pressed={open === 'more'}
+          onClick={() => setOpen(open === 'more' ? null : 'more')}
+        />
       </div>
     </div>
   );

@@ -15,8 +15,11 @@ import { StampLayer } from './StampLayer';
 import { usePageBox } from './edit/pageBox';
 import { MarkLayer, moved, type CoverColor, type EditTool } from './edit/MarkLayer';
 import { EditTools, type ToolGroup } from './edit/EditTools';
-import { MarkBubble, StampBubble } from './edit/MarkBubble';
+import { MarkBubble, SnapNote, StampBubble } from './edit/MarkBubble';
+import { pageGray } from './edit/pageGray';
+import { findLine, textOnLine, type Gray, type WriteLine } from '../edit/lines';
 import { EditLoupe } from './edit/EditLoupe';
+import { Icon } from './edit/icons';
 import { CropFrame } from './edit/CropFrame';
 import { cropClip } from './edit/MarksSvg';
 import { footerPlace, pageFooter } from '../edit/footer';
@@ -64,6 +67,10 @@ const noSubscribe = () => () => {};
 const SWIPE_PX = 60;
 /** Pinch zoom of the page in Edytuj. */
 const MAX_ZOOM = 4;
+/** One tap on "+" / "−". */
+const ZOOM_STEP = 1.5;
+/** How long "Ustawiony na linii · Cofnij" stays (ms). */
+const SNAP_NOTE_MS = 4000;
 type Zoom = { z: number; x: number; y: number };
 const NO_ZOOM: Zoom = { z: 1, x: 0, y: 0 };
 
@@ -116,6 +123,8 @@ export function PagePreview({ pageIds, render = renderPage, cache }: Props) {
     canRedo,
     historyMark,
     undoTo,
+    layerItem,
+    lockItem,
   } = useAppStore();
   /** Drawing a new signature or initials. */
   const [signing, setSigning] = useState<SignatureKind | null>(null);
@@ -150,11 +159,26 @@ export function PagePreview({ pageIds, render = renderPage, cache }: Props) {
   const callingOff = useRef(false);
   const [coverColor, setCoverColor] = useState<CoverColor>('black');
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  /** "Przezroczystość" while its slider moves (kept when the finger lifts). */
+  const [seeThrough, setSeeThrough] = useState<{ id: string; opacity: number } | null>(null);
   const [style, setStyle] = useState<EditStyle>(loadEditStyle);
   /** The "Wpisz" sheet: a new text at a tap, or changing a text already on the page. */
   /** The layer over the page where an item's bubble is drawn (not cut by the crop). */
   const [bubbleHost, setBubbleHost] = useState<HTMLDivElement | null>(null);
-  const [writing, setWriting] = useState<{ at: { x: number; y: number } } | { id: string; text: string } | { fix: Box } | null>(null);
+  const [writing, setWriting] = useState<
+    { at: { x: number; y: number }; line?: WriteLine | null } | { id: string; text: string } | { fix: Box } | null
+  >(null);
+  /** "Pisanie na kropkach": the text just put on a line, and where it would have gone without it ("Cofnij"). */
+  const [snap, setSnap] = useState<{ id: string; plain: Box } | null>(null);
+  // the note goes when something else is chosen, or by itself after a moment (the text stays chosen)
+  useEffect(() => {
+    if (!snap) return;
+    if (selectedId !== snap.id) return setSnap(null);
+    const t = setTimeout(() => setSnap(null), SNAP_NOTE_MS);
+    return () => clearTimeout(t);
+  }, [snap, selectedId]);
+  /** The page in grey levels, looked at for lines to write on (made at the first tap, kept for the page). */
+  const gray = useRef<{ key: string; img: Gray | null } | null>(null);
   const imgRef = useRef<HTMLImageElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const page = previewId === null ? undefined : doc.pages.find((p) => p.id === previewId);
@@ -328,19 +352,30 @@ export function PagePreview({ pageIds, render = renderPage, cache }: Props) {
     }
   };
 
+  /** The line to write on under the finger, if the page has one there. */
+  const lineAt = (at: { x: number; y: number }): WriteLine | null => {
+    const img = imgRef.current;
+    const key = `${page.id}:${img?.currentSrc || img?.src || ''}:${angleNow}`;
+    if (gray.current?.key !== key) gray.current = { key, img: pageGray(img, angleNow) };
+    return gray.current.img ? findLine(gray.current.img, at) : null;
+  };
+  /** A new text: on the line when there is one (with "Ustawiony na linii · Cofnij"), else where the finger was. */
+  const addText = (text: string, at: { x: number; y: number }, line: WriteLine | null | undefined) => {
+    const id = crypto.randomUUID();
+    const plain = newTextBox(text, style.size, at, pageW, pageH, measureText);
+    const box = line ? textOnLine(line, text, style.size, pageW, pageH, measureText) : plain;
+    addMark(page.id, { id, kind: 'text', text, color: style.ink, size: style.size, ...box });
+    if (line) {
+      setSelectedId(id);
+      setSnap({ id, plain });
+    }
+  };
+
   const placeMark = (tool: 'write' | 'tick' | 'cross' | 'date', at: { x: number; y: number }) => {
     const id = crypto.randomUUID();
-    if (tool === 'write') return setWriting({ at });
+    if (tool === 'write') return setWriting({ at, line: lineAt(at) });
     if (tool === 'date') {
-      const text = todayText(currentLanguage());
-      addMark(page.id, {
-        id,
-        kind: 'text',
-        text,
-        color: style.ink,
-        size: style.size,
-        ...newTextBox(text, style.size, at, pageW, pageH, measureText),
-      });
+      addText(todayText(currentLanguage()), at, lineAt(at));
     } else {
       addMark(page.id, { id, kind: tool === 'tick' ? 'check' : 'cross', color: style.ink, ...tickBox(style.size, at, pageW, pageH) });
     }
@@ -376,15 +411,7 @@ export function PagePreview({ pageIds, render = renderPage, cache }: Props) {
       return;
     }
     if ('at' in writing) {
-      const id = crypto.randomUUID();
-      addMark(page.id, {
-        id,
-        kind: 'text',
-        text,
-        color: style.ink,
-        size: style.size,
-        ...newTextBox(text, style.size, writing.at, pageW, pageH, measureText),
-      });
+      addText(text, writing.at, writing.line);
     } else {
       const m = page.marks?.find((x) => x.id === writing.id);
       if (m?.kind === 'text') {
@@ -490,6 +517,16 @@ export function PagePreview({ pageIds, render = renderPage, cache }: Props) {
       setZoom(z < 1.03 ? NO_ZOOM : { z, x, y });
     }
     if (pinchDone.current) e.stopPropagation();
+  };
+  /** "+" / "−": a step of the zoom around the middle of what is seen. */
+  const zoomBy = (k: number) => {
+    const w = rect?.stageW ?? 0;
+    const h = rect?.stageH ?? 0;
+    const z = Math.min(MAX_ZOOM, Math.max(1, Math.round(zoom.z * k * 1000) / 1000));
+    if (z < 1.03) return setZoom(NO_ZOOM);
+    const px = (w / 2 - zoom.x) / zoom.z;
+    const py = (h / 2 - zoom.y) / zoom.z;
+    setZoom({ z, x: Math.min(0, Math.max(w * (1 - z), w / 2 - px * z)), y: Math.min(0, Math.max(h * (1 - z), h / 2 - py * z)) });
   };
   const onFingerUp = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (callingOff.current || !fingers.current.delete(e.pointerId)) return;
@@ -629,28 +666,46 @@ export function PagePreview({ pageIds, render = renderPage, cache }: Props) {
                 onSelect={setSelectedId}
                 onPlace={placeMark}
                 onFixText={(box) => setWriting({ fix: box })}
+                onEmptyTap={(at) => {
+                  // a signature "Pod spód" lies under the drawings' layer: a touch on it selects it
+                  const under = [...(page.stamps ?? [])]
+                    .reverse()
+                    .find((o) => o.under && at.x >= o.x && at.x <= o.x + o.w && at.y >= o.y && at.y <= o.y + o.h);
+                  if (under) setSelectedId(under.id);
+                }}
                 onEditText={(m: Extract<Mark, { kind: 'text' }>) => setWriting({ id: m.id, text: m.text })}
-                bubble={(m) => (
-                  <MarkBubble
-                    mark={m}
-                    onInk={(ink) => changeStyle({ ink })}
-                    onHighlight={(highlight) => changeStyle({ highlight })}
-                    onCover={(c) => {
-                      setCoverColor(c);
-                      updateMark(page.id, m.id, { color: c });
-                    }}
-                    onSize={(size) => changeStyle({ size })}
-                    onEditText={() => m.kind === 'text' && setWriting({ id: m.id, text: m.text })}
-                    onDuplicate={() => duplicate(m)}
-                    onAllPages={doc.pages.length > 1 ? () => markOnAllPages(page.id, m) : undefined}
-                    onSomePages={doc.pages.length > 2 ? () => setPickPages({ mark: m }) : undefined}
-                    onTextStyle={m.kind === 'text' ? (patch) => textStyle(m, patch) : undefined}
-                    onRemove={() => {
-                      removeMark(page.id, m.id);
-                      setSelectedId(null);
-                    }}
-                  />
-                )}
+                bubble={(m) =>
+                  snap?.id === m.id ? (
+                    <SnapNote
+                      onUndo={() => {
+                        updateMark(page.id, m.id, snap.plain);
+                        setSnap(null);
+                      }}
+                    />
+                  ) : (
+                    <MarkBubble
+                      mark={m}
+                      onInk={(ink) => changeStyle({ ink })}
+                      onHighlight={(highlight) => changeStyle({ highlight })}
+                      onCover={(c) => {
+                        setCoverColor(c);
+                        updateMark(page.id, m.id, { color: c });
+                      }}
+                      onSize={(size) => changeStyle({ size })}
+                      onEditText={() => m.kind === 'text' && setWriting({ id: m.id, text: m.text })}
+                      onDuplicate={() => duplicate(m)}
+                      onAllPages={doc.pages.length > 1 ? () => markOnAllPages(page.id, m) : undefined}
+                      onSomePages={doc.pages.length > 2 ? () => setPickPages({ mark: m }) : undefined}
+                      onTextStyle={m.kind === 'text' ? (patch) => textStyle(m, patch) : undefined}
+                      onRemove={() => {
+                        removeMark(page.id, m.id);
+                        setSelectedId(null);
+                      }}
+                      onLayer={(to) => layerItem(page.id, m.id, to)}
+                      onLock={(locked) => lockItem(page.id, m.id, locked)}
+                    />
+                  )
+                }
               />
             )}
             <StampLayer
@@ -661,8 +716,20 @@ export function PagePreview({ pageIds, render = renderPage, cache }: Props) {
               selectedId={editing ? selectedId : undefined}
               onSelect={editing ? setSelectedId : undefined}
               passive={editing && tool !== null && tool !== 'crop'}
+              seeThrough={seeThrough}
               bubble={(s) => (
                 <StampBubble
+                  key={s.id}
+                  stamp={s}
+                  onOpacity={(v, done) => {
+                    if (!done) setSeeThrough({ id: s.id, opacity: v });
+                    else {
+                      setSeeThrough(null);
+                      if (v !== (s.opacity ?? 1)) moveStamp(page.id, s.id, { opacity: v >= 1 ? undefined : v });
+                    }
+                  }}
+                  onLayer={(to) => layerItem(page.id, s.id, to)}
+                  onLock={(locked) => lockItem(page.id, s.id, locked)}
                   onChangeDate={isDated(s.preset) ? () => setRedating(s.id) : undefined}
                   onDuplicate={() => duplicateStamp(s)}
                   onAllPages={doc.pages.length > 1 ? () => stampOnAllPages(page.id, s) : undefined}
@@ -682,10 +749,40 @@ export function PagePreview({ pageIds, render = renderPage, cache }: Props) {
         </div>
         {editing && <EditLoupe stage={stageRef.current} img={imgRef.current} zoom={zoom} />}
         {straight !== null && <div className="straighten-grid" aria-hidden="true" />}
-        {editing && zoom.z > 1 && (
-          <button type="button" className="preview-zoom-reset" onClick={() => setZoom(NO_ZOOM)}>
-            {strings.zoomOut} · {zoom.z.toFixed(1)}×
-          </button>
+        {editing && (
+          <div className="zoom-controls">
+            {zoom.z > 1 ? (
+              <div className="quick-actions">
+                <button type="button" className="quick-item" onClick={() => setZoom(NO_ZOOM)}>
+                  <Icon name="fit" size={18} />
+                  <span>{strings.zoomFit}</span>
+                </button>
+              </div>
+            ) : (
+              <span />
+            )}
+            <div className="quick-actions zoom-steps" role="group" aria-label={strings.zoomLevel}>
+              <button
+                type="button"
+                className="quick-item"
+                aria-label={strings.zoomOut}
+                disabled={zoom.z <= 1}
+                onClick={() => zoomBy(1 / ZOOM_STEP)}
+              >
+                <Icon name="minus" size={18} />
+              </button>
+              <span className="zoom-level">{Math.round(zoom.z * 100)}%</span>
+              <button
+                type="button"
+                className="quick-item"
+                aria-label={strings.zoomIn}
+                disabled={zoom.z >= MAX_ZOOM}
+                onClick={() => zoomBy(ZOOM_STEP)}
+              >
+                <Icon name="plus" size={18} />
+              </button>
+            </div>
+          </div>
         )}
       </div>
       {editing && (

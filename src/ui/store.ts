@@ -34,7 +34,9 @@ import {
   type Doc,
   type Footer,
   type Page,
+  mapPages,
 } from '../model/document';
+import { bringToFront, sendToBack, setLocked } from '../edit/layers';
 import { createHistory, type History } from '../model/history';
 import { importFiles, type ImportOptions, type SourceFile } from '../import/importFiles';
 import { ImportError } from '../import/errors';
@@ -905,8 +907,18 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
       if (existing([pageId]).length) commit(addStampTo(history.present, pageId, stamp));
     },
 
-    moveStamp(pageId: string, stampId: string, box: Partial<Pick<Stamp, 'x' | 'y' | 'w' | 'h' | 'rot' | 'src' | 'preset'>>) {
+    moveStamp(pageId: string, stampId: string, box: Partial<Pick<Stamp, 'x' | 'y' | 'w' | 'h' | 'rot' | 'src' | 'preset' | 'opacity'>>) {
       commit(moveStampOn(history.present, pageId, stampId, box));
+    },
+
+    /** "Na wierzch" / "Pod spód" for a signature or a drawing (one undo step). */
+    layerItem(pageId: string, itemId: string, to: 'front' | 'back') {
+      commit(mapPages(history.present, [pageId], (p) => (to === 'front' ? bringToFront(p, itemId) : sendToBack(p, itemId))));
+    },
+
+    /** "Zablokuj" / "Odblokuj". */
+    lockItem(pageId: string, itemId: string, locked: boolean) {
+      commit(mapPages(history.present, [pageId], (p) => setLocked(p, itemId, locked)));
     },
 
     addMark(pageId: string, mark: Mark) {

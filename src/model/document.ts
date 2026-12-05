@@ -38,8 +38,8 @@ export type InkColor = (typeof INK_COLORS)[number];
 export const HIGHLIGHT_COLORS = ['yellow', 'green', 'pink', 'blue', 'orange'] as const;
 export type HighlightColor = (typeof HIGHLIGHT_COLORS)[number];
 
-/** An item on the page in "Edytuj"; same frame as signatures. */
-export type Mark =
+/** An item on the page in "Edytuj"; same frame as signatures. "Zablokuj": `locked` keeps it in place. */
+export type Mark = (
   | ({ id: string; kind: 'cover'; color: 'white' | 'black' } & Box)
   | ({
       id: string;
@@ -66,7 +66,8 @@ export type Mark =
   /** points: flat [x0, y0, x1, y1, …] */
   /** width: line thickness step (1 thin, 2 normal, 3 thick); missing = 1 */
   | { id: string; kind: 'pen'; color: InkColor; points: number[]; width?: 1 | 2 | 3 }
-  | { id: string; kind: 'highlight'; color: HighlightColor; points: number[] };
+  | { id: string; kind: 'highlight'; color: HighlightColor; points: number[] }
+) & { locked?: boolean };
 
 /** Patch for a mark: any of its fields (kind and id stay). */
 export type MarkPatch = Partial<{
@@ -82,6 +83,7 @@ export type MarkPatch = Partial<{
   bold: boolean;
   bg: boolean;
   font: 'hand' | 'serif' | 'mono' | undefined;
+  locked: boolean | undefined;
 }>;
 
 /**
@@ -99,6 +101,12 @@ export interface Stamp {
   rot?: number;
   /** A ready-made stamp ("Pieczątka"): what it says, so its date can be changed later. */
   preset?: StampPreset;
+  /** "Przezroczystość": 0.2 – 1 (missing: fully seen). */
+  opacity?: number;
+  /** "Pod spód": drawn under the "Edytuj" drawings (missing: over them). */
+  under?: boolean;
+  /** "Zablokuj": cannot be moved, resized or turned until unlocked. */
+  locked?: boolean;
 }
 
 export interface StampPreset {
@@ -138,7 +146,7 @@ export function addRotation(a: Rotation, b: number): Rotation {
   return ((((a + b) % 360) + 360) % 360) as Rotation;
 }
 
-function mapPages(doc: Doc, ids: string[], fn: (p: Page) => Page): Doc {
+export function mapPages(doc: Doc, ids: string[], fn: (p: Page) => Page): Doc {
   const set = new Set(ids);
   return { ...doc, pages: doc.pages.map((p) => (set.has(p.id) ? fn(p) : p)) };
 }
@@ -178,7 +186,7 @@ export function moveStamp(
   doc: Doc,
   pageId: string,
   stampId: string,
-  box: Partial<Pick<Stamp, 'x' | 'y' | 'w' | 'h' | 'rot' | 'src' | 'preset'>>,
+  box: Partial<Pick<Stamp, 'x' | 'y' | 'w' | 'h' | 'rot' | 'src' | 'preset' | 'opacity' | 'locked'>>,
 ): Doc {
   return mapPages(doc, [pageId], (p) => ({
     ...p,

@@ -9,6 +9,7 @@ import type { PageBox } from './pageBox';
 import { rafThrottle } from '../device';
 import { Marks } from './MarksSvg';
 import { snapLines, snapMove } from '../../edit/snap';
+import { LockBadge } from './LockBadge';
 
 /** Tools that put something on the page with a tap. */
 export type PlaceTool = 'write' | 'tick' | 'cross' | 'date';
@@ -174,6 +175,7 @@ export function MarkLayer({
   onEditText,
   extra,
   bubble,
+  onEmptyTap,
 }: {
   page: Page;
   rect: PageBox;
@@ -202,6 +204,8 @@ export function MarkLayer({
   onEditText(m: Extract<Mark, { kind: 'text' }>): void;
   /** Panel shown over the selected item (colour, size, duplicate, remove). */
   bubble?(m: Mark): ReactNode;
+  /** A touch on the page where no drawing is, with no tool chosen (a signature "Pod spód" may lie there). */
+  onEmptyTap?(at: { x: number; y: number }): void;
 }) {
   const { addMark, updateMark, removeMarks } = useAppStore();
   /** A mark being drawn or changed, shown before it is committed (one undo step per gesture). */
@@ -271,6 +275,7 @@ export function MarkLayer({
   const begin = (e: ReactPointerEvent<HTMLElement>, layer: HTMLElement) => {
     // a touch outside the selected item hides its handles; new items come without them
     onSelect(null);
+    if (!tool) onEmptyTap?.(frac(e, layer));
     if (!tool || tool === 'crop') return;
     e.preventDefault();
     const a = frac(e, layer);
@@ -307,7 +312,7 @@ export function MarkLayer({
       const rub = (p: { x: number; y: number }) => {
         let more = false;
         for (const m of page.marks ?? []) {
-          if (!hit.has(m.id) && erases(m, p.x, p.y, aspect)) {
+          if (!m.locked && !hit.has(m.id) && erases(m, p.x, p.y, aspect)) {
             hit.add(m.id);
             more = true;
           }
@@ -427,6 +432,7 @@ export function MarkLayer({
     e.preventDefault();
     const wasSelected = m.id === selectedId;
     onSelect(m.id);
+    if (m.locked) return; // "Zablokuj": a touch only selects it (its bubble has "Odblokuj")
     const layer = e.currentTarget.closest('.mark-layer') as HTMLElement;
     const a = frac(e, layer);
     // text and ticks keep their shape when resized (the text grows with the box height)
@@ -501,7 +507,7 @@ export function MarkLayer({
           const ends = m.kind === 'arrow';
           // turned with its page: the frame turns with it; its size is changed in the bubble (S / M / L)
           const turn = (m.kind === 'text' || m.kind === 'check' || m.kind === 'cross') && m.rot ? m.rot : 0;
-          const corners = hasBox(m) && !ends && !turn;
+          const corners = hasBox(m) && !ends && !turn && !m.locked;
           return (
             <div
               key={m.id}
@@ -516,7 +522,8 @@ export function MarkLayer({
               }}
               onPointerDown={onItemDown(m, 'move')}
             >
-              {selected && (
+              {m.locked && <LockBadge />}
+              {selected && !m.locked && (
                 <>
                   {corners &&
                     CORNERS.map((c) => <span key={c} className={`mark-handle ${c}`} aria-hidden="true" onPointerDown={onItemDown(m, c)} />)}

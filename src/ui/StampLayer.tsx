@@ -6,6 +6,7 @@ import { BUBBLE_GAP, BubbleAnchor, bubblePlace } from './edit/MarkLayer';
 import type { Page, Stamp } from '../model/document';
 import { useAppStore } from './store';
 import { strings } from './strings';
+import { LockBadge } from './edit/LockBadge';
 import { snapAngle } from '../signature/geometry';
 
 type Box = Pick<Stamp, 'x' | 'y' | 'w' | 'h' | 'rot'>;
@@ -25,6 +26,7 @@ export function StampLayer({
   passive,
   bubble,
   bubbleHost,
+  seeThrough,
 }: {
   page: Page;
   rect: Rect | PageBox | null;
@@ -36,6 +38,8 @@ export function StampLayer({
   bubble?(s: Stamp): ReactNode;
   /** Where the bubble is drawn (outside the crop clip). */
   bubbleHost?: HTMLElement | null;
+  /** "Przezroczystość" of one signature while its slider moves. */
+  seeThrough?: { id: string; opacity: number } | null;
 }) {
   const { moveStamp, removeStamp } = useAppStore();
   const [live, setLive] = useState<{ id: string; box: Box } | null>(null);
@@ -45,6 +49,7 @@ export function StampLayer({
     e.preventDefault();
     e.stopPropagation();
     onSelect?.(s.id);
+    if (s.locked) return; // "Zablokuj": a touch only selects it (its bubble has "Odblokuj")
     const el = e.currentTarget;
     try {
       el.setPointerCapture?.(e.pointerId);
@@ -133,11 +138,23 @@ export function StampLayer({
     <>
       {(page.stamps ?? []).map((s) => {
         const b = live?.id === s.id ? live.box : s;
-        const handles = !editing || s.id === selectedId;
+        const selected = s.id === selectedId;
+        const handles = (!editing || selected) && !s.locked;
+        const opacity = seeThrough?.id === s.id ? seeThrough.opacity : s.opacity;
+        const cls = [
+          'stamp',
+          !handles && 'quiet',
+          !handles && passive && 'passive',
+          // "Pod spód": under the drawings (over them again while selected, so it can be moved)
+          s.under && !selected && 'under',
+          s.locked && 'locked',
+        ]
+          .filter(Boolean)
+          .join(' ');
         return (
           <div
             key={s.id}
-            className={handles ? 'stamp' : passive ? 'stamp quiet passive' : 'stamp quiet'}
+            className={cls}
             style={{
               left: r.left + b.x * r.width,
               top: r.top + b.y * r.height,
@@ -147,7 +164,13 @@ export function StampLayer({
             }}
             onPointerDown={startDrag(s, 'move')}
           >
-            <img src={s.src} alt={strings.signature} draggable={false} />
+            <img
+              src={s.src}
+              alt={strings.signature}
+              draggable={false}
+              style={opacity !== undefined && opacity < 1 ? { opacity } : undefined}
+            />
+            {editing && s.locked && <LockBadge />}
             {!editing && (
               <button
                 type="button"

@@ -6954,3 +6954,120 @@ button.live-camera-thumb {
 .switch-row.footer-row {
   justify-content: flex-start;
 }
+
+/* "Pod spód": a signature under the drawings (z-index of .mark-layer is 2) */
+.stamp.under {
+  z-index: 1;
+}
+.stamp.locked {
+  cursor: default;
+}
+/* "Zablokuj": a small lock on the item, only in Edytuj */
+.lock-badge {
+  position: absolute;
+  top: -9px;
+  right: -9px;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--pv-float, #1e1e20);
+  color: var(--pv-text, #fff);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+  pointer-events: none;
+}
+/* ⋯ in the bubble: over / under and lock, then other pages */
+.mark-bubble-more {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.mark-bubble-layers {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.mark-bubble-layers .mark-bubble-wide {
+  justify-content: center;
+}
+.mark-bubble-lock {
+  grid-column: 1 / -1;
+}
+.mark-bubble-more > .mark-bubble-row {
+  flex-wrap: nowrap;
+}
+.mark-bubble-note {
+  padding: 0 2px;
+  font-size: 13px;
+  color: color-mix(in srgb, var(--pv-text, #fff) 65%, transparent);
+  white-space: nowrap;
+}
+.mark-bubble-opacity {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+  min-width: 240px;
+}
+.mark-bubble-opacity .straighten-row input[type='range'] {
+  min-height: 36px;
+}
+.mark-bubble-opacity .straighten-value {
+  min-width: 44px;
+}
+
+/* "− 100% +" and "Dopasuj" in the corner of the page in Edytuj (same look as Zaznacz / Filtr / Obróć) */
+.zoom-controls {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  z-index: 7;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  pointer-events: none;
+}
+.zoom-controls > * {
+  pointer-events: auto;
+}
+.zoom-controls .quick-actions {
+  --card: var(--pv-float);
+  --text: var(--pv-text);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+}
+.zoom-controls .quick-item {
+  height: 38px;
+}
+.zoom-steps .quick-item {
+  padding: 0 11px;
+}
+.zoom-steps .quick-item:disabled {
+  opacity: 0.35;
+}
+.zoom-level {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 52px;
+  font-size: 14px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--pv-text);
+}
+
+/* "Ustawiony na linii · Cofnij" after a text was put on a dotted line */
+.snap-note .mark-bubble-row {
+  flex-wrap: nowrap;
+  gap: 10px;
+  white-space: nowrap;
+  font-size: 14px;
+}
+.snap-note svg {
+  color: #34c759;
+  flex: none;
+}
+.snap-note .mark-bubble-wide {
+  min-height: 34px;
+}

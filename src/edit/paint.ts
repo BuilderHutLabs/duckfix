@@ -1,4 +1,5 @@
-import type { Box, Mark, Stamp } from '../model/document';
+import type { Box, Mark, Page, Stamp } from '../model/document';
+import { stampsOver, stampsUnder } from './layers';
 import { CROSS_PATH, INK, LINE_HEIGHT, TICK_PATH, fontFrac, textFont } from './text';
 import { HEAD_FRAC, HIGHLIGHT, HIGHLIGHT_ALPHA, HIGHLIGHT_FRAC, PEN_FRAC, arrowHead, penFrac } from './draw';
 
@@ -123,9 +124,22 @@ export async function paintStamps(ctx: CanvasRenderingContext2D, stamps: Stamp[]
     const sw = s.w * w;
     const sh = s.h * h;
     ctx.save();
+    if (s.opacity !== undefined && s.opacity < 1) ctx.globalAlpha = s.opacity; // "Przezroczystość"
     ctx.translate(s.x * w + sw / 2, s.y * h + sh / 2);
     ctx.rotate(((s.rot ?? 0) * Math.PI) / 180);
     ctx.drawImage(img, -sw / 2, -sh / 2, sw, sh);
     ctx.restore();
   }
+}
+
+/** Everything put on a page, in the order it lies: signatures "Pod spód", the drawings, the other signatures. */
+export async function paintPageItems(
+  ctx: CanvasRenderingContext2D,
+  page: Pick<Page, 'stamps' | 'marks'>,
+  w: number,
+  h: number,
+): Promise<void> {
+  await paintStamps(ctx, stampsUnder(page.stamps), w, h);
+  paintMarks(ctx, page.marks, w, h);
+  await paintStamps(ctx, stampsOver(page.stamps), w, h);
 }

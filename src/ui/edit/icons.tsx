@@ -32,6 +32,14 @@ const PATHS = {
   textBg: 'M3 5h18v14H3zM8 15l4-8 4 8M9.5 12h5',
   hand: 'M3 17c2-1 3-6 5-6s0 6 2 6 3-8 5-8-1 8 1 8 3-2 5-3',
   straighten: 'M4 20L20 4M4 12h16M12 4v16',
+  opacity: 'M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18zM12 3v18M12 7.5h6.5M12 12h9M12 16.5h6.5',
+  front: 'M9 9h11v11H9zM6 15H4V4h11v2',
+  back: 'M4 4h11v11H4zM18 9h2v11H9v-2',
+  lock: 'M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4',
+  unlock: 'M5 11h14v10H5zM8 11V7a4 4 0 0 1 7.6-1.8',
+  plus: 'M12 5v14M5 12h14',
+  minus: 'M5 12h14',
+  fit: 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5',
 } as const;
 
 export type IconName = keyof typeof PATHS;
