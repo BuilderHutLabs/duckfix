@@ -1,10 +1,13 @@
+import { useEffect, useRef, useState } from 'react';
 import { isFlagged, useAppStore } from './store';
 import { strings } from './strings';
+import { removeWithMotion } from './gridMotion';
 import { IconDuplicate, IconFileOut, IconLook, IconRotate, IconRotateLeft, IconShare, IconTrash } from './icons';
 
 /** Bottom bar of the review screen: save (or share) normally, rotate / remove while selecting. */
 export function ActionBar() {
   const s = useAppStore();
+  const saved = useSavedFlash(s.savedAt);
 
   // "Kolejność stron": the pages are moved by hand; one button ends it
   if (s.tool === 'reorder') {
@@ -27,7 +30,12 @@ export function ActionBar() {
         <button type="button" className="btn" onClick={() => s.endTool()}>
           {strings.cancel}
         </button>
-        <button type="button" className="btn btn-danger" disabled={n === 0 || all} onClick={() => s.remove(s.selection)}>
+        <button
+          type="button"
+          className="btn btn-danger"
+          disabled={n === 0 || all}
+          onClick={() => removeWithMotion(s.selection, () => s.remove(s.selection))}
+        >
           {n ? strings.deleteCount(n) : strings.toolDelete}
         </button>
       </footer>
@@ -89,7 +97,7 @@ export function ActionBar() {
           {tool(strings.pageLook, <IconLook />, () => s.openFilterSheet(s.selection))}
           {tool(strings.duplicate, <IconDuplicate />, () => s.duplicate(s.selection))}
           {tool(strings.selectToPdf, <IconFileOut />, () => s.openSaveSheet(s.selection))}
-          {tool(strings.remove, <IconTrash />, () => s.remove(s.selection), true)}
+          {tool(strings.remove, <IconTrash />, () => removeWithMotion(s.selection, () => s.remove(s.selection)), true)}
         </div>
         <button type="button" className="btn select-done" onClick={() => s.toggleSelecting()}>
           {strings.selectDone}
@@ -102,7 +110,8 @@ export function ActionBar() {
     <footer className="action-bar">
       {s.exportReady ? (
         // separate tap: the share sheet needs a fresh user activation after a long export
-        <button type="button" className="btn btn-primary" onClick={() => void s.shareExport()}>
+        <button type="button" className={saved ? 'btn btn-primary saved-flash' : 'btn btn-primary'} onClick={() => void s.shareExport()}>
+          {saved && <CheckDraw />}
           {s.exportSend ? strings.sendNow : strings.shareExport}
         </button>
       ) : s.busy === 'exporting' ? (
@@ -137,14 +146,63 @@ export function ActionBar() {
           )}
           <button
             type="button"
-            className="btn btn-primary"
             disabled={s.busy !== null || s.phase === 'analyzing' || s.doc.pages.length === 0}
+            className={saved ? 'btn btn-primary saved-flash' : 'btn btn-primary'}
+            // the tick says "Zapisano" for a moment; the button stays "Zapisz PDF"
+            aria-label={saved ? strings.save : undefined}
             onClick={() => s.openSaveSheet()}
           >
-            {strings.save}
+            {saved ? (
+              <>
+                <CheckDraw />
+                {strings.savedShort}
+              </>
+            ) : (
+              strings.save
+            )}
           </button>
         </>
       )}
     </footer>
+  );
+}
+
+/** How long the button says it is done (ms). */
+const SAVED_MS = 1800;
+
+/**
+ * True for a moment after the file is ready (to share) or saved / shared: the main button shows a
+ * tick drawn with a pulse, so the end of saving is felt.
+ */
+function useSavedFlash(savedAt: number): boolean {
+  const [on, setOn] = useState(false);
+  const seen = useRef(savedAt);
+  useEffect(() => {
+    if (savedAt === seen.current) return;
+    seen.current = savedAt;
+    setOn(true);
+    const t = window.setTimeout(() => setOn(false), SAVED_MS);
+    return () => window.clearTimeout(t);
+  }, [savedAt]);
+  return on;
+}
+
+/** A tick drawn in one stroke. */
+function CheckDraw() {
+  return (
+    <svg
+      className="check-draw"
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="3"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M5 12.5l4.5 4.5L19 7.5" />
+    </svg>
   );
 }

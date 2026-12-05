@@ -1,4 +1,13 @@
-import { useEffect, useRef, useState, useSyncExternalStore, type PointerEvent as ReactPointerEvent } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type PointerEvent as ReactPointerEvent,
+} from 'react';
+import { canAnimate, thumbOf } from './motion';
 import { effectiveRotation } from '../model/document';
 import { releaseCanvas, renderPage } from '../imaging/render';
 import { applyCanvasFilter } from '../imaging/filter';
@@ -81,6 +90,8 @@ const DOUBLE_TAP_MS = 320;
 const DOUBLE_TAP_ZOOM = 2;
 /** "Auto" in Prostuj: how long the angle glides to its place (ms). */
 const AUTO_GLIDE_MS = 550;
+/** The page growing out of its thumbnail as the preview opens (ms). */
+const GROW_MS = 320;
 type Zoom = { z: number; x: number; y: number };
 const NO_ZOOM: Zoom = { z: 1, x: 0, y: 0 };
 
@@ -101,6 +112,20 @@ function measureText(line: string, px: number, style: { bold?: boolean; font?: '
   if (!measureCtx) return line.length * (style.bold ? 0.6 : 0.55) * px;
   measureCtx.font = textFont(style, px);
   return measureCtx.measureText(line).width;
+}
+
+/**
+ * The transform that lays the page shown in the stage (fitted, centred) over a thumbnail's picture:
+ * the same page, so only the size and the place change.
+ */
+function thumbTransform(stage: HTMLElement, thumb: DOMRect): string {
+  const s = stage.getBoundingClientRect();
+  // the page fills the stage the way the thumbnail's picture fills its box: the same shape, fitted
+  const k = Math.min(s.width / thumb.width, s.height / thumb.height);
+  const scale = 1 / k;
+  const dx = thumb.left + thumb.width / 2 - (s.left + s.width / 2);
+  const dy = thumb.top + thumb.height / 2 - (s.top + s.height / 2);
+  return `translate(${dx}px, ${dy}px) scale(${scale})`;
 }
 
 /** Full-screen view of one page, rotated the way it will be saved. */
@@ -172,6 +197,8 @@ export function PagePreview({ pageIds, render = renderPage, cache }: Props) {
   /** For a double tap in the preview. */
   const tapStart = useRef<{ id: number; x: number; y: number } | null>(null);
   const lastTap = useRef<{ x: number; y: number; t: number } | null>(null);
+  /** Until when the page grows out of its thumbnail: the sharp render waits, so the motion stays smooth. */
+  const growUntil = useRef(0);
   /** The frame of the angle gliding after "Auto" in Prostuj. */
   const glide = useRef(0);
   const pinch = useRef<{ d0: number; mx: number; my: number; from: Zoom } | null>(null);
@@ -276,6 +303,10 @@ export function PagePreview({ pageIds, render = renderPage, cache }: Props) {
     void (async () => {
       let canvas: HTMLCanvasElement | null = null;
       try {
+        // the heavy render waits for the page to finish growing out of its thumbnail
+        const wait = growUntil.current - performance.now();
+        if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+        if (cancelled) return;
         canvas = await render(source, sourceRef, previewMaxSide());
         if (cancelled) return;
         applyCanvasFilter(canvas, look);
@@ -302,18 +333,78 @@ export function PagePreview({ pageIds, render = renderPage, cache }: Props) {
   const prevId = index > 0 ? pageIds[index - 1] : null;
   const nextId = index >= 0 && index < pageIds.length - 1 ? pageIds[index + 1] : null;
 
-  useBackLayer(open, closePreview); // the phone's Back closes the preview
+  /** The page goes back into its thumbnail as the preview closes (where it is seen and motion is welcome). */
+  const closing = useRef(false);
+  const closeToThumb = useCallback(() => {
+    const stage = stageRef.current;
+    const box = previewId !== null && canAnimate(stage) ? thumbOf(previewId) : null;
+    if (!stage || !box || closing.current) return closePreview();
+    closing.current = true;
+    const t = thumbTransform(stage, box);
+    stage.style.animation = 'none';
+    const a = stage.animate(
+      [
+        { transform: 'none', opacity: 1 },
+        { transform: t, opacity: 0.35 },
+      ],
+      {
+        duration: 240,
+        easing: 'cubic-bezier(0.4, 0, 0.6, 1)',
+        fill: 'forwards',
+      },
+    );
+    dialog.current?.animate([{ backgroundColor: getComputedStyle(dialog.current).backgroundColor }, { backgroundColor: 'transparent' }], {
+      duration: 240,
+      fill: 'forwards',
+    });
+    dialog.current
+      ?.querySelectorAll('.preview-bar, .preview-actions, .edit-tools')
+      .forEach((el) => (el as HTMLElement).animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: 'forwards' }));
+    const done = () => {
+      closing.current = false;
+      closePreview();
+    };
+    a.onfinish = done;
+    a.oncancel = done;
+  }, [previewId, closePreview]);
+  // the page grows out of its thumbnail as the preview opens
+  const grownFor = useRef<string | null>(null);
+  useLayoutEffect(() => {
+    if (!open || previewId === null || grownFor.current === previewId) return;
+    const first = grownFor.current === null;
+    grownFor.current = previewId;
+    const stage = stageRef.current;
+    const box = first && canAnimate(stage) ? thumbOf(previewId) : null;
+    if (!stage || !box) return;
+    stage.style.animation = 'none'; // instead of the plain zoom-in
+    growUntil.current = performance.now() + GROW_MS + 40;
+    stage.animate(
+      [
+        { transform: thumbTransform(stage, box), opacity: 0.4 },
+        { transform: 'none', opacity: 1 },
+      ],
+      {
+        duration: GROW_MS,
+        easing: 'cubic-bezier(0.2, 0.9, 0.3, 1)',
+      },
+    );
+  }, [open, previewId]);
+  useEffect(() => {
+    if (!open) grownFor.current = null;
+  }, [open]);
+
+  useBackLayer(open, closeToThumb); // the phone's Back closes the preview
 
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') closePreview();
+      if (e.key === 'Escape') closeToThumb();
       else if (e.key === 'ArrowLeft' && prevId) openPreview(prevId);
       else if (e.key === 'ArrowRight' && nextId) openPreview(nextId);
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  }, [open, prevId, nextId, closePreview, openPreview]);
+  }, [open, prevId, nextId, closeToThumb, openPreview]);
 
   const thumb = useSyncExternalStore(
     (cb) => (cache && pageId !== null ? cache.subscribe(pageId, cb) : noSubscribe()),
@@ -764,7 +855,7 @@ export function PagePreview({ pageIds, render = renderPage, cache }: Props) {
           </div>
         ) : (
           <div className="preview-bar-side">
-            <button type="button" className="btn btn-icon preview-btn" aria-label={strings.close} onClick={guarded(closePreview)}>
+            <button type="button" className="btn btn-icon preview-btn" aria-label={strings.close} onClick={guarded(closeToThumb)}>
               <IconClose />
             </button>
           </div>

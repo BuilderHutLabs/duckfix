@@ -53,6 +53,7 @@ export const pl = {
   compressTitle: 'Kompresuj PDF',
   compressGo: 'Kompresuj',
   compressNow: (size: string) => `Teraz: ${size}`,
+  compressedReady: 'Plik jest gotowy i mniejszy.',
   compressedNotice: (name: string, before: string, after: string) => `Zapisano „${name}”: było ${before}, jest ${after}.`,
   sizeCustom: 'Własny limit',
   sizeCustomField: 'Limit w MB',
@@ -219,6 +220,7 @@ export const pl = {
   inAppWarning: 'Ta wbudowana przeglądarka (np. Messenger) nie zapisuje plików PDF.',
   openInChrome: 'Otwórz w Chrome',
   openInSafariHint: 'Dotknij ⋯ w rogu ekranu i wybierz „Otwórz w Safari”.',
+  savedShort: 'Zapisano',
   savedNotice: (name: string, size: string) => `Zapisano plik „${name}” (${size}) w folderze Pobrane.`,
 
   saveOptions: 'Zapisz PDF',

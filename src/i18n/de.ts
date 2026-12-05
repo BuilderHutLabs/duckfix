@@ -46,6 +46,7 @@ export const de: Strings = {
   compressTitle: 'PDF komprimieren',
   compressGo: 'Komprimieren',
   compressNow: (size) => `Jetzt: ${size}`,
+  compressedReady: 'Die Datei ist fertig und kleiner.',
   compressedNotice: (name, before, after) => `„${name}“ gespeichert: vorher ${before}, jetzt ${after}.`,
   sizeCustom: 'Eigenes Limit',
   sizeCustomField: 'Limit in MB',
@@ -211,6 +212,7 @@ export const de: Strings = {
   inAppWarning: 'Dieser eingebaute Browser (z. B. Messenger) kann keine PDF-Dateien speichern.',
   openInChrome: 'In Chrome öffnen',
   openInSafariHint: 'Tippe auf ⋯ in der Bildschirmecke und wähle „In Safari öffnen“.',
+  savedShort: 'Gespeichert',
   savedNotice: (name, size) => `„${name}“ (${size}) wurde unter Downloads gespeichert.`,
 
   saveOptions: 'PDF speichern',

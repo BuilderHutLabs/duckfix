@@ -48,6 +48,15 @@ describe('save sheet', () => {
     expect(size(strings.sizeOffice).getAttribute('aria-pressed')).toBe('true');
   });
 
+  it('saved: the main button draws a tick and says "Zapisano" for a moment', async () => {
+    const { store } = setup();
+    await act(() => store.export({ size: 'best', ocr: false, format: 'pdf' }));
+    const btn = saveButton();
+    expect(btn.classList.contains('saved-flash')).toBe(true);
+    expect(btn.textContent).toContain(strings.savedShort);
+    expect(btn.querySelector('.check-draw')).toBeTruthy();
+  });
+
   it('"Najlepsza jakość" saves once at full quality', async () => {
     const { deps, store } = setup();
     await act(() => store.export({ size: 'best', ocr: false, format: 'pdf' }));
@@ -402,6 +411,10 @@ describe('PDF tools in the save sheet: only their part of it', () => {
     expect(store.getState().notice).toContain(strings.compressedNotice('x', formatSize(1), formatSize(400)).split('„')[0]);
     expect(store.getState().notice).toContain(formatSize(400));
     expect(store.getState().tool).toBeNull();
+    // under the note: the size from before to after, and a bar
+    await waitFor(() => expect(document.querySelector('.size-meter')).toBeTruthy());
+    expect(document.querySelector('.size-meter')!.getAttribute('aria-label')).toContain(formatSize(400));
+    expect(document.querySelector('.size-meter-bar span')).toBeTruthy();
   });
 
   it('Zaszyfruj: the password field at once; no saving without a password; the password reaches the file', async () => {

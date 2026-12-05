@@ -91,6 +91,10 @@ export interface AppState {
   previewId: string | null;
   /** The preview opens straight in "Edytuj" with this tool ("Popraw tekst" from the start screen). */
   previewTool: 'fixText' | null;
+  /** When a file was last saved or shared (the main button ticks): a time, or 0. */
+  savedAt: number;
+  /** "Kompresuj": how big the file was and is, shown under its notice (counting down). */
+  sizeChange: { from: number; to: number; notice: string } | null;
   canUndo: boolean;
   canRedo: boolean;
   busy: 'opening' | 'exporting' | null;
@@ -349,6 +353,8 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
     filterFlagged: false,
     previewId: null,
     previewTool: null,
+    savedAt: 0,
+    sizeChange: null,
     canUndo: false,
     canRedo: false,
     busy: null,
@@ -1308,13 +1314,14 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
           if (ready) {
             exportedDoc = history.present;
             const over = tooBig(files.reduce((s, f) => s + f.size, 0)).trim();
-            set({ busy: null, exportProgress: null, exportReady: files, exportSend: send, notice: over || null });
+            set({ busy: null, exportProgress: null, exportReady: files, exportSend: send, notice: over || null, savedAt: Date.now() });
           } else {
             const saved = downloadAll(files);
             const bytes = files.reduce((s, f) => s + f.size, 0);
             set({
               busy: null,
               exportProgress: null,
+              savedAt: Date.now(),
               notice:
                 strings.savedNotice(saved.length === 1 ? saved[0].name : `${base} (${saved.length})`, formatSize(bytes)) + tooBig(bytes),
             });
@@ -1361,8 +1368,19 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
         const out = files.length === 1 ? files[0] : files;
         if (ready) {
           exportedDoc = history.present;
-          const note = [over, ocrFailed ? strings.ocrUnavailable : ''].filter(Boolean).join(' ');
-          set({ busy: null, exportProgress: null, exportReady: out, exportSend: send, notice: note || null });
+          const bytes = files.reduce((n, f) => n + f.size, 0);
+          const note = [compressing ? strings.compressedReady : '', over, ocrFailed ? strings.ocrUnavailable : '']
+            .filter(Boolean)
+            .join(' ');
+          set({
+            busy: null,
+            exportProgress: null,
+            exportReady: out,
+            exportSend: send,
+            notice: note || null,
+            savedAt: Date.now(),
+            sizeChange: compressing ? { from: sizeBefore, to: bytes, notice: note } : null,
+          });
         } else {
           const done = downloadAll(files);
           const size = formatSize(files.reduce((n, f) => n + f.size, 0));
@@ -1370,10 +1388,13 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
           const saved = compressing
             ? strings.compressedNotice(savedName, formatSize(sizeBefore), size)
             : strings.savedNotice(savedName, size);
+          const note = [saved, over, ocrFailed ? strings.ocrUnavailable : ''].filter(Boolean).join(' ');
           set({
             busy: null,
             exportProgress: null,
-            notice: [saved, over, ocrFailed ? strings.ocrUnavailable : ''].filter(Boolean).join(' '),
+            savedAt: Date.now(),
+            notice: note,
+            sizeChange: compressing ? { from: sizeBefore, to: files.reduce((n, f) => n + f.size, 0), notice: note } : null,
           });
         }
       } catch (e) {
@@ -1393,7 +1414,7 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
         const result = await deps.share(file);
         if (result !== 'cancelled' && state.exportReady === file) {
           exportedDoc = null;
-          set({ exportReady: null, exportSend: false });
+          set({ exportReady: null, exportSend: false, savedAt: Date.now() });
         }
       } catch {
         set({ error: strings.exportError });

@@ -101,6 +101,7 @@ export const PageThumb = memo(function PageThumb({
     <div
       ref={setNodeRef}
       className="cell"
+      data-page={page.id}
       style={{ transform: transform ? `translate3d(${transform.x}px, ${transform.y}px, 0)` : undefined, transition }}
     >
       {onInsertBefore && (

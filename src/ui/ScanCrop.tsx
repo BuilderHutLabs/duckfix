@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { findSheet, loadPhoto, previewScale, warpPreview, warpToBlob, type Photo } from '../scan/warp';
 import { defaultQuad, fullQuad, type Quad } from '../scan/quad';
+import { motionOk } from './motion';
 import { openCamera, receiptPaper, takenByHand } from './camera';
 import { storageKey } from '../config';
 import type { ScanFilter, ScanLook } from '../scan/enhance';
@@ -94,6 +95,11 @@ export function ScanCrop({ file }: { file: File }) {
   const [lens, setLens] = useState<number | null>(null);
   const stage = useRef<HTMLDivElement>(null);
   const [box, setBox] = useState({ left: 0, top: 0, scale: 1 });
+  /** The corners as they are drawn while they snap from the photo's edges onto the sheet found. */
+  const [snapping, setSnapping] = useState<Quad | null>(null);
+  const snapFrame = useRef(0);
+  /** "Gotowe": the straightened page grows out of the outline before the screen closes. */
+  const [flatten, setFlatten] = useState<{ from: Rect; to: Rect } | null>(null);
   /** the photo is handed to a running warp; the warp closes it, not the unmount */
   const handedOff = useRef(false);
 
@@ -110,7 +116,9 @@ export function ScanCrop({ file }: { file: File }) {
         if (!alive) return p.close();
         setPhoto(p);
         // "Ręcznie": the user frames the page by hand, from the whole photo (a receipt: from the receipt found)
-        setQuad(startQuad(file, p));
+        const found = startQuad(file, p);
+        setQuad(found);
+        snapCorners(fullQuad(p.width, p.height), found);
       })
       .catch(() => {
         if (alive) {
@@ -124,6 +132,23 @@ export function ScanCrop({ file }: { file: File }) {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [file]);
+
+  /** The corners fly from the photo's edges onto the sheet found and settle with a small bounce. */
+  const snapCorners = (from: Quad, to: Quad) => {
+    cancelAnimationFrame(snapFrame.current);
+    if (!motionOk() || from.every((p, i) => p.x === to[i].x && p.y === to[i].y)) return setSnapping(null);
+    const t0 = performance.now();
+    const step = () => {
+      const k = Math.min(1, (performance.now() - t0) / SNAP_MS);
+      // ease out with a slight overshoot ("back")
+      const c = 1.55;
+      const e = 1 + (c + 1) * Math.pow(k - 1, 3) + c * Math.pow(k - 1, 2);
+      setSnapping(k < 1 ? (from.map((p, i) => ({ x: p.x + (to[i].x - p.x) * e, y: p.y + (to[i].y - p.y) * e })) as Quad) : null);
+      if (k < 1) snapFrame.current = requestAnimationFrame(step);
+    };
+    snapFrame.current = requestAnimationFrame(step);
+  };
+  useEffect(() => () => cancelAnimationFrame(snapFrame.current), []);
 
   // preview of the straightened page with the chosen look (after a drag ends, not on every move)
   useEffect(() => {
@@ -168,6 +193,8 @@ export function ScanCrop({ file }: { file: File }) {
     const el = e.currentTarget;
     el.setPointerCapture?.(e.pointerId);
     setDragging(true);
+    cancelAnimationFrame(snapFrame.current);
+    setSnapping(null);
     const move = (ev: PointerEvent) => {
       if (ev.pointerType === 'touch') setLens(i);
       const r = stage.current!.getBoundingClientRect();
@@ -249,7 +276,31 @@ export function ScanCrop({ file }: { file: File }) {
 
   /** Straightens the page and adds it; `next` opens the camera again for the following sheet. */
   const accept = (next: boolean) => {
-    if (!photo || !quad) return;
+    if (!photo || !quad || flatten) return;
+    // "Gotowe": the straightened page grows out of the outline first (the next photo opens at once instead)
+    if (!next && !flatten && preview && pts && stage.current && motionOk()) {
+      const xs = pts.map((p) => p.x);
+      const ys = pts.map((p) => p.y);
+      const from = {
+        left: Math.min(...xs),
+        top: Math.min(...ys),
+        width: Math.max(...xs) - Math.min(...xs),
+        height: Math.max(...ys) - Math.min(...ys),
+      };
+      // the page's shape: the outline's mean side lengths
+      const len = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(b.x - a.x, b.y - a.y);
+      const w = (len(pts[0], pts[1]) + len(pts[3], pts[2])) / 2;
+      const h = (len(pts[0], pts[3]) + len(pts[1], pts[2])) / 2;
+      const r = stage.current.getBoundingClientRect();
+      const k = Math.min((r.width - 32) / w, (r.height - 32) / h);
+      const to = { width: w * k, height: h * k, left: (r.width - w * k) / 2, top: (r.height - h * k) / 2 };
+      setFlatten({ from, to });
+      // the page is straightened at once, as before; only the screen stays a moment for the motion
+      addThis(s.scanIndex);
+      if (isCard && !cardLater) finishCard(s.scanIndex);
+      window.setTimeout(() => s.nextScan(!isCard), FLATTEN_MS);
+      return;
+    }
     if (next) openCamera(); // straight from the tap: the browser needs the user gesture
     addThis(s.scanIndex);
     if (isCard && !cardLater) finishCard(s.scanIndex);
@@ -301,7 +352,7 @@ export function ScanCrop({ file }: { file: File }) {
   const waiting = s.scanQueue.length > 0;
   const position = s.scanTotal - s.scanQueue.length;
 
-  const pts = quad?.map((p) => ({ x: box.left + p.x * box.scale, y: box.top + p.y * box.scale }));
+  const pts = (snapping ?? quad)?.map((p) => ({ x: box.left + p.x * box.scale, y: box.top + p.y * box.scale }));
   const long = !!photo && isLong(photo);
   /** the corners, then the middles of the top and bottom edges (a long receipt's edge handles) */
   const spots = pts && [
@@ -346,7 +397,7 @@ export function ScanCrop({ file }: { file: File }) {
           <span className="scan-hint">{strings.cropHint}</span>
         </div>
       </div>
-      <div className="scan-stage" ref={stage}>
+      <div className={flatten ? 'scan-stage flattening' : 'scan-stage'} ref={stage}>
         {photo && <img className="scan-photo" src={photo.url} alt="" draggable={false} />}
         {pts && (
           <>
@@ -379,7 +430,8 @@ export function ScanCrop({ file }: { file: File }) {
             ))}
           </>
         )}
-        {preview && <ScanPreview src={preview} />}
+        {preview && !flatten && <ScanPreview src={preview} />}
+        {flatten && preview && <FlattenPage src={preview} from={flatten.from} to={flatten.to} />}
         {photo && spots && lens !== null && (
           <div
             className="loupe"
@@ -446,6 +498,38 @@ export function ScanCrop({ file }: { file: File }) {
 }
 
 /** Small line icons of the crop bar (24 px grid). */
+type Rect = { left: number; top: number; width: number; height: number };
+/** The corners snapping onto the sheet found (ms). */
+const SNAP_MS = 520;
+/** The page growing out of the outline after "Gotowe" (ms). */
+const FLATTEN_MS = 460;
+
+/**
+ * The straightened page, laid over the outline, growing into a flat, upright page in the middle.
+ * Moved by transform only, so it keeps going while the phone straightens the photo.
+ */
+function FlattenPage({ src, from, to }: { src: string; from: Rect; to: Rect }) {
+  const el = useRef<HTMLImageElement>(null);
+  useLayoutEffect(() => {
+    const img = el.current;
+    if (!img || typeof img.animate !== 'function') return;
+    const sx = from.width / to.width;
+    const sy = from.height / to.height;
+    const dx = from.left - to.left;
+    const dy = from.top - to.top;
+    img.animate(
+      [
+        { transform: `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})`, opacity: 0.4 },
+        { transform: 'none', opacity: 1 },
+      ],
+      { duration: FLATTEN_MS - 40, easing: 'cubic-bezier(0.2, 0.9, 0.3, 1)', fill: 'forwards' },
+    );
+  }, [from, to]);
+  return (
+    <img ref={el} className="scan-flatten" src={src} alt="" style={{ left: to.left, top: to.top, width: to.width, height: to.height }} />
+  );
+}
+
 const ICON = {
   skip: 'M4 12a8 8 0 0 1 14-5.3M18 3v4h-4M20 12a8 8 0 0 1-14 5.3',
   retake: 'M3 8h3l2-3h8l2 3h3v11H3zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',

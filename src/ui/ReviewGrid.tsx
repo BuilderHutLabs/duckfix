@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { playGrid, removeWithMotion } from './gridMotion';
 import { dndText } from './dndText';
 import { DndContext, MouseSensor, TouchSensor, closestCenter, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core';
 import { SortableContext, rectSortingStrategy } from '@dnd-kit/sortable';
@@ -56,6 +57,8 @@ export function ReviewGrid() {
   const visibleKey = visible.map(({ page }) => page.id).join('|');
   // Stable array identity: a new one would re-render every sortable thumb.
   const items = useMemo(() => (visibleKey ? visibleKey.split('|') : []), [visibleKey]);
+  // pages taken out: the others glide into their room
+  useLayoutEffect(() => playGrid(), [visibleKey]);
 
   // Stable callbacks (read the latest store through a ref) so React.memo can skip unchanged thumbs.
   const latest = useRef(s);
@@ -104,7 +107,16 @@ export function ReviewGrid() {
       {reordering && <p className="grid-note delete-hint">{strings.reorderHint}</p>}
       {blankCount > 0 && ((!s.selecting && !s.rotating) || s.tool === 'delete' || (s.rotating && s.filterFlagged)) && (
         <div className="blank-bar">
-          <button type="button" className="capsule blank-capsule" onClick={() => s.removeBlankPages()}>
+          <button
+            type="button"
+            className="capsule blank-capsule"
+            onClick={() =>
+              removeWithMotion(
+                s.doc.pages.filter((p) => p.flags.includes('blank')).map((p) => p.id),
+                () => s.removeBlankPages(),
+              )
+            }
+          >
             {strings.removeBlank(blankCount)}
           </button>
         </div>

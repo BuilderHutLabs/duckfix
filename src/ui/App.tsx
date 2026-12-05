@@ -10,6 +10,7 @@ import { Toolbar } from './Toolbar';
 import { QuickActions } from './QuickActions';
 import { EditorTips } from './Tips';
 import { DuckArt } from './DuckLogo';
+import { SizeMeter } from './SizeMeter';
 import { DuckTour } from './DuckTour';
 import { IconClose } from './icons';
 import { ActionBar } from './ActionBar';
@@ -244,12 +245,20 @@ function ErrorBanner() {
 }
 
 function NoticeBanner() {
-  const { notice, dismissNotice } = useAppStore();
+  const { notice, dismissNotice, sizeChange } = useAppStore();
   if (!notice) return null;
+  const size = sizeChange && sizeChange.notice === notice ? sizeChange : null;
   return (
     <div className="notice-banner duck-note" role="status">
       <DuckArt size={34} />
-      <span>{notice}</span>
+      {size ? (
+        <div className="notice-sized">
+          <span>{notice}</span>
+          <SizeMeter from={size.from} to={size.to} />
+        </div>
+      ) : (
+        <span>{notice}</span>
+      )}
       <NoteClose onClick={dismissNotice} />
     </div>
   );

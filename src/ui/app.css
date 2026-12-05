@@ -768,8 +768,29 @@ button.capsule.on {
   outline-offset: 1px;
 }
 .thumb.dragging {
-  opacity: 0.6;
   z-index: 5;
+}
+/* "Kolejność stron": the page held by the finger is lifted (bigger, a deep shadow, a slight tilt) */
+.cell:has(.thumb.dragging) {
+  z-index: 5;
+}
+.thumb.dragging .thumb-box {
+  transform: scale(1.08) rotate(-2deg);
+  /* the shadow follows the page, not its square box */
+  filter: drop-shadow(0 14px 16px rgba(0, 0, 0, 0.35));
+  transition:
+    transform 0.18s cubic-bezier(0.3, 1.4, 0.5, 1),
+    filter 0.18s ease;
+}
+.thumb .thumb-box {
+  transition:
+    transform 0.22s ease,
+    filter 0.22s ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  .thumb.dragging .thumb-box {
+    transform: none;
+  }
 }
 
 .thumb-box {
@@ -7521,4 +7542,139 @@ button.live-camera-thumb {
 .auto-icon .fx-spark {
   background: var(--accent);
   box-shadow: 0 0 0 1px #fff;
+}
+
+/* Saved: the main button draws a tick and sends out a soft ring */
+.btn.saved-flash {
+  position: relative;
+  gap: 8px;
+  animation: saved-pop 0.45s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+.btn.saved-flash::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 55%, transparent);
+  animation: saved-ring 0.9s ease-out;
+  pointer-events: none;
+}
+.check-draw {
+  flex: none;
+}
+.check-draw path {
+  stroke-dasharray: 24;
+  stroke-dashoffset: 24;
+  animation: check-draw 0.42s 0.08s ease-out forwards;
+}
+@keyframes saved-pop {
+  40% {
+    transform: scale(1.04);
+  }
+}
+@keyframes saved-ring {
+  to {
+    box-shadow: 0 0 0 14px transparent;
+  }
+}
+@keyframes check-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+/* one more document than last time: the count on "Dokumenty" jumps */
+.home-docs-count.bump {
+  animation: docs-bump 0.6s cubic-bezier(0.3, 1.6, 0.5, 1) 0.35s;
+}
+@keyframes docs-bump {
+  35% {
+    transform: translateY(-5px) scale(1.25);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .btn.saved-flash,
+  .btn.saved-flash::after,
+  .home-docs-count.bump {
+    animation: none;
+  }
+  .check-draw path {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+}
+
+/* "Kompresuj": the size counting down under the duck's note */
+.notice-sized {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.size-meter {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.size-meter-row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-variant-numeric: tabular-nums;
+}
+.size-meter-from {
+  color: var(--text-2);
+  text-decoration: line-through;
+}
+.size-meter-arrow {
+  color: var(--text-2);
+}
+.size-meter-now {
+  font-size: 18px;
+  font-weight: 800;
+}
+.size-meter-less {
+  margin-left: auto;
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 800;
+  color: #fff;
+  background: var(--accent);
+}
+.size-meter-bar {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--fill);
+  overflow: hidden;
+}
+.size-meter-bar span {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--accent-grad, var(--accent));
+}
+
+/* scan: after "Gotowe" the straightened page grows out of the outline; the photo fades behind it */
+.scan-flatten {
+  position: absolute;
+  z-index: 6;
+  border-radius: 3px;
+  object-fit: fill;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+  pointer-events: none;
+}
+.scan-stage .scan-photo,
+.scan-stage .scan-outline,
+.scan-stage .scan-handle {
+  transition: opacity 0.3s ease;
+}
+.scan-stage.flattening .scan-photo,
+.scan-stage.flattening .scan-outline,
+.scan-stage.flattening .scan-handle {
+  opacity: 0.12;
+}
+.scan-flatten {
+  transform-origin: 0 0;
+  will-change: transform;
 }

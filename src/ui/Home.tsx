@@ -15,6 +15,9 @@ import { useBackdropClose } from './backdrop';
 import { useBackLayer } from './backStack';
 import type { Tool } from './store';
 
+/** The number of documents when the start screen was last left (-1: not yet this visit). */
+let lastDocsCount = -1;
+
 export const FILE_ACCEPT = 'application/pdf,image/*';
 
 /** "Narzędzia PDF" on the start screen, "Popraw skan" first (it is what DuckFix does). */
@@ -258,6 +261,19 @@ export function Home() {
   }, []);
   const panel = useRef<HTMLElement>(null);
   useSpringPull(panel);
+  // a document more than when the start screen was left: the count jumps (also when the list comes a moment later)
+  const [docsBump, setDocsBump] = useState(false);
+  const docsNow = useRef(library.length);
+  docsNow.current = library.length;
+  useEffect(() => {
+    if (lastDocsCount >= 0 && library.length > lastDocsCount) setDocsBump(true);
+  }, [library.length]);
+  useEffect(
+    () => () => {
+      lastDocsCount = docsNow.current; // remembered as the start screen is left
+    },
+    [],
+  );
 
   return (
     <main className="home">
@@ -273,7 +289,7 @@ export function Home() {
           <button type="button" className="home-docs" aria-label={strings.docsShort(library.length)} onClick={openDocs}>
             <IconDocs />
             {strings.docsButton}
-            <span className="home-docs-count" aria-hidden="true">
+            <span className={docsBump ? 'home-docs-count bump' : 'home-docs-count'} aria-hidden="true">
               {library.length}
             </span>
           </button>
