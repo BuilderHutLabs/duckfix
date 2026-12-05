@@ -13,7 +13,7 @@ import { FILE_ACCEPT } from './Home';
 import { isSinglePhoto } from './camera';
 
 /** "Narzędzia dla tego dokumentu" ("Popraw skan" fixes a file as it opens: on the start screen only). */
-const EDITOR_TOOLS: readonly Tool[] = ['compress', 'encrypt', 'merge', 'split', 'delete', 'reorder', 'convert'];
+const EDITOR_TOOLS: readonly Tool[] = ['compress', 'encrypt', 'merge', 'split', 'delete', 'reorder', 'convert', 'fixtext'];
 
 const MenuIcon = ({ d }: { d: string }) => (
   <span className="menu-row-icon" aria-hidden="true">

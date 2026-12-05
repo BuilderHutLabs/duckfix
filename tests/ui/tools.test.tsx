@@ -40,6 +40,14 @@ describe('PDF tools under ⋯ in the editor', () => {
     expect(screen.getByRole('button', { name: strings.pageLook })).toBeTruthy();
   });
 
+  it('Popraw tekst: the first page opens straight in Edytuj with the tool on', async () => {
+    const store = editor();
+    fireEvent.click(tile(strings.toolFixText));
+    expect(store.getState().previewId).toBe('p1');
+    await waitFor(() => expect(screen.getByRole('button', { name: strings.editDone })).toBeTruthy());
+    expect(screen.getByRole('button', { name: strings.fixManual })).toBeTruthy();
+  });
+
   it('Kompresuj closes the menu and opens its sheet', () => {
     editor();
     fireEvent.click(tile(strings.toolCompress));

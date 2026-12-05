@@ -335,3 +335,21 @@ describe('Powiększanie: the panel moves up and down with a finger', () => {
     expect(parseFloat(dock().style.top)).toBeGreaterThan(0);
   });
 });
+
+describe('Powiększanie: the panel always fits', () => {
+  it('a handle moved to the very bottom opens into a whole panel, moved up enough to be seen', () => {
+    localStorage.setItem('duckfix-zoom-panel-at', '0.95');
+    localStorage.setItem('duckfix-zoom-panel', '0');
+    // the open panel is 300 px tall on the 700 px stage
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function (this: HTMLElement) {
+      return this.classList.contains('zoom-dock') ? (this.querySelector('.zoom-panel') ? 300 : 66) : 0;
+    });
+    openPreview();
+    const dock = () => document.querySelector('.zoom-dock') as HTMLElement;
+    // the handle (66 px) fits at 95 %: (33 + 8) / 700 = 5.9 % from the edge
+    expect(parseFloat(dock().style.top)).toBeCloseTo(94.1, 0);
+    fireEvent.click(screen.getByRole('button', { name: strings.zoomShow }));
+    // the panel: its middle at most 1 - (150 + 8) / 700 = 77.4 %
+    expect(parseFloat(dock().style.top)).toBeCloseTo(77.4, 0);
+  });
+});

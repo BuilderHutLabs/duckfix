@@ -1,4 +1,4 @@
-import { useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { storageKey } from '../../config';
 import { strings } from '../strings';
 import { Icon } from './icons';
@@ -49,6 +49,25 @@ export function ZoomPanel({ z, max, onIn, onOut, onFit }: { z: number; max: numb
     }
   });
   const dock = useRef<HTMLDivElement>(null);
+  /** The range the middle of the panel may take so the whole of it is seen (fractions of the area). */
+  const range = (el: HTMLElement) => {
+    const h = el.parentElement?.getBoundingClientRect().height ?? 0;
+    if (!h) return { lo: 0, hi: 1 };
+    const room = (el.offsetHeight / 2 + EDGE_PX) / h;
+    return { lo: Math.min(room, 0.5), hi: Math.max(1 - room, 0.5) };
+  };
+  // a handle moved to the very edge opens into a taller panel, or the window got smaller: back into view
+  useLayoutEffect(() => {
+    const fit = () => {
+      const el = dock.current;
+      if (!el) return;
+      const { lo, hi } = range(el);
+      setAt((v) => Math.min(hi, Math.max(lo, v)));
+    };
+    fit();
+    window.addEventListener('resize', fit);
+    return () => window.removeEventListener('resize', fit);
+  }, [open, z > 1]); // "Dopasuj" makes the panel taller too
   /** Drags the panel up and down with a finger; a tap without moving stays a tap on its button. */
   const onDown = (e: ReactPointerEvent<HTMLDivElement>) => {
     const el = dock.current;
@@ -58,9 +77,7 @@ export function ZoomPanel({ z, max, onIn, onOut, onFit }: { z: number; max: numb
     const from = at;
     let moving = false;
     let pos = from;
-    const room = (el.offsetHeight / 2 + EDGE_PX) / area.height;
-    const lo = Math.min(room, 0.5);
-    const hi = Math.max(1 - room, 0.5);
+    const { lo, hi } = range(el);
     const move = (ev: PointerEvent) => {
       if (ev.pointerId !== e.pointerId) return;
       const dy = ev.clientY - y0;
