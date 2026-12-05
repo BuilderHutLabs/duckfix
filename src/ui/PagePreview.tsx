@@ -21,7 +21,7 @@ import { replaceBoxes, sampleColors, uncovered, type FixLine, type FixWord, type
 import { cropUrl, grayOf, pageImage } from './edit/pageGray';
 import { findLine, textOnLine, type Gray, type WriteLine } from '../edit/lines';
 import { EditLoupe } from './edit/EditLoupe';
-import { Icon } from './edit/icons';
+import { ZoomPanel } from './edit/ZoomPanel';
 import { CropFrame } from './edit/CropFrame';
 import { cropClip } from './edit/MarksSvg';
 import { footerPlace, pageFooter } from '../edit/footer';
@@ -73,6 +73,9 @@ const MAX_ZOOM = 4;
 const ZOOM_STEP = 1.5;
 /** How long "Ustawiony na linii · Cofnij" stays (ms). */
 const SNAP_NOTE_MS = 4000;
+/** Two taps this close in time are a double tap (ms); it zooms in this much. */
+const DOUBLE_TAP_MS = 320;
+const DOUBLE_TAP_ZOOM = 2;
 type Zoom = { z: number; x: number; y: number };
 const NO_ZOOM: Zoom = { z: 1, x: 0, y: 0 };
 
@@ -159,6 +162,11 @@ export function PagePreview({ pageIds, render = renderPage, cache }: Props) {
   const [zoom, setZoom] = useState<Zoom>(NO_ZOOM);
   /** Fingers on the page in Edytuj, and the pinch they make once there are two. */
   const fingers = useRef(new Map<number, { x: number; y: number; target: EventTarget | null }>());
+  /** One finger moving a zoomed page in the preview. */
+  const pan = useRef<{ id: number; x: number; y: number; from: Zoom; moved: boolean } | null>(null);
+  /** For a double tap in the preview. */
+  const tapStart = useRef<{ id: number; x: number; y: number } | null>(null);
+  const lastTap = useRef<{ x: number; y: number; t: number } | null>(null);
   const pinch = useRef<{ d0: number; mx: number; my: number; from: Zoom } | null>(null);
   const pinchDone = useRef(false);
   const callingOff = useRef(false);
@@ -534,7 +542,7 @@ export function PagePreview({ pageIds, render = renderPage, cache }: Props) {
 
   /** A finger swipe sideways on the page (not while editing or zoomed in) shows the next / previous page. */
   const onSwipeStart = (e: ReactPointerEvent<HTMLDivElement>) => {
-    if (editing || straight !== null || !e.isPrimary || (e.target !== e.currentTarget && e.target !== imgRef.current)) return;
+    if (editing || zoom.z > 1 || straight !== null || !e.isPrimary || (e.target !== e.currentTarget && e.target !== imgRef.current)) return;
     swipe.current = { x: e.clientX, y: e.clientY, id: e.pointerId };
   };
   const onSwipeEnd = (e: ReactPointerEvent<HTMLDivElement>) => {
@@ -558,7 +566,24 @@ export function PagePreview({ pageIds, render = renderPage, cache }: Props) {
     return { d: Math.hypot(b.x - a.x, b.y - a.y), mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 };
   };
   const onFingerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
-    if (!editing || e.pointerType === 'mouse') return;
+    if (straight !== null || (e.target as Element | null)?.closest?.('.zoom-dock')) return;
+    if (!editing) {
+      // the preview: two fingers zoom, one finger (or the mouse) moves a zoomed page
+      if (e.pointerType === 'mouse' && zoom.z <= 1) return;
+      fingers.current.set(e.pointerId, { ...stagePoint(e), target: null });
+      if (fingers.current.size === 2) {
+        pan.current = null;
+        const p = pinchState();
+        pinch.current = { d0: p.d || 1, mx: p.mx, my: p.my, from: zoom };
+        pinchDone.current = true;
+      } else if (fingers.current.size === 1) {
+        const at = stagePoint(e);
+        pan.current = zoom.z > 1 ? { id: e.pointerId, x: at.x, y: at.y, from: zoom, moved: false } : null;
+        tapStart.current = { ...at, id: e.pointerId };
+      }
+      return;
+    }
+    if (e.pointerType === 'mouse') return;
     fingers.current.set(e.pointerId, { ...stagePoint(e), target: e.target });
     if (fingers.current.size === 2) {
       // the first finger had started drawing or placing: that is called off
@@ -586,6 +611,12 @@ export function PagePreview({ pageIds, render = renderPage, cache }: Props) {
     const f = fingers.current.get(e.pointerId);
     if (!f) return;
     Object.assign(f, stagePoint(e));
+    const pn = pan.current;
+    if (pn && pn.id === e.pointerId && fingers.current.size === 1) {
+      const at = stagePoint(e);
+      if (Math.hypot(at.x - pn.x, at.y - pn.y) > 6) pn.moved = true;
+      if (pn.moved) setZoom(clampZoom({ ...pn.from, x: pn.from.x + at.x - pn.x, y: pn.from.y + at.y - pn.y }));
+    }
     const st = pinch.current;
     if (st && fingers.current.size === 2) {
       const p = pinchState();
@@ -601,18 +632,41 @@ export function PagePreview({ pageIds, render = renderPage, cache }: Props) {
     }
     if (pinchDone.current) e.stopPropagation();
   };
-  /** "+" / "−": a step of the zoom around the middle of what is seen. */
-  const zoomBy = (k: number) => {
+  /** The zoomed page never leaves an empty edge in the stage. */
+  const clampZoom = (zz: Zoom): Zoom => {
     const w = rect?.stageW ?? 0;
     const h = rect?.stageH ?? 0;
+    return { z: zz.z, x: Math.min(0, Math.max(w * (1 - zz.z), zz.x)), y: Math.min(0, Math.max(h * (1 - zz.z), zz.y)) };
+  };
+  /** "+" / "−" (around the middle of what is seen) or a double tap (around the finger): a step of the zoom. */
+  const zoomAt = (k: number, at?: { x: number; y: number }) => {
+    const cx = at?.x ?? (rect?.stageW ?? 0) / 2;
+    const cy = at?.y ?? (rect?.stageH ?? 0) / 2;
     const z = Math.min(MAX_ZOOM, Math.max(1, Math.round(zoom.z * k * 1000) / 1000));
     if (z < 1.03) return setZoom(NO_ZOOM);
-    const px = (w / 2 - zoom.x) / zoom.z;
-    const py = (h / 2 - zoom.y) / zoom.z;
-    setZoom({ z, x: Math.min(0, Math.max(w * (1 - z), w / 2 - px * z)), y: Math.min(0, Math.max(h * (1 - z), h / 2 - py * z)) });
+    const px = (cx - zoom.x) / zoom.z;
+    const py = (cy - zoom.y) / zoom.z;
+    setZoom(clampZoom({ z, x: cx - px * z, y: cy - py * z }));
   };
   const onFingerUp = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (callingOff.current || !fingers.current.delete(e.pointerId)) return;
+    if (!editing) {
+      // a double tap on the preview: zoom in there, or back to the whole page
+      const t = tapStart.current;
+      const at = stagePoint(e);
+      const still = t && t.id === e.pointerId && !pinchDone.current && Math.hypot(at.x - t.x, at.y - t.y) < 12;
+      tapStart.current = null;
+      if (pan.current?.id === e.pointerId) pan.current = null;
+      if (still) {
+        const last = lastTap.current;
+        const now = Date.now();
+        if (last && now - last.t < DOUBLE_TAP_MS && Math.hypot(at.x - last.x, at.y - last.y) < 30) {
+          lastTap.current = null;
+          if (zoom.z > 1) setZoom(NO_ZOOM);
+          else zoomAt(DOUBLE_TAP_ZOOM, at);
+        } else lastTap.current = { ...at, t: now };
+      }
+    }
     if (fingers.current.size < 2) pinch.current = null;
     const wasPinch = pinchDone.current;
     if (fingers.current.size === 0) pinchDone.current = false;
@@ -853,39 +907,15 @@ export function PagePreview({ pageIds, render = renderPage, cache }: Props) {
         </div>
         {editing && <EditLoupe stage={stageRef.current} img={imgRef.current} zoom={zoom} />}
         {straight !== null && <div className="straighten-grid" aria-hidden="true" />}
-        {editing && (
-          <div className="zoom-controls">
-            {zoom.z > 1 ? (
-              <div className="quick-actions">
-                <button type="button" className="quick-item" onClick={() => setZoom(NO_ZOOM)}>
-                  <Icon name="fit" size={18} />
-                  <span>{strings.zoomFit}</span>
-                </button>
-              </div>
-            ) : (
-              <span />
-            )}
-            <div className="quick-actions zoom-steps" role="group" aria-label={strings.zoomLevel}>
-              <button
-                type="button"
-                className="quick-item"
-                aria-label={strings.zoomOut}
-                disabled={zoom.z <= 1}
-                onClick={() => zoomBy(1 / ZOOM_STEP)}
-              >
-                <Icon name="minus" size={18} />
-              </button>
-              <span className="zoom-level">{Math.round(zoom.z * 100)}%</span>
-              <button
-                type="button"
-                className="quick-item"
-                aria-label={strings.zoomIn}
-                disabled={zoom.z >= MAX_ZOOM}
-                onClick={() => zoomBy(ZOOM_STEP)}
-              >
-                <Icon name="plus" size={18} />
-              </button>
-            </div>
+        {straight === null && (
+          <div className="zoom-dock">
+            <ZoomPanel
+              z={zoom.z}
+              max={MAX_ZOOM}
+              onIn={() => zoomAt(ZOOM_STEP)}
+              onOut={() => zoomAt(1 / ZOOM_STEP)}
+              onFit={() => setZoom(NO_ZOOM)}
+            />
           </div>
         )}
       </div>

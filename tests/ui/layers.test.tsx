@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { App } from '../../src/ui/App';
 import { createAppStore } from '../../src/ui/store';
 import { strings } from '../../src/ui/strings';
@@ -215,9 +215,53 @@ describe('Powiększanie: − 100% + in the corner of the page', () => {
     expect(zoomEl().style.transform).toBe('');
   });
 
-  it('not shown outside Edytuj', () => {
+  it('also in the page preview (not only in Edytuj), but not while straightening', () => {
+    openPreview();
+    expect(steps().textContent).toContain('100%');
+    fireEvent.click(within(steps()).getByRole('button', { name: strings.zoomIn }));
+    expect(zoomEl().style.transform).toBe('translate(-125px, -175px) scale(1.5)');
+    fireEvent.click(screen.getByRole('button', { name: strings.straighten }));
+    expect(screen.queryByRole('group', { name: strings.zoomLevel })).toBeNull();
+  });
+
+  it('hides into a handle at the edge and comes back; hidden stays hidden next time', () => {
+    openPreview();
+    fireEvent.click(within(steps()).getByRole('button', { name: strings.zoomHide }));
+    expect(screen.queryByRole('group', { name: strings.zoomLevel })).toBeNull();
+    cleanup();
     openPreview();
     expect(screen.queryByRole('group', { name: strings.zoomLevel })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: strings.zoomShow }));
+    expect(steps()).toBeTruthy();
+  });
+
+  it('in the preview one finger moves a zoomed page, and a swipe does not change the page then', () => {
+    const store = openPreview(docWithFlags(2));
+    fireEvent.click(within(steps()).getByRole('button', { name: strings.zoomIn }));
+    const stage = document.querySelector('.preview-stage') as HTMLElement;
+    const t = { pointerType: 'touch', pointerId: 1, isPrimary: true };
+    fireEvent.pointerDown(stage, { clientX: 250, clientY: 350, ...t });
+    fireEvent.pointerMove(stage, { clientX: 200, clientY: 330, ...t });
+    fireEvent.pointerUp(stage, { clientX: 200, clientY: 330, ...t });
+    expect(zoomEl().style.transform).toBe('translate(-175px, -195px) scale(1.5)');
+    expect(store.getState().previewId).toBe('p1');
+  });
+
+  it('a double tap zooms in where it was, another one shows the whole page', () => {
+    openPreview();
+    const stage = document.querySelector('.preview-stage') as HTMLElement;
+    const tapAt = (x: number, y: number) => {
+      const t = { pointerType: 'touch', pointerId: 1, isPrimary: true, clientX: x, clientY: y };
+      fireEvent.pointerDown(stage, t);
+      fireEvent.pointerUp(stage, t);
+    };
+    tapAt(100, 100);
+    tapAt(100, 100);
+    // 200 % around (100, 100): that spot stays under the finger
+    expect(zoomEl().style.transform).toBe('translate(-100px, -100px) scale(2)');
+    tapAt(100, 100);
+    tapAt(100, 100);
+    expect(zoomEl().style.transform).toBe('');
   });
 });
 

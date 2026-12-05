@@ -436,6 +436,8 @@ export const es: Strings = {
   lockedItem: 'Bloqueado',
   zoomIn: 'Acercar',
   zoomFit: 'Ajustar',
+  zoomShow: 'Mostrar zoom',
+  zoomHide: 'Ocultar',
   zoomLevel: 'Zoom',
   onLine: 'Colocado en la línea',
   stampOwn: 'Mis sellos',

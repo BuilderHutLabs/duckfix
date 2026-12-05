@@ -429,6 +429,8 @@ export const en: Strings = {
   lockedItem: 'Locked',
   zoomIn: 'Zoom in',
   zoomFit: 'Fit',
+  zoomShow: 'Show zoom',
+  zoomHide: 'Hide',
   zoomLevel: 'Zoom',
   onLine: 'Placed on the line',
   stampOwn: 'My stamps',

@@ -429,6 +429,8 @@ export const de: Strings = {
   lockedItem: 'Gesperrt',
   zoomIn: 'Vergrößern',
   zoomFit: 'Einpassen',
+  zoomShow: 'Zoom zeigen',
+  zoomHide: 'Ausblenden',
   zoomLevel: 'Zoom',
   onLine: 'Auf die Linie gesetzt',
   stampOwn: 'Meine Stempel',

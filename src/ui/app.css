@@ -7017,44 +7017,83 @@ button.live-camera-thumb {
   min-width: 44px;
 }
 
-/* "− 100% +" and "Dopasuj" in the corner of the page in Edytuj (same look as Zaznacz / Filtr / Obróć) */
-.zoom-controls {
+/* Zoom at the right edge of the page (preview and Edytuj): a column, or a small handle when hidden */
+.preview-stage {
+  touch-action: none;
+}
+.zoom-dock {
   position: absolute;
-  left: 12px;
-  right: 12px;
-  bottom: 12px;
+  right: 0;
+  top: 50%;
   z-index: 7;
+  transform: translateY(-50%);
+}
+.zoom-panel,
+.zoom-handle {
+  color: var(--pv-text);
+  background: color-mix(in srgb, var(--pv-float) 94%, transparent);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.45);
+}
+.zoom-panel {
   display: flex;
-  justify-content: space-between;
-  align-items: flex-end;
-  pointer-events: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  width: 54px;
+  padding: 4px 4px 6px 6px;
+  border-radius: 18px 0 0 18px;
 }
-.zoom-controls > * {
-  pointer-events: auto;
+.zoom-panel button {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 40px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--accent);
+  cursor: pointer;
 }
-.zoom-controls .quick-actions {
-  --card: var(--pv-float);
-  --text: var(--pv-text);
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
-}
-.zoom-controls .quick-item {
-  height: 38px;
-}
-.zoom-steps .quick-item {
-  padding: 0 11px;
-}
-.zoom-steps .quick-item:disabled {
+.zoom-panel button:disabled {
   opacity: 0.35;
+  cursor: default;
+}
+.zoom-panel .zoom-hide {
+  height: 26px;
+  color: var(--pv-text-2);
 }
 .zoom-level {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 52px;
-  font-size: 14px;
+  padding: 3px 0;
+  font-size: 12.5px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   color: var(--pv-text);
+}
+.zoom-sep {
+  width: 28px;
+  height: 1px;
+  margin: 3px 0;
+  background: var(--pv-line);
+}
+.zoom-handle {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: 32px;
+  min-height: 66px;
+  padding: 8px 0;
+  border: 0;
+  border-radius: 14px 0 0 14px;
+  cursor: pointer;
+}
+.zoom-handle-level {
+  font-size: 9.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 
 /* "Ustawiony na linii · Cofnij" after a text was put on a dotted line */

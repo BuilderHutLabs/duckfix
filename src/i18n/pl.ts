@@ -437,6 +437,8 @@ export const pl = {
   lockedItem: 'Zablokowane',
   zoomIn: 'Powiększ',
   zoomFit: 'Dopasuj',
+  zoomShow: 'Pokaż powiększanie',
+  zoomHide: 'Schowaj',
   zoomLevel: 'Powiększenie',
   onLine: 'Ustawiony na linii',
   stampOwn: 'Moje pieczątki',
