@@ -1,0 +1,110 @@
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { App } from '../../src/ui/App';
+import { createAppStore } from '../../src/ui/store';
+import { strings } from '../../src/ui/strings';
+import { markTip } from '../../src/ui/Tips';
+import { docWithFlags, fakeDeps, source } from './fixtures';
+
+vi.mock('../../src/imaging/render', () => ({
+  renderPage: vi.fn(() => new Promise(() => {})),
+  releaseCanvas: vi.fn(),
+  getPdf: vi.fn(),
+  forgetPdf: vi.fn(async () => {}),
+}));
+vi.mock('../../src/ui/edit/pageGray', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../src/ui/edit/pageGray')>()),
+  pageImage: vi.fn(() => ({ width: 4, height: 4, data: new Uint8ClampedArray(64).fill(255) })),
+}));
+vi.mock('../../src/imaging/deskew', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../src/imaging/deskew')>()),
+  estimateSkew: vi.fn(() => ({ angleDeg: -1.73, score: 3 })),
+}));
+vi.mock('../../src/edit/imageInsert', () => ({
+  loadInsertImage: vi.fn(async () => ({ src: 'data:image/png;base64,AA', aspect: 2 })),
+}));
+
+/** jsdom has no layout: every element is 500×700 at the origin, so the page box is the whole stage. */
+function fakeLayout() {
+  vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue({
+    left: 0,
+    top: 0,
+    width: 500,
+    height: 700,
+    right: 500,
+    bottom: 700,
+    x: 0,
+    y: 0,
+    toJSON() {},
+  } as DOMRect);
+}
+
+function openPreview(doc = docWithFlags(1), opts: { tips?: boolean } = {}) {
+  fakeLayout();
+  if (!opts.tips) {
+    markTip('preview');
+    markTip('sign');
+  }
+  const store = createAppStore(fakeDeps());
+  store.load(doc, [source]);
+  render(<App store={store} />);
+  act(() => store.openPreview('p1'));
+  vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 1000); // past the preview's ghost-tap guard
+  return store;
+}
+const page = (store: ReturnType<typeof createAppStore>, i = 0) => store.getState().doc.pages[i];
+
+beforeEach(() => localStorage.clear());
+afterEach(() => vi.restoreAllMocks());
+
+const angle = () => document.querySelector('.ruler-value')!.textContent;
+function straighten(skew = 0) {
+  const doc = docWithFlags(1);
+  doc.pages[0] = { ...doc.pages[0], skewDeg: skew };
+  const store = openPreview(doc);
+  fireEvent.click(screen.getByRole('button', { name: strings.straighten }));
+  return store;
+}
+
+describe('Prostuj: the scale', () => {
+  it('a finger moves the scale under the pointer: to the left the angle grows, in steps of 0.1°', () => {
+    straighten();
+    const ruler = document.querySelector('.ruler') as HTMLElement;
+    fireEvent.pointerDown(ruler, { clientX: 250, pointerId: 1 });
+    fireEvent.pointerMove(ruler, { clientX: 230, pointerId: 1 });
+    fireEvent.pointerMove(ruler, { clientX: 222, pointerId: 1 }); // 28 px = 2°
+    fireEvent.pointerUp(ruler, { clientX: 222, pointerId: 1 });
+    expect(angle()).toBe('+2,0°');
+  });
+
+  it('near 0° it snaps to 0°', () => {
+    straighten();
+    const ruler = document.querySelector('.ruler') as HTMLElement;
+    fireEvent.pointerDown(ruler, { clientX: 250, pointerId: 1 });
+    fireEvent.pointerMove(ruler, { clientX: 247, pointerId: 1 });
+    fireEvent.pointerMove(ruler, { clientX: 248, pointerId: 1 });
+    fireEvent.pointerUp(ruler, { clientX: 248, pointerId: 1 });
+    expect(angle()).toBe('0,0°');
+  });
+
+  it('‹ › change it by 0.1°; 0° goes back to the start; Gotowe keeps it', () => {
+    const store = straighten(1.5);
+    expect(angle()).toBe('+1,5°');
+    fireEvent.click(screen.getByRole('button', { name: strings.straightenMore }));
+    expect(angle()).toBe('+1,6°');
+    fireEvent.click(screen.getByRole('button', { name: strings.straightenLess }));
+    fireEvent.click(screen.getByRole('button', { name: strings.straightenLess }));
+    expect(angle()).toBe('+1,4°');
+    const zero = screen.getByRole('button', { name: strings.straightenZero }) as HTMLButtonElement;
+    fireEvent.click(zero);
+    expect(angle()).toBe('0,0°');
+    expect(zero.disabled).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: strings.editDone }));
+    expect(page(store).skewDeg).toBe(0);
+  });
+
+  it('Auto straightens the page by itself', () => {
+    straighten();
+    fireEvent.click(screen.getByRole('button', { name: strings.straightenAuto }));
+    expect(angle()).toBe('−1,7°');
+  });
+});

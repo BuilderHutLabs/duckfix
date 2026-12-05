@@ -7257,3 +7257,143 @@ button.live-camera-thumb {
   border-radius: 50%;
   box-shadow: 0 0 0 2px var(--card), 0 0 0 3px var(--sep);
 }
+
+/* Prostuj: the angle on a scale under a fixed pointer */
+.straighten-ruler {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.ruler-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.ruler-chip,
+.ruler-chip-room {
+  min-width: 76px;
+}
+.ruler-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 17px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  background: var(--fill);
+  cursor: pointer;
+}
+.ruler-chip:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.ruler-chip.auto {
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+.ruler-value {
+  font-size: 26px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+.ruler-row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.ruler-step {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 46px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--text-2);
+  cursor: pointer;
+}
+.ruler-step:disabled {
+  opacity: 0.3;
+}
+.ruler {
+  position: relative;
+  flex: 1;
+  height: 54px;
+  overflow: hidden;
+  touch-action: none;
+  cursor: ew-resize;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent);
+}
+.ruler-scale {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 0;
+  transition: transform 0.06s linear;
+}
+.ruler-tick {
+  position: absolute;
+  bottom: 18px;
+  width: 1.4px;
+  height: 7px;
+  border-radius: 1px;
+  background: var(--text-2);
+  opacity: 0.8;
+  transform: translateX(-50%);
+}
+.ruler-tick.mid {
+  height: 11px;
+}
+.ruler-tick.big {
+  width: 2px;
+  height: 18px;
+}
+.ruler-tick.zero {
+  background: var(--accent);
+  opacity: 1;
+}
+.ruler-tick b {
+  position: absolute;
+  top: 21px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-2);
+  white-space: nowrap;
+}
+.ruler-tick.zero b {
+  color: var(--accent);
+}
+.ruler-pointer {
+  position: absolute;
+  left: 50%;
+  top: 2px;
+  bottom: 14px;
+  width: 3px;
+  margin-left: -1.5px;
+  border-radius: 2px;
+  background: var(--accent);
+  pointer-events: none;
+}
+.ruler-pointer::before {
+  content: '';
+  position: absolute;
+  top: -2px;
+  left: 50%;
+  margin-left: -6px;
+  border-left: 6px solid transparent;
+  border-right: 6px solid transparent;
+  border-top: 7px solid var(--accent);
+}

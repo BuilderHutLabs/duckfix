@@ -22,6 +22,9 @@ import { cropUrl, grayOf, pageImage } from './edit/pageGray';
 import { findLine, textOnLine, type Gray, type WriteLine } from '../edit/lines';
 import { EditLoupe } from './edit/EditLoupe';
 import { ZoomPanel } from './edit/ZoomPanel';
+import { StraightenRuler } from './edit/StraightenRuler';
+import { MIN_SKEW_SCORE, estimateSkew } from '../imaging/deskew';
+import { toGray } from '../imaging/gray';
 import { CropFrame } from './edit/CropFrame';
 import { cropClip } from './edit/MarksSvg';
 import { footerPlace, pageFooter } from '../edit/footer';
@@ -673,6 +676,14 @@ export function PagePreview({ pageIds, render = renderPage, cache }: Props) {
     if (wasPinch) e.stopPropagation();
   };
 
+  /** "Auto" in Prostuj: the tilt of the lines of text, read from the page as it is turned (not straightened). */
+  const autoStraight = () => {
+    const img = pageImage(imgRef.current, effectiveRotation(page));
+    const est = img ? estimateSkew(toGray(img.data as Uint8ClampedArray, img.width, img.height), { maxDeg: MAX_SKEW }) : null;
+    if (!est || est.score < MIN_SKEW_SCORE) return showError(strings.straightenNoAuto);
+    setStraight(Math.round(est.angleDeg * 10) / 10);
+  };
+
   const duplicateStamp = (s: Stamp) => {
     const id = crypto.randomUUID();
     addStamp(page.id, { ...s, id, x: Math.min(1 - s.w, s.x + 0.03), y: Math.min(1 - s.h, s.y + 0.03) });
@@ -1099,19 +1110,7 @@ export function PagePreview({ pageIds, render = renderPage, cache }: Props) {
       {!editing && straight !== null && (
         <div className="straighten-bar">
           <p className="straighten-hint">{strings.straightenHint}</p>
-          <div className="straighten-row">
-            <input
-              type="range"
-              min={-MAX_SKEW}
-              max={MAX_SKEW}
-              step={0.1}
-              value={straight}
-              aria-label={strings.straightenAngle}
-              aria-valuetext={`${straight.toFixed(1)}°`}
-              onChange={(e) => setStraight(Number(e.target.value))}
-            />
-            <span className="straighten-value">{`${straight > 0 ? '+' : ''}${straight.toLocaleString(currentLanguage(), { minimumFractionDigits: 1, maximumFractionDigits: 1 })}°`}</span>
-          </div>
+          <StraightenRuler value={straight} min={-MAX_SKEW} max={MAX_SKEW} onChange={setStraight} onAuto={autoStraight} />
           <div className="straighten-actions">
             <button type="button" className="btn" onClick={() => setStraight(null)}>
               {strings.cancel}
