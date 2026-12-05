@@ -7027,6 +7027,15 @@ button.live-camera-thumb {
   top: 50%;
   z-index: 7;
   transform: translateY(-50%);
+  touch-action: none;
+}
+/* the panel moves up and down with a finger: a small grip says so */
+.zoom-grip {
+  width: 18px;
+  height: 4px;
+  margin-top: 4px;
+  border-radius: 2px;
+  background: var(--pv-grip, rgba(255, 255, 255, 0.25));
 }
 .zoom-panel,
 .zoom-handle {

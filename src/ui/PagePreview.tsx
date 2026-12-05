@@ -908,15 +908,13 @@ export function PagePreview({ pageIds, render = renderPage, cache }: Props) {
         {editing && <EditLoupe stage={stageRef.current} img={imgRef.current} zoom={zoom} />}
         {straight !== null && <div className="straighten-grid" aria-hidden="true" />}
         {straight === null && (
-          <div className="zoom-dock">
-            <ZoomPanel
-              z={zoom.z}
-              max={MAX_ZOOM}
-              onIn={() => zoomAt(ZOOM_STEP)}
-              onOut={() => zoomAt(1 / ZOOM_STEP)}
-              onFit={() => setZoom(NO_ZOOM)}
-            />
-          </div>
+          <ZoomPanel
+            z={zoom.z}
+            max={MAX_ZOOM}
+            onIn={() => zoomAt(ZOOM_STEP)}
+            onOut={() => zoomAt(1 / ZOOM_STEP)}
+            onFit={() => setZoom(NO_ZOOM)}
+          />
         )}
       </div>
       {editing && (

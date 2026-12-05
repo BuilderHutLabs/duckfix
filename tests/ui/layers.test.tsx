@@ -306,3 +306,32 @@ describe('Pisanie na kropkach', () => {
     expect(screen.queryByRole('status', { name: strings.onLine })).toBeNull();
   });
 });
+
+describe('Powiększanie: the panel moves up and down with a finger', () => {
+  const dock = () => document.querySelector('.zoom-dock') as HTMLElement;
+  const drag = (el: Element, from: number, to: number) => {
+    fireEvent.pointerDown(el, { clientX: 480, clientY: from, pointerId: 3, pointerType: 'touch' });
+    fireEvent.pointerMove(el, { clientX: 480, clientY: (from + to) / 2, pointerId: 3, pointerType: 'touch' });
+    fireEvent.pointerMove(el, { clientX: 480, clientY: to, pointerId: 3, pointerType: 'touch' });
+    fireEvent.pointerUp(el, { clientX: 480, clientY: to, pointerId: 3, pointerType: 'touch' });
+  };
+
+  it('dragged along the edge it stays there, also next time; a tap still zooms', () => {
+    openPreview();
+    expect(dock().style.top).toBe('50%');
+    drag(dock(), 350, 210); // 140 px up on a 700 px stage
+    expect(dock().style.top).toBe('30%');
+    cleanup();
+    openPreview();
+    expect(dock().style.top).toBe('30%');
+    fireEvent.click(screen.getByRole('button', { name: strings.zoomIn }));
+    expect((document.querySelector('.preview-zoom') as HTMLElement).style.transform).toContain('scale(1.5)');
+  });
+
+  it('the hidden handle moves too, and never leaves the page', () => {
+    openPreview();
+    fireEvent.click(screen.getByRole('button', { name: strings.zoomHide }));
+    drag(screen.getByRole('button', { name: strings.zoomShow }), 350, -500);
+    expect(parseFloat(dock().style.top)).toBeGreaterThan(0);
+  });
+});

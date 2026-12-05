@@ -1,9 +1,14 @@
-import { useState } from 'react';
+import { useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { storageKey } from '../../config';
 import { strings } from '../strings';
 import { Icon } from './icons';
 
 const KEY = storageKey('duckfix-zoom-panel');
+const POS_KEY = storageKey('duckfix-zoom-panel-at');
+/** A finger moving this far (px) drags the panel instead of tapping its button. */
+const DRAG_PX = 6;
+/** Room kept between the panel and the top / bottom of the page (px). */
+const EDGE_PX = 8;
 const MAG = 'M11 4.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM20 20l-4.3-4.3';
 
 const Line = ({ d, size = 18, width = 2 }: { d: string; size?: number; width?: number }) => (
@@ -34,6 +39,68 @@ export function ZoomPanel({ z, max, onIn, onOut, onFit }: { z: number; max: numb
       return true;
     }
   });
+  /** Where the panel sits along the edge: its middle, as a fraction of the page area's height. */
+  const [at, setAt] = useState(() => {
+    try {
+      const v = Number(localStorage.getItem(POS_KEY));
+      return v > 0 && v < 1 ? v : 0.5;
+    } catch {
+      return 0.5;
+    }
+  });
+  const dock = useRef<HTMLDivElement>(null);
+  /** Drags the panel up and down with a finger; a tap without moving stays a tap on its button. */
+  const onDown = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const el = dock.current;
+    const area = el?.parentElement?.getBoundingClientRect();
+    if (!el || !area?.height) return;
+    const y0 = e.clientY;
+    const from = at;
+    let moving = false;
+    let pos = from;
+    const room = (el.offsetHeight / 2 + EDGE_PX) / area.height;
+    const lo = Math.min(room, 0.5);
+    const hi = Math.max(1 - room, 0.5);
+    const move = (ev: PointerEvent) => {
+      if (ev.pointerId !== e.pointerId) return;
+      const dy = ev.clientY - y0;
+      if (!moving && Math.abs(dy) < DRAG_PX) return;
+      if (!moving) {
+        moving = true;
+        try {
+          el.setPointerCapture?.(e.pointerId);
+        } catch {
+          // a pointer the browser no longer tracks
+        }
+      }
+      pos = Math.min(hi, Math.max(lo, from + dy / area.height));
+      setAt(pos);
+    };
+    const up = (ev: PointerEvent) => {
+      if (ev.pointerId !== e.pointerId) return;
+      el.removeEventListener('pointermove', move);
+      el.removeEventListener('pointerup', up);
+      el.removeEventListener('pointercancel', up);
+      if (!moving) return;
+      // the click that follows the finger must not press the button under it
+      const swallow = (c: Event) => c.stopPropagation();
+      el.addEventListener('click', swallow, { capture: true, once: true });
+      window.setTimeout(() => el.removeEventListener('click', swallow, { capture: true }), 400);
+      try {
+        localStorage.setItem(POS_KEY, String(Math.round(pos * 1000) / 1000));
+      } catch {
+        // private mode
+      }
+    };
+    el.addEventListener('pointermove', move);
+    el.addEventListener('pointerup', up);
+    el.addEventListener('pointercancel', up);
+  };
+  const docked = (child: ReactNode) => (
+    <div ref={dock} className="zoom-dock" style={{ top: `${Math.round(at * 1000) / 10}%` }} onPointerDown={onDown}>
+      {child}
+    </div>
+  );
   const show = (v: boolean) => {
     setOpen(v);
     try {
@@ -43,14 +110,14 @@ export function ZoomPanel({ z, max, onIn, onOut, onFit }: { z: number; max: numb
     }
   };
   if (!open) {
-    return (
+    return docked(
       <button type="button" className="zoom-handle" aria-label={strings.zoomShow} title={strings.zoomShow} onClick={() => show(true)}>
         <Line d={MAG} size={17} />
         {z > 1 ? <span className="zoom-handle-level">{Math.round(z * 100)}%</span> : <Line d="M15 6l-6 6 6 6" size={12} width={2.6} />}
-      </button>
+      </button>,
     );
   }
-  return (
+  return docked(
     <div className="zoom-panel" role="group" aria-label={strings.zoomLevel}>
       <button type="button" className="zoom-hide" aria-label={strings.zoomHide} title={strings.zoomHide} onClick={() => show(false)}>
         <Line d="M9 6l6 6-6 6" size={14} width={2.6} />
@@ -70,6 +137,7 @@ export function ZoomPanel({ z, max, onIn, onOut, onFit }: { z: number; max: numb
           </button>
         </>
       )}
-    </div>
+      <span className="zoom-grip" aria-hidden="true" />
+    </div>,
   );
 }
