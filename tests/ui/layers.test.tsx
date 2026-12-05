@@ -353,3 +353,36 @@ describe('Powiększanie: the panel always fits', () => {
     expect(parseFloat(dock().style.top)).toBeCloseTo(77.4, 0);
   });
 });
+
+describe('Powiększanie: the capsule goes to either side', () => {
+  const dock = () => document.querySelector('.zoom-dock') as HTMLElement;
+  const fling = (el: Element, from: [number, number], to: [number, number]) => {
+    fireEvent.pointerDown(el, { clientX: from[0], clientY: from[1], pointerId: 4, pointerType: 'touch' });
+    fireEvent.pointerMove(el, { clientX: (from[0] + to[0]) / 2, clientY: (from[1] + to[1]) / 2, pointerId: 4, pointerType: 'touch' });
+    fireEvent.pointerMove(el, { clientX: to[0], clientY: to[1], pointerId: 4, pointerType: 'touch' });
+    fireEvent.pointerUp(el, { clientX: to[0], clientY: to[1], pointerId: 4, pointerType: 'touch' });
+  };
+
+  it('thrown to the left half it stays at the left edge, also next time; back to the right the same way', () => {
+    openPreview();
+    expect(dock().classList.contains('left')).toBe(false);
+    fling(dock(), [470, 350], [60, 350]); // the stage is 500 px wide
+    expect(dock().classList.contains('left')).toBe(true);
+    cleanup();
+    openPreview();
+    expect(dock().classList.contains('left')).toBe(true);
+    fling(dock(), [30, 350], [440, 350]);
+    expect(dock().classList.contains('left')).toBe(false);
+  });
+
+  it('the hidden lens goes along, and Dopasuj shows only when zoomed in', () => {
+    openPreview();
+    expect(screen.queryByRole('button', { name: strings.zoomFit })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: strings.zoomIn }));
+    expect(screen.getByRole('button', { name: strings.zoomFit })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: strings.zoomHide }));
+    fling(screen.getByRole('button', { name: strings.zoomShow }), [470, 350], [40, 350]);
+    expect(dock().classList.contains('left')).toBe(true);
+    expect(screen.getByRole('button', { name: strings.zoomShow }).textContent).toContain('150%');
+  });
+});

@@ -7023,86 +7023,139 @@ button.live-camera-thumb {
 }
 .zoom-dock {
   position: absolute;
-  right: 0;
+  right: 12px;
   top: 50%;
   z-index: 7;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
   transform: translateY(-50%);
   touch-action: none;
+  transition: translate 0.2s ease;
 }
-/* the panel moves up and down with a finger: a small grip says so */
-.zoom-grip {
-  width: 18px;
-  height: 4px;
-  margin-top: 4px;
-  border-radius: 2px;
-  background: var(--pv-grip, rgba(255, 255, 255, 0.25));
+.zoom-dock.left {
+  right: auto;
+  left: 12px;
 }
+.zoom-dock.dragging {
+  transition: none;
+}
+.zoom-dock.dragging .zoom-panel,
+.zoom-dock.dragging .zoom-lens {
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.24);
+}
+/* a floating capsule of frosted glass, the level lit in the accent colour */
 .zoom-panel,
-.zoom-handle {
+.zoom-lens,
+.zoom-fit {
+  border: 1px solid var(--pv-line);
   color: var(--pv-text);
-  background: color-mix(in srgb, var(--pv-float) 94%, transparent);
-  -webkit-backdrop-filter: blur(14px);
-  backdrop-filter: blur(14px);
-  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.45);
+  background: color-mix(in srgb, var(--pv-float) 80%, transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(1.6);
+  backdrop-filter: blur(18px) saturate(1.6);
+  box-shadow:
+    0 10px 30px rgba(0, 0, 0, 0.16),
+    0 2px 6px rgba(0, 0, 0, 0.06);
 }
 .zoom-panel {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 2px;
-  width: 54px;
-  padding: 4px 4px 6px 6px;
-  border-radius: 18px 0 0 18px;
+  width: 50px;
+  padding: 4px 0 6px;
+  border-radius: 25px;
 }
 .zoom-panel button {
   display: grid;
   place-items: center;
-  width: 42px;
+  width: 40px;
   height: 40px;
   border: 0;
-  border-radius: 12px;
+  border-radius: 50%;
   background: transparent;
-  color: var(--accent);
+  color: var(--pv-text);
   cursor: pointer;
 }
 .zoom-panel button:disabled {
-  opacity: 0.35;
+  opacity: 0.3;
   cursor: default;
 }
 .zoom-panel .zoom-hide {
-  height: 26px;
+  height: 28px;
+  border-radius: 12px;
   color: var(--pv-text-2);
 }
+.zoom-grip {
+  display: flex;
+  gap: 3px;
+  padding: 5px 0 4px;
+}
+.zoom-grip i {
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: var(--pv-text-2);
+  opacity: 0.6;
+}
 .zoom-level {
-  padding: 3px 0;
-  font-size: 12.5px;
-  font-weight: 700;
+  width: 40px;
+  margin: 3px 0;
+  padding: 5px 0;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 800;
   font-variant-numeric: tabular-nums;
+  text-align: center;
   color: var(--pv-text);
+  background: var(--pv-chip);
+}
+.zoom-level.on {
+  color: #fff;
+  background: var(--accent);
 }
 .zoom-sep {
-  width: 28px;
+  width: 24px;
   height: 1px;
   margin: 3px 0;
   background: var(--pv-line);
 }
-.zoom-handle {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  width: 32px;
-  min-height: 66px;
-  padding: 8px 0;
-  border: 0;
-  border-radius: 14px 0 0 14px;
+.zoom-fit {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  color: var(--accent);
   cursor: pointer;
 }
-.zoom-handle-level {
-  font-size: 9.5px;
-  font-weight: 700;
+.zoom-lens {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  cursor: pointer;
+}
+.zoom-badge {
+  position: absolute;
+  top: -6px;
+  right: -8px;
+  min-width: 34px;
+  padding: 2px 5px;
+  border-radius: 10px;
+  font-size: 10.5px;
+  font-weight: 800;
   font-variant-numeric: tabular-nums;
+  color: #fff;
+  background: var(--accent);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+}
+.zoom-dock.left .zoom-badge {
+  right: auto;
+  left: -8px;
 }
 
 /* "Ustawiony na linii · Cofnij" after a text was put on a dotted line */
