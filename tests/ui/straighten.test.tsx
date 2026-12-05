@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { App } from '../../src/ui/App';
 import { createAppStore } from '../../src/ui/store';
 import { strings } from '../../src/ui/strings';
@@ -102,9 +102,11 @@ describe('Prostuj: the scale', () => {
     expect(page(store).skewDeg).toBe(0);
   });
 
-  it('Auto straightens the page by itself', () => {
+  it('Auto straightens the page by itself: the angle glides there, the button sparkles', async () => {
     straighten();
-    fireEvent.click(screen.getByRole('button', { name: strings.straightenAuto }));
-    expect(angle()).toBe('−1,7°');
+    const auto = screen.getByRole('button', { name: strings.straightenAuto });
+    fireEvent.click(auto);
+    expect(auto.classList.contains('play')).toBe(true);
+    await waitFor(() => expect(angle()).toBe('−1,7°'));
   });
 });

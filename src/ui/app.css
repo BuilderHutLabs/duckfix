@@ -7397,3 +7397,97 @@ button.live-camera-thumb {
   border-right: 6px solid transparent;
   border-top: 7px solid var(--accent);
 }
+
+/* Auto in Prostuj: a light sweeps over it once when the screen opens; a tap spins its stars and sends sparks out */
+.ruler-chip.auto {
+  position: relative;
+  overflow: hidden;
+}
+.ruler-chip.auto::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, 0.75) 50%, transparent 70%);
+  transform: translateX(-120%);
+  animation: auto-sweep 1.1s ease-out 0.45s 1;
+  pointer-events: none;
+}
+.ruler-chip.auto.play::after {
+  animation: none;
+}
+.ruler-auto-icon {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+}
+.ruler-chip.auto.play .ruler-auto-icon > svg {
+  animation: auto-spin 0.6s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+.ruler-chip.auto.play {
+  animation: auto-pop 0.35s ease-out;
+}
+.auto-spark {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 4px;
+  height: 4px;
+  margin: -2px 0 0 -2px;
+  border-radius: 50%;
+  background: var(--accent);
+  opacity: 0;
+}
+.ruler-chip.auto.play .auto-spark {
+  animation: auto-spark 0.6s ease-out;
+}
+.auto-spark.a {
+  --to: translate(-11px, -10px);
+}
+.auto-spark.b {
+  --to: translate(12px, -8px);
+}
+.auto-spark.c {
+  --to: translate(3px, 12px);
+}
+@keyframes auto-sweep {
+  to {
+    transform: translateX(120%);
+  }
+}
+@keyframes auto-spin {
+  0% {
+    transform: rotate(0) scale(1);
+  }
+  50% {
+    transform: rotate(160deg) scale(1.35);
+  }
+  100% {
+    transform: rotate(360deg) scale(1);
+  }
+}
+@keyframes auto-pop {
+  40% {
+    transform: scale(0.94);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@keyframes auto-spark {
+  0% {
+    opacity: 1;
+    transform: translate(0, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: var(--to) scale(0.4);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ruler-chip.auto::after,
+  .ruler-chip.auto.play,
+  .ruler-chip.auto.play .ruler-auto-icon > svg,
+  .ruler-chip.auto.play .auto-spark {
+    animation: none;
+  }
+}

@@ -79,6 +79,8 @@ const SNAP_NOTE_MS = 4000;
 /** Two taps this close in time are a double tap (ms); it zooms in this much. */
 const DOUBLE_TAP_MS = 320;
 const DOUBLE_TAP_ZOOM = 2;
+/** "Auto" in Prostuj: how long the angle glides to its place (ms). */
+const AUTO_GLIDE_MS = 550;
 type Zoom = { z: number; x: number; y: number };
 const NO_ZOOM: Zoom = { z: 1, x: 0, y: 0 };
 
@@ -170,6 +172,8 @@ export function PagePreview({ pageIds, render = renderPage, cache }: Props) {
   /** For a double tap in the preview. */
   const tapStart = useRef<{ id: number; x: number; y: number } | null>(null);
   const lastTap = useRef<{ x: number; y: number; t: number } | null>(null);
+  /** The frame of the angle gliding after "Auto" in Prostuj. */
+  const glide = useRef(0);
   const pinch = useRef<{ d0: number; mx: number; my: number; from: Zoom } | null>(null);
   const pinchDone = useRef(false);
   const callingOff = useRef(false);
@@ -681,7 +685,23 @@ export function PagePreview({ pageIds, render = renderPage, cache }: Props) {
     const img = pageImage(imgRef.current, effectiveRotation(page));
     const est = img ? estimateSkew(toGray(img.data as Uint8ClampedArray, img.width, img.height), { maxDeg: MAX_SKEW }) : null;
     if (!est || est.score < MIN_SKEW_SCORE) return showError(strings.straightenNoAuto);
-    setStraight(Math.round(est.angleDeg * 10) / 10);
+    glideTo(Math.round(est.angleDeg * 10) / 10);
+  };
+  /** The angle (and with it the page and the scale) glides to `to` instead of jumping there. */
+  const glideTo = (to: number) => {
+    cancelAnimationFrame(glide.current);
+    const from = straight ?? 0;
+    const still = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (still || from === to) return setStraight(to);
+    const t0 = performance.now();
+    const step = () => {
+      // the time read here, not the frame's own stamp (it may count from another start)
+      const k = Math.min(1, Math.max(0, (performance.now() - t0) / AUTO_GLIDE_MS));
+      const ease = 1 - Math.pow(1 - k, 3);
+      setStraight(k < 1 ? from + (to - from) * ease : to);
+      if (k < 1) glide.current = requestAnimationFrame(step);
+    };
+    glide.current = requestAnimationFrame(step);
   };
 
   const duplicateStamp = (s: Stamp) => {

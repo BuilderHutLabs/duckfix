@@ -1,4 +1,4 @@
-import { useRef, type PointerEvent as ReactPointerEvent } from 'react';
+import { useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { currentLanguage } from '../../i18n';
 import { strings } from '../strings';
 
@@ -34,6 +34,7 @@ const Line = ({ d, size = 16 }: { d: string; size?: number }) => (
 
 /** "+2,4°", "−1,7°", "0,0°" in the app's language. */
 export function angleText(v: number): string {
+  v = Math.round(v * 10) / 10;
   const n = Math.abs(v).toLocaleString(currentLanguage(), { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   return `${v > 0.04 ? '+' : v < -0.04 ? '−' : ''}${n}°`;
 }
@@ -64,6 +65,8 @@ export function StraightenRuler({
     if (next !== value) onChange(next);
   };
   const drag = useRef<{ id: number; x: number; from: number } | null>(null);
+  /** Each tap on Auto plays its sparkle again. */
+  const [sparks, setSparks] = useState(0);
   const onDown = (e: ReactPointerEvent<HTMLDivElement>) => {
     drag.current = { id: e.pointerId, x: e.clientX, from: value };
     try {
@@ -105,8 +108,21 @@ export function StraightenRuler({
           {angleText(value)}
         </span>
         {onAuto ? (
-          <button type="button" className="ruler-chip auto" aria-label={strings.straightenAuto} onClick={onAuto}>
-            <Line d={PATHS.auto} />
+          <button
+            type="button"
+            className={sparks ? 'ruler-chip auto play' : 'ruler-chip auto'}
+            aria-label={strings.straightenAuto}
+            onClick={() => {
+              setSparks((n) => n + 1);
+              onAuto();
+            }}
+          >
+            <span key={sparks} className="ruler-auto-icon" aria-hidden="true">
+              <Line d={PATHS.auto} />
+              <i className="auto-spark a" />
+              <i className="auto-spark b" />
+              <i className="auto-spark c" />
+            </span>
             Auto
           </button>
         ) : (
