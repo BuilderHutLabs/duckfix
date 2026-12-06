@@ -8857,3 +8857,38 @@ img.thumb-frame {
 .btn.is-off:active {
   scale: 1 !important;
 }
+
+/* after "Kwa kwa!" the tail wags twice, turning where it meets the body (its right edge, 62% down) */
+.duck-tail {
+  transform-box: fill-box;
+  transform-origin: 100% 62%;
+}
+.duck.quacking .duck-tail {
+  animation: tail-wag 0.9s ease-in-out 1.05s both;
+}
+.duck.quacking.again .duck-tail {
+  animation-delay: 0.5s;
+}
+@keyframes tail-wag {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  20% {
+    transform: rotate(-18deg);
+  }
+  42% {
+    transform: rotate(10deg);
+  }
+  64% {
+    transform: rotate(-12deg);
+  }
+  84% {
+    transform: rotate(5deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .duck.quacking .duck-tail {
+    animation: none;
+  }
+}

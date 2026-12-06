@@ -15,7 +15,8 @@ export function DuckArt({ size = 96 }: { size?: number }) {
     <svg className="duck-svg" viewBox="0 0 100 100" width={size} height={size}>
       <rect width="100" height="100" rx="22" fill="#fff8e1" />
       <g transform="translate(50 50) scale(0.8) translate(-52.5 -52)">
-        <path d="M24 56 L7 40 L14 66 Z" fill="#ffd60a" />
+        {/* the tail wags after a quack, hinged where it meets the body (x 24, y 56) */}
+        <path className="duck-tail" d="M24 56 L7 40 L14 66 Z" fill="#ffd60a" />
         <ellipse cx="46" cy="64" rx="33" ry="22" fill="#ffd60a" />
         <ellipse cx="68" cy="37" rx="19" ry="19" fill="#ffd60a" />
         {/* beak: two halves hinged near the head (x 78, y 42) */}
