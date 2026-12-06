@@ -7,7 +7,7 @@ import {
   useSyncExternalStore,
   type PointerEvent as ReactPointerEvent,
 } from 'react';
-import { canAnimate, thumbOf } from './motion';
+import { canAnimate, motionOk, thumbOf } from './motion';
 import { effectiveRotation } from '../model/document';
 import { releaseCanvas, renderPage } from '../imaging/render';
 import { applyCanvasFilter } from '../imaging/filter';
@@ -79,6 +79,9 @@ const GHOST_CLICK_MS = 400;
 const noSubscribe = () => () => {};
 /** A sideways finger move longer than this (px), and clearly more sideways than up/down, turns the page. */
 const SWIPE_PX = 60;
+/** The page sliding out and the next one in after a swipe (ms), and the gap between them (px). */
+const SLIDE_MS = 260;
+const SLIDE_GAP = 16;
 /** Pinch zoom of the page in Edytuj. */
 const MAX_ZOOM = 4;
 /** One tap on "+" / "−". */
@@ -188,7 +191,9 @@ export function PagePreview({ pageIds, render = renderPage, cache }: Props) {
   const [tool, setTool] = useState<EditTool>(null);
   const [group, setGroup] = useState<ToolGroup>('text');
   const [folded, setFolded] = useState(false);
-  const swipe = useRef<{ x: number; y: number; id: number } | null>(null);
+  const swipe = useRef<{ x: number; y: number; id: number; t: number; sideways: boolean } | null>(null);
+  /** The page moved sideways with the finger, and whether it is gliding on its own (after the finger lifts). */
+  const [slide, setSlide] = useState({ dx: 0, gliding: false });
   const [zoom, setZoom] = useState<Zoom>(NO_ZOOM);
   /** Fingers on the page in Edytuj, and the pinch they make once there are two. */
   const fingers = useRef(new Map<number, { x: number; y: number; target: EventTarget | null }>());
@@ -634,17 +639,69 @@ export function PagePreview({ pageIds, render = renderPage, cache }: Props) {
   /** A finger swipe sideways on the page (not while editing or zoomed in) shows the next / previous page. */
   const onSwipeStart = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (editing || zoom.z > 1 || straight !== null || !e.isPrimary || (e.target !== e.currentTarget && e.target !== imgRef.current)) return;
-    swipe.current = { x: e.clientX, y: e.clientY, id: e.pointerId };
+    swipe.current = { x: e.clientX, y: e.clientY, id: e.pointerId, t: Date.now(), sideways: false };
+  };
+  /** The page follows the finger sideways; the one beside it slides in with it (like a gallery). */
+  const onSwipeMove = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const sw = swipe.current;
+    if (!sw || sw.id !== e.pointerId || slide.gliding) return;
+    const dx = e.clientX - sw.x;
+    const dy = e.clientY - sw.y;
+    if (!sw.sideways) {
+      if (Math.abs(dx) < 10 || Math.abs(dx) < Math.abs(dy) * 1.2) return;
+      sw.sideways = true;
+    }
+    // no page that way: it gives only a little (rubber band)
+    const room = (dx > 0 && !prevId) || (dx < 0 && !nextId) ? 0.3 : 1;
+    setSlide({ dx: dx * room, gliding: false });
   };
   const onSwipeEnd = (e: ReactPointerEvent<HTMLDivElement>) => {
-    const s = swipe.current;
+    const sw = swipe.current;
     swipe.current = null;
-    if (!s || s.id !== e.pointerId || (window.visualViewport?.scale ?? 1) > 1.01) return;
-    const dx = e.clientX - s.x;
-    const dy = e.clientY - s.y;
-    if (Math.abs(dx) < SWIPE_PX || Math.abs(dx) < Math.abs(dy) * 1.5) return;
-    if (dx < 0 && nextId) openPreview(nextId);
-    else if (dx > 0 && prevId) openPreview(prevId);
+    if (!sw || sw.id !== e.pointerId || (window.visualViewport?.scale ?? 1) > 1.01) return;
+    const dx = e.clientX - sw.x;
+    const dy = e.clientY - sw.y;
+    const width = stageRef.current?.clientWidth || window.innerWidth;
+    const fast = Math.abs(dx) / Math.max(1, Date.now() - sw.t) > 0.5;
+    const far = Math.abs(dx) >= SWIPE_PX && (fast || Math.abs(dx) > width * 0.22 || !sw.sideways);
+    const to = far && Math.abs(dx) >= Math.abs(dy) * 1.5 ? (dx < 0 ? nextId : prevId) : null;
+    if (!sw.sideways || !motionOk()) {
+      setSlide({ dx: 0, gliding: false });
+      if (to) openPreview(to);
+      return;
+    }
+    if (!to) {
+      setSlide({ dx: 0, gliding: true }); // not far enough: back into place
+      window.setTimeout(() => setSlide((v) => (v.dx === 0 ? { dx: 0, gliding: false } : v)), SLIDE_MS);
+      return;
+    }
+    // out it goes and the next one comes fully in; then that page is the one shown
+    setSlide({ dx: dx < 0 ? -width - SLIDE_GAP : width + SLIDE_GAP, gliding: true });
+    window.setTimeout(() => {
+      openPreview(to);
+      setSlide({ dx: 0, gliding: false });
+    }, SLIDE_MS);
+  };
+  /** A page beside the shown one (its thumbnail), turned the way it is saved. */
+  const neighbour = (id: string | null, side: -1 | 1) => {
+    if (!id || (!slide.dx && !slide.gliding)) return null;
+    const p = doc.pages.find((x) => x.id === id);
+    const url = p && cache?.get(id);
+    const angle = p ? effectiveRotation(p) + p.skewDeg : 0;
+    const w = rect?.stageW ?? window.innerWidth;
+    const h = rect?.stageH ?? window.innerHeight;
+    const turned = Math.round(angle / 90) % 2 !== 0;
+    return (
+      <div className="preview-neighbour" style={{ left: side * (w + SLIDE_GAP) }} aria-hidden="true">
+        {url && url.status === 'ready' && (
+          <img
+            src={url.url}
+            alt=""
+            style={{ width: turned ? h : w, height: turned ? w : h, transform: `translate(-50%, -50%) rotate(${angle}deg)` }}
+          />
+        )}
+      </div>
+    );
   };
 
   /** Two fingers zoom and move the page in Edytuj; one finger keeps drawing and placing. */
@@ -664,6 +721,8 @@ export function PagePreview({ pageIds, render = renderPage, cache }: Props) {
       fingers.current.set(e.pointerId, { ...stagePoint(e), target: null });
       if (fingers.current.size === 2) {
         pan.current = null;
+        swipe.current = null; // two fingers: a zoom, not a swipe
+        setSlide({ dx: 0, gliding: false });
         const p = pinchState();
         pinch.current = { d0: p.d || 1, mx: p.mx, my: p.my, from: zoom };
         pinchDone.current = true;
@@ -873,9 +932,11 @@ export function PagePreview({ pageIds, render = renderPage, cache }: Props) {
         className="preview-stage"
         ref={stageRef}
         onPointerDown={onSwipeStart}
+        onPointerMove={onSwipeMove}
         onPointerUp={onSwipeEnd}
         onPointerCancel={() => {
           swipe.current = null;
+          setSlide({ dx: 0, gliding: true });
         }}
         onPointerDownCapture={onFingerDown}
         onPointerMoveCapture={onFingerMove}
@@ -883,142 +944,157 @@ export function PagePreview({ pageIds, render = renderPage, cache }: Props) {
         onPointerCancelCapture={onFingerUp}
       >
         <div
-          className="preview-zoom"
-          style={zoom.z !== 1 ? { transform: `translate(${zoom.x}px, ${zoom.y}px) scale(${zoom.z})` } : undefined}
-        >
-          {/* the crop cuts the page and what is on it, not the bubble over a selected item */}
-          <div
-            className="preview-clip"
-            style={page.crop && rect && tool !== 'crop' ? { clipPath: cropClip(page.crop, rect, rect.stageW, rect.stageH) } : undefined}
-          >
-            {src && (
-              <img
-                ref={imgRef}
-                className={`preview-img${sideways ? ' sideways' : ''}${straight !== null ? ' straightening' : ''}`}
-                src={src}
-                alt=""
-                draggable={false}
-                style={{ transform: `translate(-50%, -50%) rotate(${angle}deg)` }}
-              />
-            )}
-            {rect && (
-              <MarkLayer
-                page={page}
-                rect={rect}
-                extra={previewFooter(doc, page)}
-                editing={editing && tool !== 'crop'}
-                tool={tool === 'fixText' && !fixManual ? null : tool}
-                coverColor={coverColor}
-                ink={style.ink}
-                highlight={style.highlight}
-                penWidth={style.size}
-                zoom={zoom.z}
-                bubbleHost={bubbleHost}
-                selectedId={selectedId}
-                onSelect={setSelectedId}
-                onPlace={placeMark}
-                onFixText={(box) => {
-                  const word = { text: '', ...box };
-                  setFixing({ word, line: { text: '', words: [word], box }, colors: colorsAt(box), manual: true });
-                }}
-                onEmptyTap={(at) => {
-                  // a signature "Pod spód" lies under the drawings' layer: a touch on it selects it
-                  const under = [...(page.stamps ?? [])]
-                    .reverse()
-                    .find((o) => o.under && at.x >= o.x && at.x <= o.x + o.w && at.y >= o.y && at.y <= o.y + o.h);
-                  if (under) setSelectedId(under.id);
-                }}
-                onEditText={(m: Extract<Mark, { kind: 'text' }>) => setWriting({ id: m.id, text: m.text })}
-                bubble={(m) =>
-                  snap?.id === m.id ? (
-                    <SnapNote
-                      label={snap.plain ? strings.onLine : strings.fixDone}
-                      onUndo={() => {
-                        if (snap.plain) updateMark(page.id, m.id, snap.plain);
-                        else undo();
-                        setSnap(null);
-                      }}
-                    />
-                  ) : (
-                    <MarkBubble
-                      mark={m}
-                      onInk={(ink) => changeStyle({ ink })}
-                      onHighlight={(highlight) => changeStyle({ highlight })}
-                      onCover={(c) => {
-                        setCoverColor(c);
-                        updateMark(page.id, m.id, { color: c });
-                      }}
-                      onSize={(size) => changeStyle({ size })}
-                      onEditText={() => m.kind === 'text' && setWriting({ id: m.id, text: m.text })}
-                      onDuplicate={() => duplicate(m)}
-                      onAllPages={doc.pages.length > 1 ? () => markOnAllPages(page.id, m) : undefined}
-                      onSomePages={doc.pages.length > 2 ? () => setPickPages({ mark: m }) : undefined}
-                      onTextStyle={m.kind === 'text' ? (patch) => textStyle(m, patch) : undefined}
-                      onRemove={() => {
-                        removeMark(page.id, m.id);
-                        setSelectedId(null);
-                      }}
-                      onLayer={(to) => layerItem(page.id, m.id, to)}
-                      onLock={(locked) => lockItem(page.id, m.id, locked)}
-                    />
-                  )
+          className="preview-slide"
+          style={
+            slide.dx || slide.gliding
+              ? {
+                  transform: `translateX(${slide.dx}px)`,
+                  transition: slide.gliding ? `transform ${SLIDE_MS}ms cubic-bezier(0.2, 0.8, 0.3, 1)` : 'none',
                 }
-              />
-            )}
-            <StampLayer
-              page={page}
-              rect={rect}
-              zoom={zoom.z}
-              bubbleHost={bubbleHost}
-              selectedId={editing ? selectedId : undefined}
-              onSelect={editing ? setSelectedId : undefined}
-              passive={editing && tool !== null && tool !== 'crop'}
-              seeThrough={seeThrough}
-              bubble={(s) => (
-                <StampBubble
-                  key={s.id}
-                  stamp={s}
-                  onOpacity={(v, done) => {
-                    if (!done) setSeeThrough({ id: s.id, opacity: v });
-                    else {
-                      setSeeThrough(null);
-                      if (v !== (s.opacity ?? 1)) moveStamp(page.id, s.id, { opacity: v >= 1 ? undefined : v });
-                    }
-                  }}
-                  onLayer={(to) => layerItem(page.id, s.id, to)}
-                  onLock={(locked) => lockItem(page.id, s.id, locked)}
-                  onChangeDate={isDated(s.preset) ? () => setRedating(s.id) : undefined}
-                  onDuplicate={() => duplicateStamp(s)}
-                  onAllPages={doc.pages.length > 1 ? () => stampOnAllPages(page.id, s) : undefined}
-                  onSomePages={doc.pages.length > 2 ? () => setPickPages({ stamp: s }) : undefined}
-                  onRemove={() => {
-                    removeStamp(page.id, s.id);
-                    setSelectedId(null);
-                  }}
+              : undefined
+          }
+        >
+          {/* the pages on either side, waiting to slide in with the finger */}
+          {neighbour(prevId, -1)}
+          {neighbour(nextId, 1)}
+          <div
+            className="preview-zoom"
+            style={zoom.z !== 1 ? { transform: `translate(${zoom.x}px, ${zoom.y}px) scale(${zoom.z})` } : undefined}
+          >
+            {/* the crop cuts the page and what is on it, not the bubble over a selected item */}
+            <div
+              className="preview-clip"
+              style={page.crop && rect && tool !== 'crop' ? { clipPath: cropClip(page.crop, rect, rect.stageW, rect.stageH) } : undefined}
+            >
+              {src && (
+                <img
+                  ref={imgRef}
+                  className={`preview-img${sideways ? ' sideways' : ''}${straight !== null ? ' straightening' : ''}`}
+                  src={src}
+                  alt=""
+                  draggable={false}
+                  style={{ transform: `translate(-50%, -50%) rotate(${angle}deg)` }}
                 />
               )}
-            />
-            {fixWords && rect && (
-              <div className="word-layer" style={{ left: rect.left, top: rect.top, width: rect.width, height: rect.height }}>
-                {fixWords.flatMap((l) =>
-                  l.words.map((w, i) => (
-                    <button
-                      key={`${w.x}:${w.y}:${i}`}
-                      type="button"
-                      className="word-box"
-                      aria-label={w.text}
-                      style={{ left: `${w.x * 100}%`, top: `${w.y * 100}%`, width: `${w.w * 100}%`, height: `${w.h * 100}%` }}
-                      onClick={() => openFix(w, l)}
-                    />
-                  )),
+              {rect && (
+                <MarkLayer
+                  page={page}
+                  rect={rect}
+                  extra={previewFooter(doc, page)}
+                  editing={editing && tool !== 'crop'}
+                  tool={tool === 'fixText' && !fixManual ? null : tool}
+                  coverColor={coverColor}
+                  ink={style.ink}
+                  highlight={style.highlight}
+                  penWidth={style.size}
+                  zoom={zoom.z}
+                  bubbleHost={bubbleHost}
+                  selectedId={selectedId}
+                  onSelect={setSelectedId}
+                  onPlace={placeMark}
+                  onFixText={(box) => {
+                    const word = { text: '', ...box };
+                    setFixing({ word, line: { text: '', words: [word], box }, colors: colorsAt(box), manual: true });
+                  }}
+                  onEmptyTap={(at) => {
+                    // a signature "Pod spód" lies under the drawings' layer: a touch on it selects it
+                    const under = [...(page.stamps ?? [])]
+                      .reverse()
+                      .find((o) => o.under && at.x >= o.x && at.x <= o.x + o.w && at.y >= o.y && at.y <= o.y + o.h);
+                    if (under) setSelectedId(under.id);
+                  }}
+                  onEditText={(m: Extract<Mark, { kind: 'text' }>) => setWriting({ id: m.id, text: m.text })}
+                  bubble={(m) =>
+                    snap?.id === m.id ? (
+                      <SnapNote
+                        label={snap.plain ? strings.onLine : strings.fixDone}
+                        onUndo={() => {
+                          if (snap.plain) updateMark(page.id, m.id, snap.plain);
+                          else undo();
+                          setSnap(null);
+                        }}
+                      />
+                    ) : (
+                      <MarkBubble
+                        mark={m}
+                        onInk={(ink) => changeStyle({ ink })}
+                        onHighlight={(highlight) => changeStyle({ highlight })}
+                        onCover={(c) => {
+                          setCoverColor(c);
+                          updateMark(page.id, m.id, { color: c });
+                        }}
+                        onSize={(size) => changeStyle({ size })}
+                        onEditText={() => m.kind === 'text' && setWriting({ id: m.id, text: m.text })}
+                        onDuplicate={() => duplicate(m)}
+                        onAllPages={doc.pages.length > 1 ? () => markOnAllPages(page.id, m) : undefined}
+                        onSomePages={doc.pages.length > 2 ? () => setPickPages({ mark: m }) : undefined}
+                        onTextStyle={m.kind === 'text' ? (patch) => textStyle(m, patch) : undefined}
+                        onRemove={() => {
+                          removeMark(page.id, m.id);
+                          setSelectedId(null);
+                        }}
+                        onLayer={(to) => layerItem(page.id, m.id, to)}
+                        onLock={(locked) => lockItem(page.id, m.id, locked)}
+                      />
+                    )
+                  }
+                />
+              )}
+              <StampLayer
+                page={page}
+                rect={rect}
+                zoom={zoom.z}
+                bubbleHost={bubbleHost}
+                selectedId={editing ? selectedId : undefined}
+                onSelect={editing ? setSelectedId : undefined}
+                passive={editing && tool !== null && tool !== 'crop'}
+                seeThrough={seeThrough}
+                bubble={(s) => (
+                  <StampBubble
+                    key={s.id}
+                    stamp={s}
+                    onOpacity={(v, done) => {
+                      if (!done) setSeeThrough({ id: s.id, opacity: v });
+                      else {
+                        setSeeThrough(null);
+                        if (v !== (s.opacity ?? 1)) moveStamp(page.id, s.id, { opacity: v >= 1 ? undefined : v });
+                      }
+                    }}
+                    onLayer={(to) => layerItem(page.id, s.id, to)}
+                    onLock={(locked) => lockItem(page.id, s.id, locked)}
+                    onChangeDate={isDated(s.preset) ? () => setRedating(s.id) : undefined}
+                    onDuplicate={() => duplicateStamp(s)}
+                    onAllPages={doc.pages.length > 1 ? () => stampOnAllPages(page.id, s) : undefined}
+                    onSomePages={doc.pages.length > 2 ? () => setPickPages({ stamp: s }) : undefined}
+                    onRemove={() => {
+                      removeStamp(page.id, s.id);
+                      setSelectedId(null);
+                    }}
+                  />
                 )}
-              </div>
+              />
+              {fixWords && rect && (
+                <div className="word-layer" style={{ left: rect.left, top: rect.top, width: rect.width, height: rect.height }}>
+                  {fixWords.flatMap((l) =>
+                    l.words.map((w, i) => (
+                      <button
+                        key={`${w.x}:${w.y}:${i}`}
+                        type="button"
+                        className="word-box"
+                        aria-label={w.text}
+                        style={{ left: `${w.x * 100}%`, top: `${w.y * 100}%`, width: `${w.w * 100}%`, height: `${w.h * 100}%` }}
+                        onClick={() => openFix(w, l)}
+                      />
+                    )),
+                  )}
+                </div>
+              )}
+            </div>
+            <div className="preview-bubbles" ref={setBubbleHost} />
+            {editing && tool === 'crop' && rect && (
+              <CropFrame rect={rect} zoom={zoom.z} crop={page.crop} onCommit={(b) => setCrop([page.id], b)} />
             )}
           </div>
-          <div className="preview-bubbles" ref={setBubbleHost} />
-          {editing && tool === 'crop' && rect && (
-            <CropFrame rect={rect} zoom={zoom.z} crop={page.crop} onCommit={(b) => setCrop([page.id], b)} />
-          )}
         </div>
         {editing && <EditLoupe stage={stageRef.current} img={imgRef.current} zoom={zoom} />}
         {straight !== null && <div className="straighten-grid" aria-hidden="true" />}

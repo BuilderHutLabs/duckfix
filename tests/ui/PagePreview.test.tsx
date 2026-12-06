@@ -95,6 +95,40 @@ describe('page preview', () => {
     expect(screen.getByText('1 / 3')).toBeTruthy();
   });
 
+  it('like a gallery: the page follows the finger and slides out, the next one comes in', () => {
+    vi.useFakeTimers();
+    vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {} }));
+    const store = setup(docWithFlags(3));
+    render(
+      <AppStoreProvider store={store}>
+        <PagePreview pageIds={['p1', 'p2', 'p3']} />
+      </AppStoreProvider>,
+    );
+    act(() => store.openPreview('p1'));
+    const stage = document.querySelector('.preview-stage') as HTMLElement;
+    const slide = () => document.querySelector('.preview-slide') as HTMLElement;
+    const pt = { pointerId: 1, isPrimary: true };
+    fireEvent.pointerDown(stage, { clientX: 300, clientY: 300, ...pt });
+    fireEvent.pointerMove(stage, { clientX: 220, clientY: 302, ...pt });
+    expect(slide().style.transform).toBe('translateX(-80px)');
+    expect(document.querySelectorAll('.preview-neighbour')).toHaveLength(1); // only a next page: this is the first
+    fireEvent.pointerMove(stage, { clientX: 100, clientY: 302, ...pt });
+    fireEvent.pointerUp(stage, { clientX: 100, clientY: 302, ...pt });
+    expect(dialog(1)).not.toBeNull(); // still sliding out
+    act(() => vi.advanceTimersByTime(300));
+    expect(dialog(2)).not.toBeNull();
+    // to the right before the first page: it only gives a little and comes back
+    act(() => store.openPreview('p1'));
+    fireEvent.pointerDown(stage, { clientX: 100, clientY: 300, ...pt });
+    fireEvent.pointerMove(stage, { clientX: 200, clientY: 300, ...pt });
+    expect(slide().style.transform).toBe('translateX(30px)');
+    fireEvent.pointerUp(stage, { clientX: 200, clientY: 300, ...pt });
+    act(() => vi.advanceTimersByTime(300));
+    expect(dialog(1)).not.toBeNull();
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
   it('‹ › walk the visible pages and are disabled at the ends', () => {
     const store = setup(docWithFlags(3));
     render(
