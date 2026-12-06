@@ -166,3 +166,32 @@ describe('editor: leaving Zaznacz or Obróć', () => {
     expect(document.querySelector('.action-bar')).not.toBe(bar);
   });
 });
+
+describe('editor: the menu of a page', () => {
+  it('the right mouse button opens it; Obróć turns that page and closes it', () => {
+    const store = setup(3);
+    fireEvent.pointerDown(thumb(2), { pointerType: 'mouse' });
+    fireEvent.contextMenu(thumb(2));
+    const menu = screen.getByRole('dialog', { name: strings.pageMenu });
+    fireEvent.click(within(menu).getByRole('menuitem', { name: strings.rotate }));
+    expect(rot(store, 1)).toBe(90);
+    expect(screen.queryByRole('dialog', { name: strings.pageMenu })).toBeNull();
+  });
+
+  it('Duplikuj makes a copy; with one page Usuń cannot be chosen', () => {
+    const store = setup(1);
+    fireEvent.pointerDown(thumb(1), { pointerType: 'mouse' });
+    fireEvent.contextMenu(thumb(1));
+    const menu = screen.getByRole('dialog', { name: strings.pageMenu });
+    expect((within(menu).getByRole('menuitem', { name: strings.remove }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(within(menu).getByRole('menuitem', { name: strings.duplicate }));
+    expect(store.getState().doc.pages).toHaveLength(2);
+  });
+
+  it('a long press on a phone (no mouse) does not open the browser menu nor this one by itself', () => {
+    setup(2);
+    fireEvent.pointerDown(thumb(1), { pointerType: 'touch' });
+    fireEvent.contextMenu(thumb(1));
+    expect(screen.queryByRole('dialog', { name: strings.pageMenu })).toBeNull();
+  });
+});

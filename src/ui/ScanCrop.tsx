@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { findSheet, loadPhoto, previewScale, warpPreview, warpToBlob, type Photo } from '../scan/warp';
 import { defaultQuad, fullQuad, type Quad } from '../scan/quad';
-import { motionOk } from './motion';
+import { buzz, motionOk } from './motion';
 import { openCamera, receiptPaper, takenByHand } from './camera';
 import { storageKey } from '../config';
 import type { ScanFilter, ScanLook } from '../scan/enhance';
@@ -145,6 +145,7 @@ export function ScanCrop({ file }: { file: File }) {
       const e = 1 + (c + 1) * Math.pow(k - 1, 3) + c * Math.pow(k - 1, 2);
       setSnapping(k < 1 ? (from.map((p, i) => ({ x: p.x + (to[i].x - p.x) * e, y: p.y + (to[i].y - p.y) * e })) as Quad) : null);
       if (k < 1) snapFrame.current = requestAnimationFrame(step);
+      else buzz(10); // the corners caught the sheet
     };
     snapFrame.current = requestAnimationFrame(step);
   };

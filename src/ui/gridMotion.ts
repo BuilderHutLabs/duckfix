@@ -1,4 +1,4 @@
-import { canAnimate, motionOk } from './motion';
+import { buzz, canAnimate, motionOk } from './motion';
 
 /**
  * Pages leaving the grid: they shrink and fade, then the others glide into the room they left
@@ -38,6 +38,7 @@ export const LEAVE_MS = 180;
 /** Removes pages with motion: they shrink and fade first, then `run` takes them out. */
 export function removeWithMotion(ids: Iterable<string>, run: () => void): void {
   const set = new Set(ids);
+  buzz(14);
   const leaving = cells().filter((el) => set.has(el.dataset.page!) && canAnimate(el));
   if (!leaving.length) return run();
   for (const el of leaving) {

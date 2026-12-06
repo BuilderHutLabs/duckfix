@@ -507,3 +507,31 @@ describe('the note after saving (compact, over the pages)', () => {
     expect(screen.getByRole('status', { name: strings.sharedTitle }).textContent).toContain(strings.sharedDetail);
   });
 });
+
+describe('saving: the main button fills as the pages are done', () => {
+  it('half of the pages done: the button is half filled; before the first, a light runs over it', async () => {
+    let finish: (b: Uint8Array) => void = () => {};
+    let report: (done: number) => void = () => {};
+    const exportPdf = vi.fn(
+      (_d: unknown, _s: unknown, progress: (done: number) => void) =>
+        new Promise<Uint8Array>((r) => {
+          report = progress;
+          finish = r;
+        }),
+    );
+    const { store } = setup({ exportPdf });
+    let saving!: Promise<void>;
+    act(() => {
+      saving = store.export({ size: 'best', ocr: false, format: 'pdf' });
+    });
+    const btn = () => document.querySelector('.action-bar .btn-primary') as HTMLElement;
+    await waitFor(() => expect(btn().classList.contains('progressing')).toBe(true));
+    expect(btn().classList.contains('waiting')).toBe(true);
+    act(() => report(1));
+    await waitFor(() => expect(btn().style.getPropertyValue('--progress')).toBe('50%'));
+    await act(async () => {
+      finish(new Uint8Array(10));
+      await saving;
+    });
+  });
+});

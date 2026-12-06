@@ -5,6 +5,7 @@ import { DuckLogo } from './DuckLogo';
 import { SPLASH_TOTAL_MS, isStandaloneLaunch } from './Splash';
 import { useAppStore } from './store';
 import { strings } from './strings';
+import { noteTap } from './motion';
 import { Settings } from './Toolbar';
 import { useSecretTaps } from './Diagnostics';
 import { isSinglePhoto, openCamera } from './camera';
@@ -261,6 +262,12 @@ export function Home() {
   }, []);
   const panel = useRef<HTMLElement>(null);
   useSpringPull(panel);
+  // the place of the last tap: the document that opens next grows out of it
+  useEffect(() => {
+    const note = (e: PointerEvent) => noteTap(e.clientX, e.clientY);
+    document.addEventListener('pointerdown', note, true);
+    return () => document.removeEventListener('pointerdown', note, true);
+  }, []);
   // a document more than when the start screen was left: the count jumps (also when the list comes a moment later)
   const [docsBump, setDocsBump] = useState(false);
   const docsNow = useRef(library.length);

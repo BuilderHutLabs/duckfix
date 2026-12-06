@@ -31,6 +31,8 @@ interface Props {
   rotating?: boolean;
   /** Inserts files before `index`; stable across renders. */
   onInsertBefore?: (index: number) => void;
+  /** The right mouse button: the page's menu (on a phone it opens on a hold); stable across renders. */
+  onMenu?: (pageId: string) => void;
 }
 
 /** Memoized: an analysis result changes one page object, so only that thumb re-renders. */
@@ -47,6 +49,7 @@ export const PageThumb = memo(function PageThumb({
   onTap,
   rotating = false,
   onInsertBefore,
+  onMenu,
 }: Props) {
   const number = index + 1;
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
@@ -54,6 +57,8 @@ export const PageThumb = memo(function PageThumb({
     disabled: selecting || rotating,
   });
   const box = useRef<HTMLDivElement>(null);
+  /** The right button opens the menu only with a mouse (a phone opens it with a hold, see ReviewGrid). */
+  const lastPointer = useRef('mouse');
   const frame = useRef<HTMLElement>(null);
   const thumb = useSyncExternalStore(
     (cb) => cache.subscribe(page.id, cb),
@@ -109,7 +114,19 @@ export const PageThumb = memo(function PageThumb({
           <span aria-hidden="true">+</span>
         </button>
       )}
-      <button type="button" className={cls} {...attributes} {...listeners} aria-label={label} onClick={() => onTap(page.id)}>
+      <button
+        type="button"
+        className={cls}
+        {...attributes}
+        {...listeners}
+        aria-label={label}
+        onClick={() => onTap(page.id)}
+        onContextMenu={(e) => {
+          e.preventDefault(); // never the browser's own menu (also on a long press)
+          if (lastPointer.current === 'mouse' && onMenu) onMenu(page.id);
+        }}
+        onPointerDownCapture={(e) => (lastPointer.current = e.pointerType)}
+      >
         <div className="thumb-box" ref={box} style={boxStyle}>
           {thumb?.status === 'ready' ? (
             <img

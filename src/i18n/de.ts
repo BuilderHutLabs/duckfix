@@ -355,6 +355,7 @@ export const de: Strings = {
   toolsHide: 'Werkzeuge ausblenden',
   toolsShow: 'Werkzeuge zeigen',
   duplicate: 'Duplizieren',
+  pageMenu: 'Seitenaktionen',
   changeText: 'Text ändern',
   selectedItem: 'Ausgewähltes Element',
   toolEraser: 'Radierer',

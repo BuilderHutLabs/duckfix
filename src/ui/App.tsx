@@ -2,7 +2,8 @@ import { Splash, isStandaloneLaunch } from './Splash';
 import { FooterSheet } from './FooterSheet';
 import { DocTextSheet } from './DocTextSheet';
 import { chromeIntentUrl, detectInAppBrowser } from './inAppBrowser';
-import { Fragment, useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { canAnimate, lastTap } from './motion';
 import { useLanguage } from '../i18n';
 import { AppStoreProvider, createAppStore, useAppStore, type AppStore } from './store';
 import { Home } from './Home';
@@ -111,6 +112,26 @@ function Shell() {
   const { phase, diagnostics, openDiagnostics, closeDiagnostics, flushSession, goHome, tool } = useAppStore();
   // the phone's Back from a document: to the home screen (the document stays in "Moje dokumenty")
   useBackLayer(phase !== 'home' && !diagnostics, goHome);
+
+  // from the start screen into a document: it grows out of the place that was tapped
+  const wasHome = useRef(phase === 'home');
+  useLayoutEffect(() => {
+    const from = wasHome.current;
+    wasHome.current = phase === 'home';
+    if (!from || phase === 'home') return;
+    const el = document.querySelector<HTMLElement>('.review');
+    const at = lastTap();
+    if (!canAnimate(el) || !at) return;
+    el.style.transformOrigin = `${at.x}px ${at.y}px`;
+    const a = el.animate(
+      [
+        { transform: 'scale(0.82)', opacity: 0, borderRadius: '28px' },
+        { transform: 'none', opacity: 1, borderRadius: '0px' },
+      ],
+      { duration: 380, easing: 'cubic-bezier(0.2, 0.9, 0.3, 1)' },
+    );
+    a.onfinish = () => (el.style.transformOrigin = '');
+  }, [phase]);
 
   // URL hash #diag opens the diagnostics screen (on load and when the hash changes)
   useEffect(() => {

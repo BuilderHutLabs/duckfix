@@ -363,6 +363,7 @@ export const pl = {
   toolsHide: 'Schowaj narzędzia',
   toolsShow: 'Pokaż narzędzia',
   duplicate: 'Duplikuj',
+  pageMenu: 'Strona: co zrobić',
   changeText: 'Zmień tekst',
   selectedItem: 'Zaznaczony obiekt',
   toolEraser: 'Gumka',

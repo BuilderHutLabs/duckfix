@@ -1,7 +1,19 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { playGrid, removeWithMotion } from './gridMotion';
+import { PageMenu } from './PageMenu';
+import { buzz } from './motion';
 import { dndText } from './dndText';
-import { DndContext, MouseSensor, TouchSensor, closestCenter, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core';
+import {
+  DndContext,
+  MouseSensor,
+  TouchSensor,
+  closestCenter,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+  type DragMoveEvent,
+  type DragStartEvent,
+} from '@dnd-kit/core';
 import { SortableContext, rectSortingStrategy } from '@dnd-kit/sortable';
 import { isFlagged, useAppStore } from './store';
 import { createThumbnailCache } from './thumbnails';
@@ -28,6 +40,8 @@ const TOUCH_OPTIONS = { activationConstraint: { delay: 250, tolerance: 8 } };
 const TOUCH_OPTIONS_REORDER = { activationConstraint: { delay: 120, tolerance: 8 } };
 /** The click that follows the touchend of a hold must not open the preview. */
 const CLICK_SUPPRESS_MS = 400;
+/** Held still this long after the page was picked up (250 ms), its menu opens. */
+const MENU_HOLD_MS = 350;
 
 export function ReviewGrid() {
   const s = useAppStore();
@@ -92,7 +106,37 @@ export function ReviewGrid() {
   const [insertFor, setInsertFor] = useState<number | null>(null);
   const askInsert = useCallback((index: number) => setInsertFor(index), []);
 
+  /** The page whose menu is open (a hold without moving, or the right mouse button). */
+  const [menuFor, setMenuFor] = useState<{ id: string; rect: DOMRect; src: string | null } | null>(null);
+  const openMenu = useCallback((id: string) => {
+    const cell = document.querySelector(`.cell[data-page="${id}"] .thumb-box`);
+    if (!cell) return;
+    const img = cell.querySelector<HTMLImageElement>('img.thumb-frame');
+    buzz(10);
+    setMenuFor({ id, rect: cell.getBoundingClientRect(), src: img?.src ?? null });
+  }, []);
+  /** A hold picks the page up; held still a moment more, its menu opens (moving it closes the menu and drags). */
+  const hold = useRef<{ timer: number; moved: boolean } | null>(null);
+  const onDragStart = ({ active, activatorEvent }: DragStartEvent) => {
+    buzz(8);
+    if (activatorEvent.type === 'mousedown' || reordering) return;
+    const h = { timer: 0, moved: false };
+    h.timer = window.setTimeout(() => !h.moved && openMenu(String(active.id)), MENU_HOLD_MS);
+    hold.current = h;
+  };
+  const onDragMove = ({ delta }: DragMoveEvent) => {
+    const h = hold.current;
+    if (!h || h.moved || Math.hypot(delta.x, delta.y) < 10) return;
+    h.moved = true;
+    window.clearTimeout(h.timer);
+    setMenuFor(null);
+  };
+  const endHold = () => {
+    if (hold.current) window.clearTimeout(hold.current.timer);
+    hold.current = null;
+  };
   const onDragEnd = ({ active, over, activatorEvent }: DragEndEvent) => {
+    endHold();
     // a touch drag starts after a hold; the click that follows letting go is not a tap
     if (activatorEvent.type !== 'mousedown') suppressTapUntil.current = Date.now() + CLICK_SUPPRESS_MS;
     if (over && active.id !== over.id) s.moveById(String(active.id), String(over.id));
@@ -124,7 +168,10 @@ export function ReviewGrid() {
       <DndContext
         sensors={sensors}
         collisionDetection={closestCenter}
+        onDragStart={onDragStart}
+        onDragMove={onDragMove}
         onDragEnd={onDragEnd}
+        onDragCancel={endHold}
         accessibility={dndText(
           (id) => strings.page(s.doc.pages.findIndex((p) => p.id === id) + 1),
           (id) => s.doc.pages.findIndex((p) => p.id === id) + 1,
@@ -147,6 +194,7 @@ export function ReviewGrid() {
                 onTap={onTap}
                 rotating={s.rotating}
                 onInsertBefore={s.selecting || s.rotating ? undefined : askInsert}
+                onMenu={s.selecting || s.rotating || reordering ? undefined : openMenu}
               />
             ))}
             {!s.selecting && !s.rotating && (
@@ -177,6 +225,18 @@ export function ReviewGrid() {
         </SortableContext>
       </DndContext>
       <PagePreview pageIds={items} cache={cache} />
+      {menuFor && (
+        <PageMenu
+          rect={menuFor.rect}
+          src={menuFor.src}
+          canRemove={s.doc.pages.length > 1}
+          onRotate={() => s.rotate([menuFor.id], 90)}
+          onDuplicate={() => s.duplicate([menuFor.id])}
+          onLook={() => s.openFilterSheet([menuFor.id])}
+          onRemove={() => removeWithMotion([menuFor.id], () => s.remove([menuFor.id]))}
+          onClose={() => setMenuFor(null)}
+        />
+      )}
       {insertFor !== null &&
         createPortal(
           <InsertSheet

@@ -1,6 +1,7 @@
 import { useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { currentLanguage } from '../../i18n';
 import { strings } from '../strings';
+import { buzz } from '../motion';
 
 /** Pixels of the scale per degree. */
 const PPD = 14;
@@ -65,7 +66,7 @@ export function StraightenRuler({
   const set = (v: number, snap = false) => {
     let next = round(clamp(v));
     if (snap && Math.abs(next) < SNAP) next = 0;
-    if (next === 0 && value !== 0) navigator.vibrate?.(8);
+    if (next === 0 && value !== 0) buzz(8);
     if (next !== value) onChange(next);
   };
   const drag = useRef<{ id: number; x: number; from: number } | null>(null);

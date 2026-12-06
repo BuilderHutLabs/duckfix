@@ -362,6 +362,7 @@ export const es: Strings = {
   toolsHide: 'Ocultar herramientas',
   toolsShow: 'Mostrar herramientas',
   duplicate: 'Duplicar',
+  pageMenu: 'Acciones de la página',
   changeText: 'Cambiar texto',
   selectedItem: 'Elemento seleccionado',
   toolEraser: 'Borrador',

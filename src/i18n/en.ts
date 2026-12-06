@@ -355,6 +355,7 @@ export const en: Strings = {
   toolsHide: 'Hide tools',
   toolsShow: 'Show tools',
   duplicate: 'Duplicate',
+  pageMenu: 'Page actions',
   changeText: 'Change text',
   selectedItem: 'Selected item',
   toolEraser: 'Eraser',

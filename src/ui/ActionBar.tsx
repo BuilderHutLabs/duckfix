@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { isFlagged, useAppStore } from './store';
 import { strings } from './strings';
 import { removeWithMotion } from './gridMotion';
+import { buzz } from './motion';
 import { IconDuplicate, IconFileOut, IconLook, IconRotate, IconRotateLeft, IconShare, IconTrash } from './icons';
 
 /** Bottom bar of the review screen: save (or share) normally, rotate / remove while selecting. */
@@ -117,7 +118,16 @@ export function ActionBar() {
         </button>
       ) : s.busy === 'exporting' ? (
         <>
-          <button type="button" className="btn btn-primary" disabled>
+          <button
+            type="button"
+            className={s.exportProgress ? 'btn btn-primary progressing' : 'btn btn-primary progressing waiting'}
+            style={
+              s.exportProgress
+                ? ({ '--progress': `${Math.round((s.exportProgress.done / Math.max(1, s.exportProgress.total)) * 100)}%` } as CSSProperties)
+                : undefined
+            }
+            disabled
+          >
             {!s.exportProgress
               ? strings.saving
               : s.exportProgress.shrink
@@ -182,6 +192,7 @@ function useSavedFlash(savedAt: number): boolean {
     if (savedAt === seen.current) return;
     seen.current = savedAt;
     setOn(true);
+    buzz([12, 50, 18]); // done: a double tap felt in the hand
     const t = window.setTimeout(() => setOn(false), SAVED_MS);
     return () => window.clearTimeout(t);
   }, [savedAt]);
