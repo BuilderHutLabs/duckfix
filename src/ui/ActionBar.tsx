@@ -12,7 +12,7 @@ export function ActionBar() {
   // "Kolejność stron": the pages are moved by hand; one button ends it
   if (s.tool === 'reorder') {
     return (
-      <footer className="action-bar">
+      <footer key="reorder" className="action-bar">
         <button type="button" className="btn btn-primary" onClick={() => s.endTool()}>
           {strings.selectDone}
         </button>
@@ -25,7 +25,7 @@ export function ActionBar() {
     const n = s.selection.size;
     const all = n > 0 && n >= s.doc.pages.length;
     return (
-      <footer className="action-bar action-bar-select action-bar-delete">
+      <footer key="delete" className="action-bar action-bar-select action-bar-delete">
         {all && <p className="action-bar-note">{strings.deleteKeepOne}</p>}
         <button type="button" className="btn" onClick={() => s.endTool()}>
           {strings.cancel}
@@ -47,7 +47,7 @@ export function ActionBar() {
     const n = s.selection.size;
     const shown = s.filterFlagged ? s.doc.pages.filter(isFlagged) : s.doc.pages;
     return (
-      <footer className="action-bar action-bar-rotate">
+      <footer key="rotate" className="action-bar action-bar-rotate">
         {s.selecting ? (
           <>
             <button type="button" className="btn rotate-btn" disabled={n === 0} onClick={() => s.rotate(s.selection, -90)}>
@@ -91,7 +91,7 @@ export function ActionBar() {
       </button>
     );
     return (
-      <footer className="action-bar action-bar-select">
+      <footer key="select" className="action-bar action-bar-select">
         <div className="select-tools">
           {tool(strings.rotate, <IconRotate />, () => s.rotate(s.selection, 90))}
           {tool(strings.pageLook, <IconLook />, () => s.openFilterSheet(s.selection))}
@@ -106,8 +106,9 @@ export function ActionBar() {
     );
   }
 
+  // each mode has its own bar (keys): a pressed Gotowe is not turned into "Zapisz PDF" springing back like a tap
   return (
-    <footer className="action-bar">
+    <footer key="save" className="action-bar">
       {s.exportReady ? (
         // separate tap: the share sheet needs a fresh user activation after a long export
         <button type="button" className={saved ? 'btn btn-primary saved-flash' : 'btn btn-primary'} onClick={() => void s.shareExport()}>

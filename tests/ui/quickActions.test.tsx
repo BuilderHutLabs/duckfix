@@ -146,3 +146,23 @@ describe('editor: ⋯ menu', () => {
     expect(screen.getByText(strings.myStampsEmpty)).toBeTruthy();
   });
 });
+
+describe('editor: leaving Zaznacz or Obróć', () => {
+  // the save button is a fresh one, not the pressed Gotowe turned into it (it would spring back like a tap)
+  it('Gotowe in Zaznacz: the save bar comes with new buttons', () => {
+    setup(3);
+    fireEvent.click(within(quick()).getByRole('button', { name: strings.select }));
+    const bar = document.querySelector('.action-bar')!;
+    fireEvent.click(screen.getByRole('button', { name: strings.selectDone }));
+    expect(document.querySelector('.action-bar')).not.toBe(bar);
+    expect(screen.getByRole('button', { name: strings.save })).toBeTruthy();
+  });
+
+  it('Gotowe in Obróć: the same', () => {
+    setup(3);
+    fireEvent.click(within(quick()).getByRole('button', { name: strings.rotate }));
+    const bar = document.querySelector('.action-bar')!;
+    fireEvent.click(screen.getByRole('button', { name: strings.selectDone }));
+    expect(document.querySelector('.action-bar')).not.toBe(bar);
+  });
+});
