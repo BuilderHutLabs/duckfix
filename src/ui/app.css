@@ -8035,3 +8035,57 @@ button.live-camera-thumb {
   outline: 2px dashed color-mix(in srgb, var(--accent) 55%, transparent);
   outline-offset: 2px;
 }
+
+/* empty places: the duck gently swaying, a short title and line, one button */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 28px 24px 24px;
+  text-align: center;
+}
+.empty-duck {
+  display: block;
+  margin-bottom: 6px;
+  transform-origin: 50% 90%;
+  animation: duck-sway 3.2s ease-in-out infinite;
+}
+.empty-duck .duck-svg {
+  border-radius: 20px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+}
+.empty-title {
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--text);
+}
+.empty-text {
+  max-width: 300px;
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.45;
+  color: var(--text-2);
+}
+.btn.empty-action {
+  margin-top: 8px;
+  padding: 0 20px;
+  border-radius: 22px;
+  font-weight: 700;
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+@keyframes duck-sway {
+  0%,
+  100% {
+    transform: rotate(-4deg);
+  }
+  50% {
+    transform: rotate(4deg) translateY(-2px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .empty-duck {
+    animation: none;
+  }
+}

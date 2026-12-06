@@ -60,6 +60,9 @@ describe('Dokumenty', () => {
     expect(names(list)).toEqual(['Paragon Żabka']);
     fireEvent.change(within(list).getByRole('searchbox', { name: strings.docsSearch }), { target: { value: 'xyz' } });
     expect(within(list).getByText(strings.docsNoMatch('xyz'))).toBeTruthy();
+    // the duck offers to clear the search
+    fireEvent.click(within(list).getByRole('button', { name: strings.emptySearchGo }));
+    expect(names(list)).toHaveLength(3);
   });
 
   it('sorting by name and by size (no date groups then)', async () => {

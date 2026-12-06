@@ -98,6 +98,9 @@ describe('review grid', () => {
     expect(thumbs()).toHaveLength(2);
     expect(screen.getByText(strings.rotateCheckHint(0))).toBeTruthy();
     expect(screen.getByText(strings.nothingFlagged)).toBeTruthy();
+    // "Pokaż wszystkie strony" leaves the filter
+    fireEvent.click(screen.getByRole('button', { name: strings.allCheckedGo }));
+    expect(thumbs()).toHaveLength(3);
   });
 
   it('auto-rotated icon only when analysis changed the orientation in the model frame', () => {

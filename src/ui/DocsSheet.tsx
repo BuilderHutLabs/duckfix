@@ -4,6 +4,8 @@ import type { DocMeta, Folder } from '../storage/library';
 import { useBackdropClose } from './backdrop';
 import { useBackLayer } from './backStack';
 import { FoldersTip } from './Tips';
+import { EmptyState } from './EmptyState';
+import { openCamera } from './camera';
 import { useAppStore } from './store';
 import { strings } from './strings';
 import { storageKey } from '../config';
@@ -628,13 +630,31 @@ export function DocsSheet() {
             {shown.length ? (
               <ul className={view === 'grid' ? 'docs-grid' : 'docs-list'}>{rows}</ul>
             ) : q ? (
-              <p className="sheet-sub docs-none">{strings.docsNoMatch(query.trim())}</p>
+              <EmptyState
+                title={strings.docsNoMatch(query.trim())}
+                text={strings.emptySearchText}
+                action={{ label: strings.emptySearchGo, run: () => setQuery('') }}
+              />
             ) : folder ? (
-              <p className="sheet-sub docs-none">{strings.folderEmpty}</p>
+              <EmptyState
+                title={strings.emptyFolderTitle}
+                text={strings.emptyFolderText}
+                action={{ label: strings.emptyFolderGo, run: leaveFolder }}
+              />
             ) : null}
           </>
         ) : (
-          <p className="sheet-sub">{strings.docsEmpty}</p>
+          <EmptyState
+            title={strings.emptyDocsTitle}
+            text={strings.emptyDocsText}
+            action={{
+              label: strings.emptyDocsGo,
+              run: () => {
+                closeDocs();
+                openCamera();
+              },
+            }}
+          />
         )}
       </div>
       {chosen && <DocActions m={chosen} onClose={() => setActionsFor(null)} onMove={() => setMoveFor(chosen.id)} />}

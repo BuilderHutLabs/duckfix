@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { playGrid, removeWithMotion } from './gridMotion';
 import { PageMenu } from './PageMenu';
+import { EmptyState } from './EmptyState';
 import { useBackLayer } from './backStack';
 import { buzz } from './motion';
 import { dndText } from './dndText';
@@ -151,8 +152,20 @@ export function ReviewGrid() {
   return (
     <main className="grid-wrap">
       {!s.selecting && !s.rotating && s.doc.pages.length > 0 && <DocLine />}
-      {s.doc.pages.length === 0 && <p className="grid-note">{strings.emptyDoc}</p>}
-      {s.filterFlagged && flaggedCount === 0 && s.doc.pages.length > 0 && <p className="grid-note">{strings.nothingFlagged}</p>}
+      {s.doc.pages.length === 0 && (
+        <EmptyState
+          title={strings.emptyPagesTitle}
+          text={strings.emptyPagesText}
+          action={{ label: strings.emptyPagesGo, run: () => pickFiles(0) }}
+        />
+      )}
+      {s.filterFlagged && flaggedCount === 0 && s.doc.pages.length > 0 && (
+        <EmptyState
+          title={strings.nothingFlagged}
+          text={strings.allCheckedText}
+          action={{ label: strings.allCheckedGo, run: () => s.setFilterFlagged(false) }}
+        />
+      )}
       {s.tool === 'delete' && <p className="grid-note delete-hint">{strings.deleteHint}</p>}
       {reordering && <p className="grid-note delete-hint">{strings.reorderHint}</p>}
       {s.fixPick && (
