@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { Ticker } from './Ticker';
 import { HoldMenu } from './HoldMenu';
 import { NoteCard } from './NoteCard';
-import { buzz, canAnimate, noteOrigin } from './motion';
+import { buzz, canAnimate, motionOk, noteOrigin } from './motion';
 import { currentLanguage, formatSize } from '../i18n';
 import type { DocMeta, Folder } from '../storage/library';
 import { useBackdropClose } from './backdrop';
@@ -267,7 +267,7 @@ function DocTile({
   const li = useRef<HTMLLIElement>(null);
   const hold = useHold(() => li.current && onHold(li.current.getBoundingClientRect()));
   return (
-    <li ref={li} className="doc-card" onClickCapture={hold.onClickCapture}>
+    <li ref={li} className="doc-card" data-doc={m.id} onClickCapture={hold.onClickCapture}>
       <button
         type="button"
         className="doc-card-open"
@@ -418,7 +418,7 @@ function DocRow({
   const x = leaving ? -(li.current?.offsetWidth ?? 400) : (drag ?? (open ? -SWIPE_W : 0));
   const shown = open || drag !== null || leaving;
   return (
-    <li ref={li} className={`doc-row doc-swipe-row${shown ? ' sliding' : ''}`}>
+    <li ref={li} className={`doc-row doc-swipe-row${shown ? ' sliding' : ''}`} data-doc={m.id}>
       <div className="doc-swipe" aria-hidden={!open} style={{ visibility: shown ? 'visible' : 'hidden' }}>
         <button type="button" className="doc-swipe-share" tabIndex={open ? 0 : -1} onClick={() => (onSlide(false), onShare())}>
           <Icon d={canShareFiles ? SHARE : SAVE} />
@@ -641,6 +641,45 @@ function FolderActions({ folder, count, onClose, onRemoved }: { folder: Folder; 
  * "Moje dokumenty": every document kept on this phone. Search by name, sort (newest, name, size),
  * newest grouped by day. A tap opens one where it was left; ⋯ shows its actions.
  */
+/** Where each document's picture was before Lista / Siatka changed, to glide from (FLIP). */
+let docsBefore: Map<string, DOMRect> | null = null;
+const docPics = () =>
+  [...document.querySelectorAll<HTMLElement>('.docs-sheet [data-doc]')].map((li) => ({
+    id: li.dataset.doc!,
+    li,
+    pic: li.querySelector<HTMLElement>('.doc-thumb, .doc-card-thumb'),
+  }));
+function captureDocs() {
+  if (!motionOk()) return;
+  docsBefore = new Map(docPics().flatMap(({ id, pic }) => (pic ? [[id, pic.getBoundingClientRect()] as const] : [])));
+}
+/** After the switch: each picture grows or shrinks from where it was into its new place; the texts fade in. */
+function playDocs() {
+  const before = docsBefore;
+  docsBefore = null;
+  if (!before) return;
+  for (const { id, li, pic } of docPics()) {
+    const old = before.get(id);
+    if (!pic || !old || !canAnimate(pic)) continue;
+    const now = pic.getBoundingClientRect();
+    if (!now.width || !now.height) continue;
+    pic.style.transformOrigin = 'top left';
+    const a = pic.animate(
+      [
+        {
+          transform: `translate(${old.left - now.left}px, ${old.top - now.top}px) scale(${old.width / now.width}, ${old.height / now.height})`,
+        },
+        { transform: 'none' },
+      ],
+      { duration: 380, easing: 'cubic-bezier(0.2, 0.9, 0.3, 1)' },
+    );
+    a.onfinish = a.oncancel = () => (pic.style.transformOrigin = '');
+    li.querySelectorAll<HTMLElement>('.doc-text, .doc-card-name, .doc-card-meta, .doc-more').forEach((el) =>
+      el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, delay: 140, easing: 'ease-out', fill: 'backwards' }),
+    );
+  }
+}
+
 export function DocsSheet() {
   const s = useAppStore();
   /** The row slid open, the document held (its menu), and the one just removed (still undoable). */
@@ -684,6 +723,7 @@ export function DocsSheet() {
   const [sortState, setSortState] = useState<SortState>(loadSort);
   const sort = sortState.by;
   const [view, setView] = useState<View>(loadView);
+  useLayoutEffect(playDocs, [view]);
   const backdrop = useBackdropClose(closeDocs);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -838,6 +878,7 @@ export function DocsSheet() {
                   title={label}
                   aria-pressed={view === v}
                   onClick={() => {
+                    if (v !== view) captureDocs();
                     setView(v);
                     saveView(v);
                   }}

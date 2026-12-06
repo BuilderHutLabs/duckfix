@@ -6,6 +6,7 @@ import {
   useState,
   useSyncExternalStore,
   type PointerEvent as ReactPointerEvent,
+  type CSSProperties,
 } from 'react';
 import { canAnimate, motionOk, thumbOf } from './motion';
 import { effectiveRotation } from '../model/document';
@@ -81,6 +82,10 @@ const noSubscribe = () => () => {};
 const SWIPE_PX = 60;
 /** The page sliding out and the next one in after a swipe (ms), and the gap between them (px). */
 const SLIDE_MS = 260;
+/** Pulled down this far (px) and let go, the preview closes. */
+const DROP_PX = 110;
+/** The page pulled down `dy` px: it follows the finger and gets smaller, like a photo on a phone. */
+const dropTransform = (dy: number) => `translate(0, ${dy}px) scale(${1 - Math.min(0.35, dy / 900)})`;
 const SLIDE_GAP = 16;
 /** Pinch zoom of the page in Edytuj. */
 const MAX_ZOOM = 4;
@@ -191,7 +196,9 @@ export function PagePreview({ pageIds, render = renderPage, cache }: Props) {
   const [tool, setTool] = useState<EditTool>(null);
   const [group, setGroup] = useState<ToolGroup>('text');
   const [folded, setFolded] = useState(false);
-  const swipe = useRef<{ x: number; y: number; id: number; t: number; sideways: boolean } | null>(null);
+  const swipe = useRef<{ x: number; y: number; id: number; t: number; sideways: boolean; down?: boolean } | null>(null);
+  /** Dragged down to close: how far (px); the page follows the finger and the background clears. */
+  const [drop, setDrop] = useState<{ dy: number; back: boolean }>({ dy: 0, back: false });
   /** The page moved sideways with the finger, and whether it is gliding on its own (after the finger lifts). */
   const [slide, setSlide] = useState({ dx: 0, gliding: false });
   const [zoom, setZoom] = useState<Zoom>(NO_ZOOM);
@@ -334,38 +341,42 @@ export function PagePreview({ pageIds, render = renderPage, cache }: Props) {
 
   /** The page goes back into its thumbnail as the preview closes (where it is seen and motion is welcome). */
   const closing = useRef(false);
-  const closeToThumb = useCallback(() => {
-    const stage = stageRef.current;
-    const box = previewId !== null && canAnimate(stage) ? thumbOf(previewId) : null;
-    if (!stage || !box || closing.current) return closePreview();
-    closing.current = true;
-    const t = thumbTransform(stage, box);
-    stage.style.animation = 'none';
-    const a = stage.animate(
-      [
-        { transform: 'none', opacity: 1 },
-        { transform: t, opacity: 0.35 },
-      ],
-      {
+  const closeFrom = useCallback(
+    (from: string) => {
+      const stage = stageRef.current;
+      const box = previewId !== null && canAnimate(stage) ? thumbOf(previewId) : null;
+      if (!stage || !box || closing.current) return closePreview();
+      closing.current = true;
+      const t = thumbTransform(stage, box);
+      stage.style.animation = 'none';
+      const a = stage.animate(
+        [
+          { transform: from, opacity: 1 },
+          { transform: t, opacity: 0.35 },
+        ],
+        {
+          duration: 240,
+          easing: 'cubic-bezier(0.4, 0, 0.6, 1)',
+          fill: 'forwards',
+        },
+      );
+      dialog.current?.animate([{ backgroundColor: getComputedStyle(dialog.current).backgroundColor }, { backgroundColor: 'transparent' }], {
         duration: 240,
-        easing: 'cubic-bezier(0.4, 0, 0.6, 1)',
         fill: 'forwards',
-      },
-    );
-    dialog.current?.animate([{ backgroundColor: getComputedStyle(dialog.current).backgroundColor }, { backgroundColor: 'transparent' }], {
-      duration: 240,
-      fill: 'forwards',
-    });
-    dialog.current
-      ?.querySelectorAll('.preview-bar, .preview-actions, .edit-tools')
-      .forEach((el) => (el as HTMLElement).animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: 'forwards' }));
-    const done = () => {
-      closing.current = false;
-      closePreview();
-    };
-    a.onfinish = done;
-    a.oncancel = done;
-  }, [previewId, closePreview]);
+      });
+      dialog.current
+        ?.querySelectorAll('.preview-bar, .preview-actions, .edit-tools')
+        .forEach((el) => (el as HTMLElement).animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: 'forwards' }));
+      const done = () => {
+        closing.current = false;
+        closePreview();
+      };
+      a.onfinish = done;
+      a.oncancel = done;
+    },
+    [previewId, closePreview],
+  );
+  const closeToThumb = useCallback(() => closeFrom('none'), [closeFrom]);
   // the page grows out of its thumbnail as the preview opens
   const grownFor = useRef<string | null>(null);
   useLayoutEffect(() => {
@@ -647,7 +658,13 @@ export function PagePreview({ pageIds, render = renderPage, cache }: Props) {
     if (!sw || sw.id !== e.pointerId || slide.gliding) return;
     const dx = e.clientX - sw.x;
     const dy = e.clientY - sw.y;
+    if (sw.down) return setDrop({ dy: Math.max(0, dy), back: false });
     if (!sw.sideways) {
+      // straight down: the page is being pulled away to close
+      if (dy > 12 && dy > Math.abs(dx) * 1.2 && motionOk()) {
+        sw.down = true;
+        return setDrop({ dy, back: false });
+      }
       if (Math.abs(dx) < 10 || Math.abs(dx) < Math.abs(dy) * 1.2) return;
       sw.sideways = true;
     }
@@ -661,6 +678,17 @@ export function PagePreview({ pageIds, render = renderPage, cache }: Props) {
     if (!sw || sw.id !== e.pointerId || (window.visualViewport?.scale ?? 1) > 1.01) return;
     const dx = e.clientX - sw.x;
     const dy = e.clientY - sw.y;
+    if (sw.down) {
+      const fast = dy / Math.max(1, Date.now() - sw.t) > 0.6;
+      if (dy > DROP_PX || (fast && dy > 30)) {
+        // let go far enough (or flicked): it goes back into its thumbnail from where the finger left it
+        setDrop({ dy: 0, back: false });
+        return closeFrom(dropTransform(dy));
+      }
+      setDrop({ dy: 0, back: true }); // not far enough: back up into place
+      window.setTimeout(() => setDrop((v) => (v.dy === 0 ? { dy: 0, back: false } : v)), SLIDE_MS);
+      return;
+    }
     const width = stageRef.current?.clientWidth || window.innerWidth;
     const fast = Math.abs(dx) / Math.max(1, Date.now() - sw.t) > 0.5;
     const far = Math.abs(dx) >= SWIPE_PX && (fast || Math.abs(dx) > width * 0.22 || !sw.sideways);
@@ -880,7 +908,8 @@ export function PagePreview({ pageIds, render = renderPage, cache }: Props) {
   return (
     <div
       ref={dialog}
-      className={editing ? 'preview editing' : 'preview'}
+      className={`${editing ? 'preview editing' : 'preview'}${drop.dy || drop.back ? ' dropping' : ''}`}
+      style={drop.dy || drop.back ? ({ '--drop': Math.min(1, drop.dy / 400) } as CSSProperties) : undefined}
       role="dialog"
       aria-modal="true"
       aria-label={strings.preview(number)}
@@ -936,6 +965,7 @@ export function PagePreview({ pageIds, render = renderPage, cache }: Props) {
         onPointerUp={onSwipeEnd}
         onPointerCancel={() => {
           swipe.current = null;
+          setDrop({ dy: 0, back: true });
           setSlide({ dx: 0, gliding: true });
         }}
         onPointerDownCapture={onFingerDown}
@@ -946,12 +976,17 @@ export function PagePreview({ pageIds, render = renderPage, cache }: Props) {
         <div
           className="preview-slide"
           style={
-            slide.dx || slide.gliding
+            drop.dy || drop.back
               ? {
-                  transform: `translateX(${slide.dx}px)`,
-                  transition: slide.gliding ? `transform ${SLIDE_MS}ms cubic-bezier(0.2, 0.8, 0.3, 1)` : 'none',
+                  transform: dropTransform(drop.dy),
+                  transition: drop.back ? `transform ${SLIDE_MS}ms cubic-bezier(0.3, 1.2, 0.5, 1)` : 'none',
                 }
-              : undefined
+              : slide.dx || slide.gliding
+                ? {
+                    transform: `translateX(${slide.dx}px)`,
+                    transition: slide.gliding ? `transform ${SLIDE_MS}ms cubic-bezier(0.2, 0.8, 0.3, 1)` : 'none',
+                  }
+                : undefined
           }
         >
           {/* the pages on either side, waiting to slide in with the finger */}

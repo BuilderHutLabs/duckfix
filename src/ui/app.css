@@ -8892,3 +8892,88 @@ img.thumb-frame {
     animation: none;
   }
 }
+
+/* the preview pulled down to close: the background clears and the bars fade with the pull */
+.preview.dropping {
+  background: color-mix(in srgb, var(--pv-stage) calc((1 - var(--drop, 0)) * 100%), transparent);
+}
+.preview.dropping .preview-bar,
+.preview.dropping .preview-actions,
+.preview.dropping .zoom-dock {
+  opacity: calc(1 - var(--drop, 0) * 2.5);
+}
+
+/* reading a file from the start screen: the editor's shape at once, pages as shimmering sheets */
+.opening-skeleton {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  background: var(--bg);
+  animation: sk-in 0.25s ease-out 0.18s both;
+}
+.sk-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: calc(56px + env(safe-area-inset-top));
+  padding: env(safe-area-inset-top) 12px 0;
+  background: var(--bar);
+  border-bottom: 1px solid var(--sep);
+}
+.sk-bar span {
+  flex: 1;
+}
+.sk-pill,
+.sk-line i {
+  display: block;
+  height: 36px;
+  width: 36px;
+  border-radius: 12px;
+  background: var(--fill);
+}
+.sk-pill.wide {
+  width: 130px;
+  border-radius: 18px;
+}
+.sk-line {
+  display: flex;
+  justify-content: space-between;
+  padding: 16px 20px 6px;
+}
+.sk-line i {
+  height: 14px;
+  width: 46%;
+  border-radius: 7px;
+}
+.sk-line i.short {
+  width: 16%;
+}
+.sk-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--row-gap) var(--col-gap);
+  padding: 10px var(--col-gap);
+}
+.sk-cell {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1 / 1;
+  border-radius: 12px;
+  background: var(--card);
+  box-shadow: var(--shadow);
+  animation: tile-in 0.4s cubic-bezier(0.3, 1.3, 0.5, 1) both;
+}
+.sk-cell .thumb-pending {
+  display: block;
+}
+@keyframes sk-in {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .opening-skeleton,
+  .sk-cell {
+    animation: none;
+  }
+}

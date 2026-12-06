@@ -8,6 +8,7 @@ import { useAppStore } from './store';
 import { strings } from './strings';
 import { noteTap } from './motion';
 import { Settings } from './Toolbar';
+import { OpeningSkeleton } from './OpeningSkeleton';
 import { useSecretTaps } from './Diagnostics';
 import { isSinglePhoto, openCamera } from './camera';
 import { DocsSheet } from './DocsSheet';
@@ -227,7 +228,7 @@ function ToolsSheet({ onPick, onClose }: { onPick(tool: Tool): void; onClose(): 
 }
 
 export function Home() {
-  const { open, setScanPhoto, busy, openDiagnostics, library, docsOpen, openDocs } = useAppStore();
+  const { open, setScanPhoto, busy, openDiagnostics, library, docsOpen, openDocs, passwordAsk } = useAppStore();
   /** The tool tile tapped: it goes with the files chosen next, and only with them. */
   const pendingTool = useRef<Tool | null>(null);
   const [allTools, setAllTools] = useState(false);
@@ -288,6 +289,7 @@ export function Home() {
 
   return (
     <main className="home">
+      {busy === 'opening' && !passwordAsk && <OpeningSkeleton />}
       {/* slowly drifting colour blobs (the chosen colour set) behind the content */}
       <div className="home-glow" aria-hidden="true">
         <span className="glow glow-1" />

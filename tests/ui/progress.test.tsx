@@ -121,3 +121,23 @@ describe('Ticker', () => {
     expect(screen.queryByText('4 dokumenty')).toBeNull();
   });
 });
+
+describe('opening a file from the start screen', () => {
+  it('shows the editor-shaped skeleton while the file is read, and the pages after', async () => {
+    let finish: () => void = () => {};
+    const importFiles = vi.fn(
+      () =>
+        new Promise<{ sources: (typeof source)[]; pages: ReturnType<typeof docWithFlags>['pages'] }>(
+          (r) => (finish = () => r({ sources: [source], pages: docWithFlags(2).pages })),
+        ),
+    );
+    const store = createAppStore(fakeDeps({ importFiles: importFiles as never }));
+    render(<App store={store} />);
+    act(() => void store.open([new File(['x'], 'a.pdf', { type: 'application/pdf' })]));
+    expect(document.querySelector('.opening-skeleton')).not.toBeNull();
+    expect(document.querySelectorAll('.sk-cell').length).toBeGreaterThan(0);
+    await act(async () => finish());
+    await waitFor(() => expect(document.querySelector('.opening-skeleton')).toBeNull());
+    expect(store.getState().phase).not.toBe('home');
+  });
+});
