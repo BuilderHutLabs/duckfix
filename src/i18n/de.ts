@@ -206,7 +206,15 @@ export const de: Strings = {
   docRemoveConfirm: (name: string) => `„${name}“ vom Handy löschen? Das lässt sich nicht rückgängig machen.`,
   docMissing: 'Dieses Dokument konnte nicht geöffnet werden.',
 
-  analyzing: (done, total) => `Analysiere ${done}/${total}`,
+  analyzing: (done, total) => `Prüfe Seiten · ${done}/${total}`,
+  analyzedAll: (n) => `Fertig · ${n} ${n === 1 ? 'Seite' : 'Seiten'}`,
+  themeRow: 'Design',
+  settingsScan: 'Scannen',
+  settingsText: 'Texterkennung',
+  offlineOcrShort: 'Offline',
+  settingsHelp: 'Hilfe',
+  settingsFooter: 'Alles bleibt auf deinem Gerät.',
+  settingsDone: 'Fertig',
   preparingRecognition: 'Erkennung wird vorbereitet…',
   toCheck: (n) => `${n} ${s(n, 'Seite', 'Seiten')} zu prüfen`,
   toCheckShort: (n) => `${n} zu prüfen`,
@@ -338,7 +346,8 @@ export const de: Strings = {
   writeTitle: 'Text eingeben',
   writePlaceholder: 'z. B. Max Mustermann',
   writeInsert: 'Einfügen',
-  writeHint: 'Tippe auf die Seite oder ihre gepunktete Linie: Der Text setzt sich selbst auf die Linie. Zweimal auf einen Text tippen, um ihn zu ändern.',
+  writeHint:
+    'Tippe auf die Seite oder ihre gepunktete Linie: Der Text setzt sich selbst auf die Linie. Zweimal auf einen Text tippen, um ihn zu ändern.',
   tickHint: 'Tippe auf ein Kästchen oder eine Stelle der Seite.',
   dateHint: 'Tippe auf die Stelle, wo das heutige Datum hin soll.',
   inkRed: 'Rote Tinte',
@@ -518,10 +527,13 @@ export const de: Strings = {
   welcomeStart: 'Los geht’s',
   welcomeFoot: 'Den Rest zeige ich unterwegs, eins nach dem anderen.',
   tipOk: 'Alles klar',
-  tipZoom: 'Zoom: Vergrößere die Seite mit den Knöpfen oder zwei Fingern. Die Kapsel schiebst du mit dem Finger nach oben, unten oder auf die andere Seite.',
-  tipStraighten: 'Verschiebe die Skala mit dem Finger, bis der Text parallel zum Raster läuft. „0°“ setzt zurück, „Auto“ begradigt von selbst.',
+  tipZoom:
+    'Zoom: Vergrößere die Seite mit den Knöpfen oder zwei Fingern. Die Kapsel schiebst du mit dem Finger nach oben, unten oder auf die andere Seite.',
+  tipStraighten:
+    'Verschiebe die Skala mit dem Finger, bis der Text parallel zum Raster läuft. „0°“ setzt zurück, „Auto“ begradigt von selbst.',
   tipFixText: 'Tippe auf das Wort, das du ändern willst. Ich schreibe das neue in derselben Farbe und Größe, auf der Papierfarbe.',
-  tipEditor: 'Tippe auf eine Seite, um sie anzusehen und zu bearbeiten. Halte sie kurz für ihr Menü: Drehen, Duplizieren, Filter, Löschen. Halten und verschieben ändert die Reihenfolge.',
+  tipEditor:
+    'Tippe auf eine Seite, um sie anzusehen und zu bearbeiten. Halte sie kurz für ihr Menü: Drehen, Duplizieren, Filter, Löschen. Halten und verschieben ändert die Reihenfolge.',
   tipCheck: (n: number, reasons: string[] = []) =>
     `${n} ${s(n, 'Seite solltest', 'Seiten solltest')} du prüfen${reasons.length ? ` (${reasons.join(', ')})` : ''}. Tippe hier, um nur ${n === 1 ? 'sie' : 'diese'} zu sehen.`,
   tipPreview: 'Bearbeiten: Text schreiben, Haken setzen, unterschreiben oder eine Kontonummer abdecken.',

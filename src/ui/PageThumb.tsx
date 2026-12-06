@@ -33,6 +33,8 @@ interface Props {
   onInsertBefore?: (index: number) => void;
   /** The right mouse button: the page's menu (on a phone it opens on a hold); stable across renders. */
   onMenu?: (pageId: string) => void;
+  /** The pages are being checked: a checked page shows a ✓ for now. */
+  analyzing?: boolean;
 }
 
 /** Memoized: an analysis result changes one page object, so only that thumb re-renders. */
@@ -50,6 +52,7 @@ export const PageThumb = memo(function PageThumb({
   rotating = false,
   onInsertBefore,
   onMenu,
+  analyzing = false,
 }: Props) {
   const number = index + 1;
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
@@ -172,6 +175,22 @@ export const PageThumb = memo(function PageThumb({
         {autoRotated && (
           <span className="auto-icon" aria-hidden="true" title={strings.autoRotated}>
             <SparkleFx size={13} delay={300 + Math.min(index, 8) * 120} />
+          </span>
+        )}
+        {analyzing && page.analyzed && !selecting && (
+          <span className="thumb-done" aria-hidden="true">
+            <svg
+              width="12"
+              height="12"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="3.4"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M5 12.5l4.5 4.5L19 7.5" />
+            </svg>
           </span>
         )}
         {rotating && !selecting && (

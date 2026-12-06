@@ -6,6 +6,11 @@ import { PALETTE_KEY, THEME_KEY, applyTheme, initTheme, loadPalette, loadTheme }
 import { fakeDeps } from './fixtures';
 
 const themeAttr = () => document.documentElement.getAttribute('data-theme');
+/** Opens Ustawienia and the row that starts with `row` (Motyw, Kolor, Język): its list of choices. */
+const openChoice = (settings: string, row: string) => {
+  fireEvent.click(screen.getByRole('button', { name: settings }));
+  fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${row}`) }));
+};
 const metaColor = () => document.querySelector('meta[name="theme-color"]')?.getAttribute('content');
 
 describe('theme choice', () => {
@@ -24,7 +29,7 @@ describe('theme choice', () => {
 
   it('settings offer Automatyczny / Jasny / Ciemny; the choice applies at once and is remembered', () => {
     render(<App store={createAppStore(fakeDeps())} />);
-    fireEvent.click(screen.getByRole('button', { name: strings.settings }));
+    openChoice(strings.settings, strings.themeRow);
     const option = (name: string) => screen.getByRole('button', { name });
     expect(option(strings.themeAuto).getAttribute('aria-pressed')).toBe('true');
 
@@ -33,7 +38,7 @@ describe('theme choice', () => {
     expect(localStorage.getItem(THEME_KEY)).toBe('dark');
     expect(metaColor()).toBe('#000000');
     expect(option(strings.themeDark).getAttribute('aria-pressed')).toBe('true');
-    // choosing a theme keeps the popover open
+    // choosing a theme keeps the list open
     expect(option(strings.themeLight)).toBeTruthy();
 
     fireEvent.click(option(strings.themeLight));
@@ -61,7 +66,7 @@ describe('theme choice', () => {
     localStorage.clear();
 
     render(<App store={createAppStore(fakeDeps())} />);
-    fireEvent.click(screen.getByRole('button', { name: strings.settings }));
+    openChoice(strings.settings, strings.palette);
     const swatch = (name: string) => screen.getByRole('button', { name });
     expect(swatch(strings.paletteWarm).getAttribute('aria-pressed')).toBe('true');
     expect(document.documentElement.getAttribute('data-palette')).toBeNull();
@@ -91,13 +96,18 @@ describe('language choice', () => {
   it('settings list the four languages by their own names; English applies at once', async () => {
     const { en } = await import('../../src/i18n/en');
     render(<App store={createAppStore(fakeDeps())} />);
+    // the row shows the language chosen now
     fireEvent.click(screen.getByRole('button', { name: strings.settings }));
+    expect(screen.getByRole('button', { name: new RegExp(`^${strings.language}\\s*Polski`) })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${strings.language}`) }));
     for (const name of ['Polski', 'English', 'Deutsch', 'Español']) expect(screen.getByRole('button', { name })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'English' }));
     expect(screen.getByRole('button', { name: en.settings })).toBeTruthy();
     // options built from the texts follow the language too (the tree re-renders, so reopen Settings)
-    fireEvent.click(screen.getByRole('button', { name: en.settings }));
+    openChoice(en.settings, en.themeRow);
     expect(screen.getByRole('button', { name: en.themeDark })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: en.back }));
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${en.palette}`) }));
     expect(screen.getByRole('button', { name: en.paletteMint })).toBeTruthy();
   });
 });

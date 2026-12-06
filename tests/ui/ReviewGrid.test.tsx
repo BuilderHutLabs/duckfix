@@ -203,12 +203,14 @@ describe('review chrome', () => {
     expect(screen.getByRole('button', { name: strings.mySignature })).toBeTruthy();
     expect(screen.queryByRole('checkbox', { name: strings.deskew })).toBeNull();
     expect(screen.queryByRole('button', { name: strings.diagnostics })).toBeNull();
+    // "Ustawienia" closes the menu and opens the same settings sheet as on the start screen
     fireEvent.click(screen.getByRole('button', { name: strings.settings }));
+    expect(screen.getByRole('dialog', { name: strings.settings })).toBeTruthy();
     expect(screen.getByRole('checkbox', { name: strings.deskew })).toBeTruthy();
     expect(screen.getByRole('button', { name: strings.diagnostics })).toBeTruthy();
     expect(screen.queryByRole('button', { name: strings.mySignature })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: strings.back }));
-    expect(screen.getByRole('button', { name: strings.mySignature })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: strings.settingsDone }));
+    expect(screen.queryByRole('dialog', { name: strings.settings })).toBeNull();
   });
 
   it('Zaznacz (above the save bar): picking pages', () => {

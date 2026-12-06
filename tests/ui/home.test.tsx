@@ -35,12 +35,18 @@ describe('Home screen', () => {
     expect(d).toMatch(/[Aa]/); // a cog's outline has arcs
   });
 
-  it('settings popover closes on outside pointerdown and on Escape', () => {
+  it('settings open as a sheet; it closes with Gotowe, a tap beside it and Escape', () => {
     render(<App store={createAppStore(fakeDeps())} />);
     const gear = () => screen.getByRole('button', { name: strings.settings });
     fireEvent.click(gear());
+    expect(screen.getByRole('dialog', { name: strings.settings })).toBeTruthy();
     expect(screen.getByRole('checkbox', { name: strings.deskew })).toBeTruthy();
-    fireEvent.pointerDown(document.body);
+    fireEvent.click(screen.getByRole('button', { name: strings.settingsDone }));
+    expect(screen.queryByRole('checkbox', { name: strings.deskew })).toBeNull();
+    fireEvent.click(gear());
+    const backdrop = document.querySelector('.sheet-backdrop')!;
+    fireEvent.pointerDown(backdrop);
+    fireEvent.click(backdrop);
     expect(screen.queryByRole('checkbox', { name: strings.deskew })).toBeNull();
     fireEvent.click(gear());
     fireEvent.keyDown(document, { key: 'Escape' });

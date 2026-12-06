@@ -4,7 +4,7 @@ import { IconMore } from './icons';
 import { useAppStore } from './store';
 import { useBackLayer } from './backStack';
 import { strings } from './strings';
-import { SettingsBody } from './SettingsBody';
+import { SettingsSheet } from './SettingsBody';
 import { SignatureSheet } from './SignatureSheet';
 import { OwnStampsSheet } from './OwnStampsSheet';
 import { ToolGrid } from './ToolGrid';
@@ -57,14 +57,14 @@ const GEAR =
 
 /**
  * The ⋯ popover of the review top bar: the PDF tools and the user's things (signature, own stamps)
- * first (Zaznacz, Filtr and Obróć float above the save bar); the app settings (deskew, language, look, diagnostics) on a page of their own.
+ * first (Zaznacz, Filtr and Obróć float above the save bar); the app settings (deskew, language, look, diagnostics) in their own sheet.
  */
 export function MoreMenu() {
   const { doc, runTool, insertAt, setScanPhoto, busy, setMenuOpen, setFooterSheet, setDocText } = useAppStore();
   const attach = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState(false);
-  /** The first page (tools and the document's things) or the app settings. */
-  const [page, setPage] = useState<'main' | 'settings'>('main');
+  /** "Ustawienia": the app settings, as their own sheet. */
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [signatureOpen, setSignatureOpen] = useState(false);
   const [stampsOpen, setStampsOpen] = useState(false);
   // a document just opened: a light wave runs over the dots, so the menu is noticed
@@ -118,7 +118,6 @@ export function MoreMenu() {
             top: r.bottom + 6,
             right: Math.max(12, window.innerWidth - r.right),
           });
-          setPage('main');
           setOpen(!open);
         }}
       >
@@ -136,77 +135,47 @@ export function MoreMenu() {
               maxHeight: `calc(100dvh - ${place.top + 12}px)`,
             }}
           >
-            {page === 'main' ? (
-              <>
-                <p className="menu-section">{strings.toolsForDoc}</p>
-                <ToolGrid
-                  tools={EDITOR_TOOLS}
-                  names={{ merge: strings.toolAttach, convert: strings.toolToJpg }}
-                  disabled={busy !== null}
-                  onPick={(t) => {
-                    setOpen(false);
-                    // "Dołącz plik": more files at the end of this document
-                    if (t === 'merge') attach.current?.click();
-                    else runTool(t);
-                  }}
-                />
-                <div className="menu-rows">
-                  <button type="button" className="menu-row" disabled={busy !== null} onClick={choose(() => setFooterSheet(true))}>
-                    <MenuIcon d={NUMBERS} />
-                    <span>{strings.footerMenu}</span>
-                    <Chevron />
-                  </button>
-                  <button type="button" className="menu-row" disabled={busy !== null} onClick={choose(() => setDocText(true))}>
-                    <MenuIcon d={TEXT_LINES} />
-                    <span>{strings.docTextMenu}</span>
-                    <Chevron />
-                  </button>
-                  <button type="button" className="menu-row" onClick={choose(() => setSignatureOpen(true))}>
-                    <MenuIcon d={SIGN} />
-                    <span>{strings.mySignature}</span>
-                    <Chevron />
-                  </button>
-                  <button type="button" className="menu-row" onClick={choose(() => setStampsOpen(true))}>
-                    <MenuIcon d={STAMP} />
-                    <span>{strings.myStamps}</span>
-                    <Chevron />
-                  </button>
-                  <button type="button" className="menu-row" onClick={() => setPage('settings')}>
-                    <MenuIcon d={GEAR} />
-                    <span>{strings.settings}</span>
-                    <Chevron />
-                  </button>
-                </div>
-              </>
-            ) : (
-              <>
-                <div className="menu-head">
-                  <button
-                    type="button"
-                    className="menu-back"
-                    aria-label={strings.back}
-                    title={strings.back}
-                    onClick={() => setPage('main')}
-                  >
-                    <svg
-                      width="18"
-                      height="18"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2.2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      aria-hidden="true"
-                    >
-                      <path d="M15 18l-6-6 6-6" />
-                    </svg>
-                  </button>
+            <>
+              <p className="menu-section">{strings.toolsForDoc}</p>
+              <ToolGrid
+                tools={EDITOR_TOOLS}
+                names={{ merge: strings.toolAttach, convert: strings.toolToJpg }}
+                disabled={busy !== null}
+                onPick={(t) => {
+                  setOpen(false);
+                  // "Dołącz plik": more files at the end of this document
+                  if (t === 'merge') attach.current?.click();
+                  else runTool(t);
+                }}
+              />
+              <div className="menu-rows">
+                <button type="button" className="menu-row" disabled={busy !== null} onClick={choose(() => setFooterSheet(true))}>
+                  <MenuIcon d={NUMBERS} />
+                  <span>{strings.footerMenu}</span>
+                  <Chevron />
+                </button>
+                <button type="button" className="menu-row" disabled={busy !== null} onClick={choose(() => setDocText(true))}>
+                  <MenuIcon d={TEXT_LINES} />
+                  <span>{strings.docTextMenu}</span>
+                  <Chevron />
+                </button>
+                <button type="button" className="menu-row" onClick={choose(() => setSignatureOpen(true))}>
+                  <MenuIcon d={SIGN} />
+                  <span>{strings.mySignature}</span>
+                  <Chevron />
+                </button>
+                <button type="button" className="menu-row" onClick={choose(() => setStampsOpen(true))}>
+                  <MenuIcon d={STAMP} />
+                  <span>{strings.myStamps}</span>
+                  <Chevron />
+                </button>
+                <button type="button" className="menu-row" onClick={choose(() => setSettingsOpen(true))}>
+                  <MenuIcon d={GEAR} />
                   <span>{strings.settings}</span>
-                </div>
-                <SettingsBody onDone={() => setOpen(false)} />
-              </>
-            )}
+                  <Chevron />
+                </button>
+              </div>
+            </>
           </div>,
           document.body,
         )}
@@ -226,6 +195,7 @@ export function MoreMenu() {
         }}
       />
       {/* on <body>: the top bar's backdrop-filter would otherwise pin the fixed sheet to the bar */}
+      {settingsOpen && <SettingsSheet onClose={() => setSettingsOpen(false)} />}
       {signatureOpen &&
         createPortal(<SignatureSheet onClose={() => setSignatureOpen(false)} onSaved={() => setSignatureOpen(false)} />, document.body)}
       {stampsOpen && createPortal(<OwnStampsSheet onClose={() => setStampsOpen(false)} />, document.body)}

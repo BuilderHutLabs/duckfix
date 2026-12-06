@@ -1,0 +1,73 @@
+import { act, render, screen, waitFor } from '@testing-library/react';
+import { vi } from 'vitest';
+
+vi.mock('../../src/imaging/render', () => ({
+  renderPage: vi.fn(() => new Promise(() => {})),
+  releaseCanvas: vi.fn(),
+  getPdf: vi.fn(),
+  forgetPdf: vi.fn(async () => {}),
+}));
+
+import { App } from '../../src/ui/App';
+import { createAppStore } from '../../src/ui/store';
+import { strings } from '../../src/ui/strings';
+import type { PageAnalysis } from '../../src/pipeline/analyze';
+import { docWithFlags, fakeDeps, source } from './fixtures';
+
+const result = (pageId: string): PageAnalysis => ({ pageId, rotation: 0, skewDeg: 0, flags: [], confidence: 5, ms: 1 });
+
+/** Analysis that reports one page each time `next()` is called, and ends after the last. */
+function stepping() {
+  let report: ((a: PageAnalysis) => void) | undefined;
+  let ids: string[] = [];
+  let finish: () => void = () => {};
+  const analyzePages = vi.fn((pages: { id: string }[], _d: unknown, cb: (a: PageAnalysis) => void) => {
+    report = cb;
+    ids = pages.map((p) => p.id);
+    return new Promise<void>((r) => (finish = r));
+  });
+  return {
+    analyzePages,
+    ready: () => report !== undefined,
+    next: (i: number) => report!(result(ids[i])),
+    end: () => finish(),
+  };
+}
+
+const thumbOf = (n: number) => screen.getByRole('button', { name: new RegExp(`^${strings.page(n)}`) });
+
+describe('progress while the pages are checked', () => {
+  afterEach(() => vi.useRealTimers());
+
+  it('a pill counts the pages, each checked page gets a ✓, and at the end "Gotowe · N stron" goes by itself', async () => {
+    const a = stepping();
+    const store = createAppStore(fakeDeps({ analyzePages: a.analyzePages as never }));
+    render(<App store={store} />);
+    act(() => store.load({ pages: docWithFlags(3).pages.map((p) => ({ ...p, analyzed: false, autoRotation: null })) }, [source]));
+    await waitFor(() => expect(a.ready()).toBe(true));
+
+    expect(screen.getByText(strings.analyzing(0, 3))).toBeTruthy();
+    act(() => a.next(0));
+    expect(screen.getByText(strings.analyzing(1, 3))).toBeTruthy();
+    expect(thumbOf(1).querySelector('.thumb-done')).not.toBeNull();
+    expect(thumbOf(2).querySelector('.thumb-done')).toBeNull();
+    // the pill lies over the pages: the progress takes no room of its own
+    expect(screen.getByRole('progressbar').classList.contains('progress')).toBe(true);
+
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    act(() => {
+      a.next(1);
+      a.next(2);
+    });
+    await act(async () => a.end());
+    expect(store.getState().phase).toBe('review');
+    expect(screen.getByText(strings.analyzedAll(3))).toBeTruthy();
+    expect(screen.getByRole('progressbar').classList.contains('done')).toBe(true);
+    // the ✓ marks were for while it worked
+    expect(thumbOf(1).querySelector('.thumb-done')).toBeNull();
+
+    await act(async () => vi.advanceTimersByTime(2500));
+    expect(screen.queryByText(strings.analyzedAll(3))).toBeNull();
+    expect(screen.queryByRole('progressbar')).toBeNull();
+  });
+});

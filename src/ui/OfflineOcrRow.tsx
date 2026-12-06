@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { downloadOffline, offlineFiles, offlineSize, offlineStatus } from '../export/ocrOffline';
 import { currentLanguage, formatSize } from '../i18n';
+import { RowIcon, SettingsGroup } from './SettingsRows';
 import { strings } from './strings';
 
 type State =
@@ -52,9 +53,28 @@ export function OfflineOcrRow() {
   };
 
   return (
-    <div className="offline-ocr" role="group" aria-label={strings.offlineOcr}>
-      <div className="offline-ocr-head">
-        <span className="offline-ocr-title">{strings.offlineOcr}</span>
+    <SettingsGroup
+      title={strings.settingsText}
+      label={strings.offlineOcr}
+      note={
+        <p className="settings-hint" role="status">
+          {state.kind === 'checking'
+            ? strings.offlineChecking
+            : state.kind === 'ready'
+              ? strings.offlineReady
+              : state.kind === 'downloading'
+                ? strings.offlineDownloading(state.pct)
+                : state.kind === 'failed'
+                  ? strings.offlineFailed
+                  : online
+                    ? strings.offlineMissing(state.size ? formatSize(state.size) : '')
+                    : strings.offlineNeedNet}
+        </p>
+      }
+    >
+      <div className="ios-row offline-ocr">
+        <RowIcon glyph="text" color="#5856d6" />
+        <span className="ios-label">{strings.offlineOcrShort}</span>
         {state.kind === 'ready' && (
           <span className="offline-ocr-ok" aria-hidden="true">
             <svg
@@ -76,25 +96,12 @@ export function OfflineOcrRow() {
             {state.kind === 'failed' ? strings.offlineRetry : strings.offlineDownload}
           </button>
         )}
+        {state.kind === 'downloading' && (
+          <span className="offline-ocr-bar" aria-hidden="true">
+            <span style={{ width: `${state.pct}%` }} />
+          </span>
+        )}
       </div>
-      {state.kind === 'downloading' && (
-        <div className="offline-ocr-bar" aria-hidden="true">
-          <span style={{ width: `${state.pct}%` }} />
-        </div>
-      )}
-      <p className="settings-hint" role="status">
-        {state.kind === 'checking'
-          ? strings.offlineChecking
-          : state.kind === 'ready'
-            ? strings.offlineReady
-            : state.kind === 'downloading'
-              ? strings.offlineDownloading(state.pct)
-              : state.kind === 'failed'
-                ? strings.offlineFailed
-                : online
-                  ? strings.offlineMissing(state.size ? formatSize(state.size) : '')
-                  : strings.offlineNeedNet}
-      </p>
-    </div>
+    </SettingsGroup>
   );
 }

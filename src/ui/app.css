@@ -666,30 +666,146 @@ button.capsule.on {
   font-size: 13px;
 }
 
-/* ---------- progress: thin accent line under the bar, small grey text ---------- */
+/* ---------- progress: a thin bar under the toolbar and a pill counting the pages, over the pages ---------- */
 
 .progress {
-  padding: 0 0 6px;
-  background: var(--bar);
-  -webkit-backdrop-filter: blur(20px);
-  backdrop-filter: blur(20px);
-}
-.progress-text {
-  display: block;
-  padding: 4px 16px 0;
-  color: var(--text-2);
-  font-size: 12px;
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  z-index: 2;
+  height: 0;
+  pointer-events: none;
 }
 .progress-track {
-  height: 2px;
-  margin-top: 4px;
-  background: var(--sep);
+  height: 3px;
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
   overflow: hidden;
 }
 .progress-fill {
+  position: relative;
   height: 100%;
-  background: var(--accent);
-  transition: width 0.2s;
+  border-radius: 0 3px 3px 0;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 55%, #fff), var(--accent));
+  transition: width 0.35s cubic-bezier(0.2, 0.9, 0.3, 1);
+  overflow: hidden;
+}
+/* a gleam running along the bar while it works */
+.progress-fill::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.55), transparent);
+  transform: translateX(-100%);
+  animation: progress-gleam 1.4s ease-in-out infinite;
+}
+.progress-pill {
+  position: absolute;
+  left: 50%;
+  top: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: calc(100vw - 32px);
+  padding: 6px 14px 6px 8px;
+  border-radius: 999px;
+  background: var(--card);
+  box-shadow: var(--shadow-float);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  animation: progress-pill-in 0.32s cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+.progress-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
+}
+.progress-spin {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border: 2px solid color-mix(in srgb, var(--accent) 22%, transparent);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: progress-spin 0.8s linear infinite;
+}
+.progress-ok {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #34c759;
+  color: #fff;
+  animation: thumb-done-pop 0.36s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+.progress.done .progress-fill {
+  background: #34c759;
+}
+.progress.done .progress-fill::after {
+  animation: none;
+}
+/* when done, it stays a moment and then fades */
+.progress.done {
+  animation: progress-out 0.35s ease-in 1.6s forwards;
+}
+@keyframes progress-gleam {
+  to {
+    transform: translateX(100%);
+  }
+}
+@keyframes progress-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes progress-pill-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -8px) scale(0.92);
+  }
+}
+@keyframes progress-out {
+  to {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+/* each checked page: a small green ✓ that pops in */
+.thumb-done {
+  position: absolute;
+  right: 8px;
+  top: 8px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #34c759;
+  color: #fff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+  animation: thumb-done-pop 0.36s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+@keyframes thumb-done-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .progress-fill::after,
+  .progress-pill,
+  .progress-ok,
+  .thumb-done {
+    animation: none;
+  }
+  .progress-spin {
+    animation-duration: 2.4s;
+  }
 }
 
 /* ---------- bottom action bar ---------- */
@@ -5165,7 +5281,6 @@ span.live-camera-side {
   touch-action: none;
 }
 
-
 /* camera: the photos of the series (a tap on the counter) */
 button.live-camera-thumb {
   padding: 0;
@@ -7288,7 +7403,9 @@ button.live-camera-thumb {
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  box-shadow: 0 0 0 2px var(--card), 0 0 0 3px var(--sep);
+  box-shadow:
+    0 0 0 2px var(--card),
+    0 0 0 3px var(--sep);
 }
 
 /* Prostuj: the angle on a scale under a fixed pointer */
@@ -7708,30 +7825,30 @@ button.live-camera-thumb {
 
 /* a button gives under the finger and springs back (the `scale` property: it adds to any transform) */
 :where(
-    .btn,
-    .tool-tile,
-    .home-action,
-    .home-docs,
-    .preview-action,
-    .quick-item,
-    .menu-row,
-    .menu-item,
-    .edit-tool,
-    .select-tool,
-    .mark-bubble-btn,
-    .mark-bubble-wide,
-    .scan-go,
-    .scan-tool,
-    .ruler-chip,
-    .ruler-step,
-    .zoom-panel button,
-    .zoom-lens,
-    .zoom-fit,
-    .capsule,
-    .segmented > button,
-    .footer-chip,
-    .sheet-choice
-  ) {
+  .btn,
+  .tool-tile,
+  .home-action,
+  .home-docs,
+  .preview-action,
+  .quick-item,
+  .menu-row,
+  .menu-item,
+  .edit-tool,
+  .select-tool,
+  .mark-bubble-btn,
+  .mark-bubble-wide,
+  .scan-go,
+  .scan-tool,
+  .ruler-chip,
+  .ruler-step,
+  .zoom-panel button,
+  .zoom-lens,
+  .zoom-fit,
+  .capsule,
+  .segmented > button,
+  .footer-chip,
+  .sheet-choice
+) {
   transition: scale 0.22s cubic-bezier(0.3, 1.6, 0.5, 1);
 }
 :where(
@@ -7766,7 +7883,31 @@ button.live-camera-thumb {
   scale: 0.98; /* wide ones give less */
 }
 @media (prefers-reduced-motion: reduce) {
-  :where(.btn, .tool-tile, .home-action, .home-docs, .preview-action, .quick-item, .menu-row, .menu-item, .edit-tool, .select-tool, .mark-bubble-btn, .mark-bubble-wide, .scan-go, .scan-tool, .ruler-chip, .ruler-step, .zoom-panel button, .zoom-lens, .zoom-fit, .capsule, .segmented > button, .footer-chip, .sheet-choice):active {
+  :where(
+    .btn,
+    .tool-tile,
+    .home-action,
+    .home-docs,
+    .preview-action,
+    .quick-item,
+    .menu-row,
+    .menu-item,
+    .edit-tool,
+    .select-tool,
+    .mark-bubble-btn,
+    .mark-bubble-wide,
+    .scan-go,
+    .scan-tool,
+    .ruler-chip,
+    .ruler-step,
+    .zoom-panel button,
+    .zoom-lens,
+    .zoom-fit,
+    .capsule,
+    .segmented > button,
+    .footer-chip,
+    .sheet-choice
+  ):active {
     scale: none;
   }
 }
@@ -8108,4 +8249,248 @@ button.live-camera-thumb {
   top: 50%;
   left: 50%;
   object-fit: contain;
+}
+
+/* ---------- Ustawienia: a sheet laid out like the iPhone's Settings ---------- */
+
+.settings-sheet {
+  /* the same height for the lists behind Motyw / Kolor / Język: the sheet does not jump */
+  min-height: min(80dvh, 760px);
+  max-height: 92dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--bg);
+}
+.settings-sheet-head {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  margin: 0 0 6px;
+}
+.settings-sheet-head h2 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+}
+.settings-done {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  padding: 6px 4px;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-size: 17px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.ios-settings {
+  padding-bottom: 4px;
+  text-align: left;
+}
+.ios-group {
+  margin: 0 0 22px;
+}
+.ios-group-title {
+  margin: 0 16px 7px;
+  color: var(--text-2);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+.ios-rows {
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--card);
+}
+.ios-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 6px 14px 6px 12px;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 16.5px;
+  text-align: left;
+  cursor: pointer;
+}
+/* the thin line between rows starts after the picture, like on the iPhone */
+.ios-row + .ios-row::before {
+  content: '';
+  position: absolute;
+  left: 54px;
+  right: 0;
+  top: 0;
+  height: 1px;
+  background: var(--sep);
+}
+.ios-choice + .ios-choice::before {
+  left: 16px;
+}
+.ios-row:active {
+  background: var(--fill);
+}
+.ios-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  color: #fff;
+}
+.ios-label {
+  flex: 1;
+  min-width: 0;
+}
+.ios-value {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-2);
+  font-size: 15.5px;
+  white-space: nowrap;
+}
+.ios-chev {
+  flex: none;
+  color: var(--text-2);
+  opacity: 0.55;
+}
+.ios-check {
+  flex: none;
+  color: var(--accent);
+}
+.ios-choice {
+  padding-left: 16px;
+}
+.ios-dot {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08);
+}
+.ios-dot.small {
+  width: 12px;
+  height: 12px;
+}
+.ios-note {
+  margin: 7px 16px 0;
+  color: var(--text-2);
+  font-size: 13px;
+  line-height: 1.4;
+}
+.ios-note .settings-hint {
+  margin: 0;
+  font-size: 13px;
+}
+.ios-foot {
+  margin: 4px 16px 6px;
+  color: var(--text-2);
+  font-size: 12.5px;
+  text-align: center;
+}
+/* the iPhone's switch, drawn over a real checkbox */
+.ios-switch {
+  flex: none;
+  position: relative;
+  width: 51px;
+  height: 31px;
+  margin: 0;
+  border-radius: 999px;
+  background: var(--fill);
+  -webkit-appearance: none;
+  appearance: none;
+  cursor: pointer;
+  transition: background 0.25s;
+}
+.ios-switch::after {
+  content: '';
+  position: absolute;
+  left: 2px;
+  top: 2px;
+  width: 27px;
+  height: 27px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.22);
+  transition: transform 0.28s cubic-bezier(0.3, 1.3, 0.5, 1);
+}
+.ios-switch:checked {
+  background: #34c759;
+}
+.ios-switch:checked::after {
+  transform: translateX(20px);
+}
+.ios-switch:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.ios-sub-head {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  margin: 0 0 12px;
+}
+.ios-sub-head h3 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+}
+.ios-back {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 4px;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-size: 16px;
+  transform: translateY(-50%);
+  cursor: pointer;
+}
+.ios-sub {
+  animation: ios-slide-in 0.26s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+@keyframes ios-slide-in {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+}
+.offline-ocr.ios-row {
+  cursor: default;
+}
+.offline-ocr.ios-row:active {
+  background: none;
+}
+.ios-row .offline-ocr-bar {
+  flex: none;
+  width: 70px;
+  margin: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ios-sub {
+    animation: none;
+  }
+  .ios-switch,
+  .ios-switch::after {
+    transition: none;
+  }
 }

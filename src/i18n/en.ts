@@ -206,7 +206,15 @@ export const en: Strings = {
   docRemoveConfirm: (name: string) => `Remove “${name}” from the phone? This cannot be undone.`,
   docMissing: 'This document could not be opened.',
 
-  analyzing: (done, total) => `Analyzing ${done}/${total}`,
+  analyzing: (done, total) => `Checking pages · ${done}/${total}`,
+  analyzedAll: (n) => `Done · ${n} ${n === 1 ? 'page' : 'pages'}`,
+  themeRow: 'Theme',
+  settingsScan: 'Scanning',
+  settingsText: 'Text recognition',
+  offlineOcrShort: 'Offline',
+  settingsHelp: 'Help',
+  settingsFooter: 'Everything stays on your device.',
+  settingsDone: 'Done',
   preparingRecognition: 'Getting recognition ready…',
   toCheck: (n) => `${n} ${s(n, 'page', 'pages')} to check`,
   toCheckShort: (n) => `${n} to check`,
@@ -519,9 +527,11 @@ export const en: Strings = {
   welcomeFoot: 'I will show the rest along the way, one thing at a time.',
   tipOk: 'Got it',
   tipZoom: 'Zoom: make the page bigger with the buttons or two fingers. Move the capsule up, down or to the other side with a finger.',
-  tipStraighten: 'Move the scale with a finger until the text runs level with the grid. “0°” goes back to the start, “Auto” straightens it for you.',
+  tipStraighten:
+    'Move the scale with a finger until the text runs level with the grid. “0°” goes back to the start, “Auto” straightens it for you.',
   tipFixText: 'Tap the word you want to change. I write the new one in the same colour and size, on the colour of the paper.',
-  tipEditor: 'Tap a page to see and edit it. Hold it a moment for its menu: Rotate, Duplicate, Filter, Delete. Hold and move it to change the order.',
+  tipEditor:
+    'Tap a page to see and edit it. Hold it a moment for its menu: Rotate, Duplicate, Filter, Delete. Hold and move it to change the order.',
   tipCheck: (n: number, reasons: string[] = []) =>
     `${n} ${s(n, 'page is', 'pages are')} worth a look${reasons.length ? ` (${reasons.join(', ')})` : ''}. Tap here to see only ${n === 1 ? 'it' : 'them'}.`,
   tipPreview: 'Edit: type text, add a tick, sign or cover an account number.',

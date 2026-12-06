@@ -1,6 +1,5 @@
-import { SettingsBody } from './SettingsBody';
-import { useBackLayer } from './backStack';
-import { useEffect, useRef, useState } from 'react';
+import { SettingsSheet } from './SettingsBody';
+import { useState } from 'react';
 import { isFlagged, useAppStore } from './store';
 import { strings } from './strings';
 import { IconClose, IconFilter, IconGear, IconRedo, IconUndo } from './icons';
@@ -105,45 +104,22 @@ export function Toolbar() {
   );
 }
 
-/** Home's ⚙ settings popover (the editor has the same settings in its ⋯ menu). */
+/** Home's ⚙: the settings open as a sheet from below (the editor opens the same sheet from ⋯). */
 export function Settings() {
   const [open, setOpen] = useState(false);
-  const root = useRef<HTMLDivElement>(null);
-  useBackLayer(open, () => setOpen(false)); // the phone's Back closes the panel
-
-  useEffect(() => {
-    if (!open) return;
-    const onPointerDown = (e: Event) => {
-      if (!root.current?.contains(e.target as Node)) setOpen(false);
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(false);
-    };
-    document.addEventListener('pointerdown', onPointerDown);
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('pointerdown', onPointerDown);
-      document.removeEventListener('keydown', onKey);
-    };
-  }, [open]);
-
   return (
-    <div className="settings" ref={root}>
+    <div className="settings">
       <button
         type="button"
         className="btn btn-icon"
         aria-label={strings.settings}
         title={strings.settings}
         aria-expanded={open}
-        onClick={() => setOpen(!open)}
+        onClick={() => setOpen(true)}
       >
         <IconGear />
       </button>
-      {open && (
-        <div className="settings-panel">
-          <SettingsBody onDone={() => setOpen(false)} />
-        </div>
-      )}
+      {open && <SettingsSheet onClose={() => setOpen(false)} />}
     </div>
   );
 }

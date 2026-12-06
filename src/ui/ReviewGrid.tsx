@@ -220,6 +220,7 @@ export function ReviewGrid() {
                 selected={s.selection.has(page.id)}
                 onTap={onTap}
                 rotating={s.rotating}
+                analyzing={s.phase === 'analyzing'}
                 onInsertBefore={s.selecting || s.rotating ? undefined : askInsert}
                 onMenu={s.selecting || s.rotating || reordering ? undefined : openMenu}
               />
