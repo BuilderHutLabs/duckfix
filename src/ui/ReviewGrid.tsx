@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Ticker } from './Ticker';
 import { landPage, playGrid, removeWithMotion } from './gridMotion';
 import { PageMenu } from './PageMenu';
 import { EmptyState } from './EmptyState';
@@ -314,8 +315,10 @@ function DocLine() {
         <span className="doc-line-name">{name}</span>
         <IconPencil size={14} />
       </button>
-      <span className="doc-line-pages">· {strings.docPages(s.doc.pages.length)}</span>
-      <span className="doc-line-size">{formatSize(bytes)}</span>
+      <span className="doc-line-pages">
+        · <Ticker text={strings.docPages(s.doc.pages.length)} />
+      </span>
+      <Ticker className="doc-line-size" text={formatSize(bytes)} />
       {renaming &&
         createPortal(
           <RenameSheet

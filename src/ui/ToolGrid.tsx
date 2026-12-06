@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import type { Tool } from './store';
 import { strings } from './strings';
 import { IconCompress, IconConvert, IconFix, IconLock, IconMerge, IconOrder, IconSplit, IconTrash, IconUnlock } from './icons';
@@ -78,10 +78,19 @@ export function ToolGrid({
 }) {
   return (
     <div className={row ? 'tool-row' : 'tool-grid'}>
-      {tools.map((t) => {
+      {tools.map((t, i) => {
         const name = names[t] ?? toolName(t);
         return (
-          <button key={t} type="button" className="tool-tile" aria-label={name} disabled={disabled} onClick={() => onPick(t)}>
+          <button
+            key={t}
+            type="button"
+            className="tool-tile"
+            // the tiles come in one after another (app.css tile-in)
+            style={{ '--i': i } as CSSProperties}
+            aria-label={name}
+            disabled={disabled}
+            onClick={() => onPick(t)}
+          >
             <span className={`tool-icon tint-${LOOK[t].tint}`} aria-hidden="true">
               {LOOK[t].icon}
             </span>

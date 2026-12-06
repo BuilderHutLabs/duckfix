@@ -1,5 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { motionOk } from './motion';
 import { strings } from './strings';
+
+/** How far the eye looks toward a tap (in the drawing's units) and how long it keeps looking (ms). */
+const LOOK = 1.3;
+const LOOK_MS = 1600;
 
 /** How long one quack (two beak claps + the bubble) lasts; matches the CSS animations. */
 export const QUACK_MS = 2600;
@@ -19,8 +24,13 @@ export function DuckArt({ size = 96 }: { size?: number }) {
           <path className="duck-beak-upper" d="M77.5 42 A10.5 5.5 0 0 1 98.5 42 Z" fill="#ff9f0a" />
         </g>
         <ellipse cx="42" cy="65" rx="16" ry="10" transform="rotate(-14.3 42 65)" fill="#f2b900" />
-        <circle cx="73" cy="32" r="3.4" fill="#1c1c1e" />
-        <circle cx="74.1" cy="30.9" r="1.1" fill="#fff" />
+        {/* the eye blinks (outer group) and looks around (inner group) on the start screen */}
+        <g className="duck-eye">
+          <g className="duck-pupil">
+            <circle cx="73" cy="32" r="3.4" fill="#1c1c1e" />
+            <circle cx="74.1" cy="30.9" r="1.1" fill="#fff" />
+          </g>
+        </g>
       </g>
     </svg>
   );
@@ -48,10 +58,39 @@ export function DuckLogo({ autoplay, delayMs = 0 }: { autoplay: boolean; delayMs
     return () => clearTimeout(t);
   }, [round, quacking]);
 
+  // the eye looks toward a tap elsewhere on the screen, then back ahead
+  const el = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!motionOk()) return;
+    let back = 0;
+    const look = (e: PointerEvent) => {
+      const d = el.current;
+      if (!d) return;
+      const r = d.getBoundingClientRect();
+      const dx = e.clientX - (r.left + r.width / 2);
+      const dy = e.clientY - (r.top + r.height / 2);
+      const len = Math.hypot(dx, dy) || 1;
+      d.style.setProperty('--lx', `${(dx / len) * LOOK}px`);
+      d.style.setProperty('--ly', `${(dy / len) * LOOK}px`);
+      window.clearTimeout(back);
+      back = window.setTimeout(() => {
+        d.style.removeProperty('--lx');
+        d.style.removeProperty('--ly');
+      }, LOOK_MS);
+    };
+    document.addEventListener('pointerdown', look, true);
+    return () => {
+      document.removeEventListener('pointerdown', look, true);
+      window.clearTimeout(back);
+    };
+  }, []);
+
   return (
     <div
+      ref={el}
       // after the splash the duck has just landed here: quack without popping in again
-      className={['duck', quacking && 'quacking', quacking && round === 1 && delayMs > 0 && 'landed']
+      // tapped again: a hop instead of popping in
+      className={['duck', quacking && 'quacking', quacking && round === 1 && delayMs > 0 && 'landed', round > 1 && 'again']
         .filter(Boolean)
         .join(' ')}
       key={round}

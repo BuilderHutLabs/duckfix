@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
+import { Ticker } from './Ticker';
 import { HoldMenu } from './HoldMenu';
 import { NoteCard } from './NoteCard';
-import { buzz, canAnimate } from './motion';
+import { buzz, canAnimate, noteOrigin } from './motion';
 import { currentLanguage, formatSize } from '../i18n';
 import type { DocMeta, Folder } from '../storage/library';
 import { useBackdropClose } from './backdrop';
@@ -197,6 +198,13 @@ const HOLD_MS = 450;
 /** Moving this far first decides: a slide sideways or a scroll (px). */
 const SLOP = 8;
 
+/** Notes the small picture inside `el` as where the document grows from as it opens. */
+function originFrom(el: Element | null) {
+  const pic = el?.querySelector<HTMLElement>('.doc-thumb, .doc-card-thumb');
+  if (!pic) return;
+  noteOrigin(pic.getBoundingClientRect(), pic.querySelector('img')?.getAttribute('src') ?? null);
+}
+
 /**
  * Holding a document still a moment opens its menu (a finger that moves first is scrolling); the
  * right mouse button does too. The click that follows a hold presses nothing.
@@ -265,7 +273,10 @@ function DocTile({
         className="doc-card-open"
         aria-label={m.name}
         aria-describedby={`doc-meta-${m.id}`}
-        onClick={onOpen}
+        onClick={() => {
+          originFrom(li.current);
+          onOpen();
+        }}
         onPointerDown={hold.onPointerDown}
         onPointerMove={hold.onPointerMove}
         onPointerUp={hold.onPointerUp}
@@ -438,6 +449,7 @@ function DocRow({
           className="doc-open"
           onClick={() => {
             if (open) return onSlide(false);
+            originFrom(li.current);
             onOpen();
           }}
           onContextMenu={(e) => {
@@ -793,7 +805,9 @@ export function DocsSheet() {
             )}
             <h2 className="docs-title">{folder ? folder.name : strings.docsTitle}</h2>
             {library.length > 0 && (
-              <p className="docs-summary">{strings.docsSummary(folder ? here.length : library.length, formatSize(size))}</p>
+              <p className="docs-summary">
+                <Ticker text={strings.docsSummary(folder ? here.length : library.length, formatSize(size))} />
+              </p>
             )}
           </div>
           {folder && (

@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { Ticker } from './Ticker';
 import { IdCopySheet } from './IdCopySheet';
 import { NewDocSheet } from './NewDocSheet';
 import { DuckLogo } from './DuckLogo';
@@ -40,6 +41,9 @@ export const HOME_TOOLS: readonly Tool[] = [
 ];
 
 let introPlayed = false;
+/** The tool tiles start coming in this long after the panel starts sliding up (ms). */
+const TILES_AFTER_PANEL_MS = 220;
+
 /** The panel comes up when the "Kwa kwa!" bubble is out (the quack starts the bubble at ~0.4 s). */
 const PANEL_AFTER_QUACK_MS = 1300;
 
@@ -297,7 +301,7 @@ export function Home() {
             <IconDocs />
             {strings.docsButton}
             <span className={docsBump ? 'home-docs-count bump' : 'home-docs-count'} aria-hidden="true">
-              {library.length}
+              <Ticker text={String(library.length)} />
             </span>
           </button>
         )}
@@ -311,7 +315,12 @@ export function Home() {
         </h1>
         <p className="home-subtitle">{strings.homeTagline}</p>
       </div>
-      <section ref={panel} className="home-panel" style={{ animationDelay: `${panelDelay}ms` }}>
+      <section
+        ref={panel}
+        className="home-panel"
+        // the tool tiles come in one by one once the panel is up
+        style={{ animationDelay: `${panelDelay}ms`, '--start': `${panelDelay + TILES_AFTER_PANEL_MS}ms` } as CSSProperties}
+      >
         <span className="home-panel-grip" aria-hidden="true" />
         <HomeAction
           id="scan"

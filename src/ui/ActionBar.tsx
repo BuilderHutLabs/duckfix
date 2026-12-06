@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { isFlagged, useAppStore } from './store';
 import { strings } from './strings';
 import { flyPagesInto, removeWithMotion } from './gridMotion';
+import { GuardButton } from './GuardButton';
 import { buzz } from './motion';
 import { IconDuplicate, IconFileOut, IconLook, IconRotate, IconRotateLeft, IconShare, IconTrash } from './icons';
 
@@ -156,13 +157,12 @@ export function ActionBar() {
               <IconShare />
             </button>
           )}
-          <button
-            type="button"
-            disabled={s.busy !== null || s.phase === 'analyzing' || s.doc.pages.length === 0}
+          <GuardButton
+            can={s.busy === null && s.phase !== 'analyzing' && s.doc.pages.length > 0}
             className={saved ? 'btn btn-primary saved-flash' : 'btn btn-primary'}
             // the tick says "Zapisano" for a moment; the button stays "Zapisz PDF"
             aria-label={saved ? strings.save : undefined}
-            onClick={() => s.openSaveSheet()}
+            onRun={() => s.openSaveSheet()}
           >
             {saved ? (
               <>
@@ -172,7 +172,7 @@ export function ActionBar() {
             ) : (
               strings.save
             )}
-          </button>
+          </GuardButton>
         </>
       )}
     </footer>

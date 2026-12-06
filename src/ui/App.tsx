@@ -3,7 +3,7 @@ import { FooterSheet } from './FooterSheet';
 import { DocTextSheet } from './DocTextSheet';
 import { chromeIntentUrl, detectInAppBrowser } from './inAppBrowser';
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { canAnimate, lastTap } from './motion';
+import { canAnimate, lastTap, takeOrigin } from './motion';
 import { useLanguage } from '../i18n';
 import { AppStoreProvider, createAppStore, useAppStore, type AppStore } from './store';
 import { Home } from './Home';
@@ -120,6 +120,9 @@ function Shell() {
     wasHome.current = phase === 'home';
     if (!from || phase === 'home') return;
     const el = document.querySelector<HTMLElement>('.review');
+    // opened from "Moje dokumenty": it grows out of its own small picture
+    const pic = takeOrigin();
+    if (pic && canAnimate(el)) return growFrom(el, pic.rect, pic.src);
     const at = lastTap();
     if (!canAnimate(el) || !at) return;
     el.style.transformOrigin = `${at.x}px ${at.y}px`;
@@ -214,6 +217,41 @@ function Shell() {
       )}
     </>
   );
+}
+
+/** A document opened from its small picture: the editor grows out of it, the picture swells and fades into it. */
+function growFrom(el: HTMLElement & { animate: Element['animate'] }, r: DOMRect, src: string | null) {
+  const cx = r.left + r.width / 2;
+  const cy = r.top + r.height / 2;
+  const s = Math.max(0.12, r.width / window.innerWidth);
+  el.style.transformOrigin = `${cx}px ${cy}px`;
+  const a = el.animate(
+    [
+      { transform: `scale(${s})`, opacity: 0, borderRadius: '40px' },
+      { transform: `scale(${s + (1 - s) * 0.35})`, opacity: 1, offset: 0.35 },
+      { transform: 'none', opacity: 1, borderRadius: '0px' },
+    ],
+    { duration: 460, easing: 'cubic-bezier(0.2, 0.9, 0.3, 1)' },
+  );
+  a.onfinish = () => (el.style.transformOrigin = '');
+  if (!src) return;
+  const pic = document.createElement('img');
+  pic.src = src;
+  pic.className = 'grow-pic';
+  Object.assign(pic.style, { left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px` });
+  document.body.appendChild(pic);
+  const tx = window.innerWidth / 2 - cx;
+  const ty = window.innerHeight * 0.4 - cy;
+  const big = Math.min(window.innerWidth * 0.7, window.innerHeight * 0.6) / Math.max(r.width, r.height);
+  const p = pic.animate(
+    [
+      { transform: 'none', opacity: 1 },
+      { transform: `translate(${tx * 0.6}px, ${ty * 0.6}px) scale(${1 + (big - 1) * 0.6})`, opacity: 1, offset: 0.45 },
+      { transform: `translate(${tx}px, ${ty}px) scale(${big})`, opacity: 0 },
+    ],
+    { duration: 460, easing: 'cubic-bezier(0.3, 0.8, 0.3, 1)' },
+  );
+  p.onfinish = p.oncancel = () => pic.remove();
 }
 
 /** The phone's Back ends Zaznacz, Obróć and Kolejność stron before it leaves the document. */

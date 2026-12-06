@@ -8715,3 +8715,145 @@ button.live-camera-thumb {
   max-height: 100%;
   box-shadow: none;
 }
+
+/* the start-screen duck is alive: it floats gently, blinks now and then, looks toward a tap, and a
+   second tap makes it hop */
+.home-hero .duck:not(.quacking) .duck-svg {
+  animation: duck-float 4.6s ease-in-out infinite;
+}
+.home-hero .duck .duck-eye {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: duck-blink 5.3s ease-in-out 1.2s infinite;
+}
+.home-hero .duck .duck-pupil {
+  transform: translate(var(--lx, 0px), var(--ly, 0px));
+  transition: transform 0.35s cubic-bezier(0.3, 1.3, 0.5, 1);
+}
+.home-hero .duck.quacking.again .duck-svg {
+  animation: duck-hop 0.55s cubic-bezier(0.3, 1.4, 0.5, 1) both;
+}
+@keyframes duck-float {
+  50% {
+    transform: translateY(-4px) rotate(-1.2deg);
+  }
+}
+@keyframes duck-blink {
+  0%,
+  92%,
+  100% {
+    transform: scaleY(1);
+  }
+  95% {
+    transform: scaleY(0.12);
+  }
+}
+@keyframes duck-hop {
+  0% {
+    transform: translateY(0) scale(1, 1);
+  }
+  20% {
+    transform: translateY(0) scale(1.08, 0.9);
+  }
+  50% {
+    transform: translateY(-16px) scale(0.96, 1.05);
+  }
+  80% {
+    transform: translateY(0) scale(1.05, 0.94);
+  }
+  100% {
+    transform: translateY(0) scale(1, 1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .home-hero .duck .duck-svg,
+  .home-hero .duck .duck-eye {
+    animation: none !important;
+  }
+}
+
+/* a document opening from its small picture: the picture swells and fades into the editor */
+.grow-pic {
+  position: fixed;
+  z-index: 80;
+  margin: 0;
+  object-fit: cover;
+  object-position: top;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.3);
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+/* tool tiles come in one after another (ToolGrid sets --i, the start screen --start) */
+.tool-tile {
+  animation: tile-in 0.4s cubic-bezier(0.3, 1.3, 0.5, 1) both;
+  animation-delay: calc(var(--start, 0ms) + var(--i, 0) * 35ms);
+}
+@keyframes tile-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.9);
+  }
+}
+/* a page picture (and a document's) comes in soft and sharpens */
+img.thumb-frame {
+  animation: thumb-sharpen 0.45s ease-out both;
+}
+.doc-thumb img,
+.doc-card-thumb img {
+  animation: thumb-sharpen 0.32s ease-out both;
+}
+@keyframes thumb-sharpen {
+  from {
+    filter: blur(8px) saturate(0.7);
+    opacity: 0.4;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tool-tile,
+  img.thumb-frame,
+  .doc-thumb img,
+  .doc-card-thumb img {
+    animation: none;
+  }
+}
+
+/* a number that changes rolls like a counter (Ticker): up when it grew, down when it fell */
+.ticker {
+  display: inline-grid;
+  overflow: hidden;
+  vertical-align: bottom;
+}
+.ticker > span {
+  grid-area: 1 / 1;
+  white-space: nowrap;
+}
+.ticker-in {
+  animation: ticker-in 0.34s cubic-bezier(0.3, 1.2, 0.5, 1) both;
+}
+.ticker-out {
+  animation: ticker-out 0.26s ease-in both;
+}
+@keyframes ticker-in {
+  from {
+    opacity: 0;
+    transform: translateY(calc(var(--d) * 80%));
+  }
+}
+@keyframes ticker-out {
+  to {
+    opacity: 0;
+    transform: translateY(calc(var(--d) * -80%));
+  }
+}
+
+/* a button that cannot work right now: dimmed, no press; a tap shakes it (GuardButton) */
+.btn.is-off {
+  opacity: 0.4;
+  cursor: default;
+}
+.btn.is-off:active {
+  scale: 1 !important;
+}

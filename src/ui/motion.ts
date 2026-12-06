@@ -77,3 +77,35 @@ export function revealChange(update: () => void, at?: { x: number; y: number }):
     update();
   }
 }
+
+/** The small picture a document is being opened from (in "Moje dokumenty"): it grows into the editor. */
+let origin: { rect: DOMRect; src: string | null; t: number } | null = null;
+export function noteOrigin(rect: DOMRect, src: string | null): void {
+  origin = { rect, src, t: Date.now() };
+}
+/** Takes the picture to grow from, once, if it was noted recently (opening may take a moment). */
+export function takeOrigin(withinMs = 5000): { rect: DOMRect; src: string | null } | null {
+  const o = origin;
+  origin = null;
+  return o && Date.now() - o.t < withinMs ? o : null;
+}
+
+/**
+ * "Not now": a button that cannot do anything at the moment gives a short shake from side to side
+ * (and a small double buzz on Android) instead of doing nothing at all.
+ */
+export function nope(el: Element | null): void {
+  buzz([8, 40, 8]);
+  if (!canAnimate(el)) return;
+  el.animate(
+    [
+      { transform: 'translateX(0)' },
+      { transform: 'translateX(-5px)' },
+      { transform: 'translateX(5px)' },
+      { transform: 'translateX(-3px)' },
+      { transform: 'translateX(2px)' },
+      { transform: 'translateX(0)' },
+    ],
+    { duration: 360, easing: 'ease-out' },
+  );
+}

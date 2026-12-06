@@ -97,3 +97,27 @@ describe('Filtr: before / after', () => {
     expect(line.getAttribute('aria-valuenow')).toBe('45');
   });
 });
+
+describe('a button that cannot work right now', () => {
+  it('Cofnij with nothing to undo stays tappable, says it is off, and does nothing', () => {
+    const store = createAppStore(fakeDeps());
+    render(<App store={store} />);
+    act(() => store.load(docWithFlags(2), [source]));
+    const undo = screen.getByRole('button', { name: strings.undo });
+    expect(undo.getAttribute('aria-disabled')).toBe('true');
+    fireEvent.click(undo);
+    expect(store.getState().doc.pages).toHaveLength(2);
+    act(() => store.remove(['p1']));
+    expect(screen.getByRole('button', { name: strings.undo }).getAttribute('aria-disabled')).toBe('false');
+  });
+});
+
+describe('Ticker', () => {
+  it('shows the new number at once (without motion no second copy stays behind)', async () => {
+    const { Ticker } = await import('../../src/ui/Ticker');
+    const { rerender } = render(<Ticker text="4 dokumenty" />);
+    rerender(<Ticker text="3 dokumenty" />);
+    expect(screen.getByText('3 dokumenty')).toBeTruthy();
+    expect(screen.queryByText('4 dokumenty')).toBeNull();
+  });
+});

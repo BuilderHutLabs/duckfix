@@ -4,6 +4,8 @@ import { isFlagged, useAppStore } from './store';
 import { strings } from './strings';
 import { IconClose, IconFilter, IconGear, IconRedo, IconUndo } from './icons';
 import { MoreMenu } from './MoreMenu';
+import { Ticker } from './Ticker';
+import { GuardButton } from './GuardButton';
 
 export function Toolbar() {
   const s = useAppStore();
@@ -55,16 +57,9 @@ export function Toolbar() {
           <span>{strings.rotateHint}</span>
         </span>
         <span className="toolbar-spacer" />
-        <button
-          type="button"
-          className="btn btn-icon"
-          aria-label={strings.undo}
-          title={strings.undo}
-          disabled={!s.canUndo}
-          onClick={s.undo}
-        >
+        <GuardButton className="btn btn-icon" aria-label={strings.undo} title={strings.undo} can={s.canUndo} onRun={s.undo}>
           <IconUndo />
-        </button>
+        </GuardButton>
       </header>
     );
   }
@@ -85,20 +80,20 @@ export function Toolbar() {
           onClick={() => s.startRotating(true)}
         >
           <IconFilter />
-          <span className="capsule-text">{strings.toCheckShort(flagged)}</span>
+          <Ticker className="capsule-text" text={strings.toCheckShort(flagged)} />
         </button>
       ) : (
         <span className={capsuleClass}>
-          <span className="capsule-text">{strings.toCheckShort(flagged)}</span>
+          <Ticker className="capsule-text" text={strings.toCheckShort(flagged)} />
         </span>
       )}
       <span className="toolbar-spacer" />
-      <button type="button" className="btn btn-icon" aria-label={strings.undo} title={strings.undo} disabled={!s.canUndo} onClick={s.undo}>
+      <GuardButton className="btn btn-icon" aria-label={strings.undo} title={strings.undo} can={s.canUndo} onRun={s.undo}>
         <IconUndo />
-      </button>
-      <button type="button" className="btn btn-icon" aria-label={strings.redo} title={strings.redo} disabled={!s.canRedo} onClick={s.redo}>
+      </GuardButton>
+      <GuardButton className="btn btn-icon" aria-label={strings.redo} title={strings.redo} can={s.canRedo} onRun={s.redo}>
         <IconRedo />
-      </button>
+      </GuardButton>
       <MoreMenu />
     </header>
   );
