@@ -104,6 +104,35 @@ describe('tips in place', () => {
     expect(screen.getByText(strings.tipPreview)).toBeTruthy();
     expect(document.querySelector('.coach-tip .tour-scene-edit')).not.toBeNull();
   });
+
+  it('once Edytuj is known, the preview points at the zoom capsule', () => {
+    markTip('editor');
+    markTip('preview');
+    const store = open();
+    act(() => store.openPreview('p1'));
+    expect(screen.getByText(strings.tipZoom)).toBeTruthy();
+  });
+
+  it('the first Prostuj explains the scale, 0° and Auto', () => {
+    markTip('editor');
+    markTip('preview');
+    markTip('zoom');
+    const store = open();
+    act(() => store.openPreview('p1'));
+    vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 1000); // past the preview's ghost-tap guard
+    fireEvent.click(screen.getByRole('button', { name: strings.straighten }));
+    expect(screen.getByText(strings.tipStraighten)).toBeTruthy();
+    vi.restoreAllMocks();
+  });
+
+  it('"Pokaż pomocnika" brings the new tips back too', async () => {
+    markTip('zoom');
+    markTip('straighten');
+    markTip('fixtext');
+    const { resetTips } = await import('../../src/ui/Tips');
+    resetTips();
+    expect(localStorage.getItem('duckfix-tip-zoom')).toBeNull();
+  });
 });
 
 describe('the duck says what it did', () => {

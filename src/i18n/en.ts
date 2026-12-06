@@ -518,7 +518,10 @@ export const en: Strings = {
   welcomeStart: 'Let’s go',
   welcomeFoot: 'I will show the rest along the way, one thing at a time.',
   tipOk: 'Got it',
-  tipEditor: 'Tap a page to look at it and edit it. Hold it to move it.',
+  tipZoom: 'Zoom: make the page bigger with the buttons or two fingers. Move the capsule up, down or to the other side with a finger.',
+  tipStraighten: 'Move the scale with a finger until the text runs level with the grid. “0°” goes back to the start, “Auto” straightens it for you.',
+  tipFixText: 'Tap the word you want to change. I write the new one in the same colour and size, on the colour of the paper.',
+  tipEditor: 'Tap a page to see and edit it. Hold it a moment for its menu: Rotate, Duplicate, Filter, Delete. Hold and move it to change the order.',
   tipCheck: (n: number, reasons: string[] = []) =>
     `${n} ${s(n, 'page is', 'pages are')} worth a look${reasons.length ? ` (${reasons.join(', ')})` : ''}. Tap here to see only ${n === 1 ? 'it' : 'them'}.`,
   tipPreview: 'Edit: type text, add a tick, sign or cover an account number.',

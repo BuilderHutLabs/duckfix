@@ -14,7 +14,7 @@ import { applyCanvasFilter } from '../imaging/filter';
 import type { ThumbnailCache } from './thumbnails';
 import { footerWords, useAppStore } from './store';
 import { strings } from './strings';
-import { PreviewTip, SignTip } from './Tips';
+import { FixTextTip, PreviewTip, SignTip, StraightenTip } from './Tips';
 import { PagesPickSheet } from './edit/PagesPickSheet';
 import { loadInsertImage } from '../edit/imageInsert';
 import { MAX_SKEW } from '../model/document';
@@ -1097,6 +1097,7 @@ export function PagePreview({ pageIds, render = renderPage, cache }: Props) {
       )}
       {writing && <MarkTextSheet initial={'text' in writing ? writing.text : ''} onDone={finishWriting} onClose={() => setWriting(null)} />}
       {editing && !tool && !writing && !folded && <SignTip />}
+      {fixWords && fixWords.length > 0 && !fixing && <FixTextTip />}
       <input
         ref={imageInput}
         className="visually-hidden insert-image"
@@ -1214,6 +1215,7 @@ export function PagePreview({ pageIds, render = renderPage, cache }: Props) {
       {!editing && straight !== null && (
         <div className="straighten-bar">
           <p className="straighten-hint">{strings.straightenHint}</p>
+          <StraightenTip />
           <StraightenRuler
             value={straight}
             min={-MAX_SKEW}

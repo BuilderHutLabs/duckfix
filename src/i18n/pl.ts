@@ -526,7 +526,10 @@ export const pl = {
   welcomeStart: 'Zaczynamy',
   welcomeFoot: 'Resztę pokażę po drodze, jedną rzecz naraz.',
   tipOk: 'Jasne',
-  tipEditor: 'Dotknij strony, żeby ją obejrzeć i edytować. Przytrzymaj, żeby ją przesunąć.',
+  tipZoom: 'Lupa: powiększ stronę przyciskami albo dwoma palcami. Kapsułę przesuniesz palcem w górę, w dół albo na drugą stronę ekranu.',
+  tipStraighten: 'Przesuń miarkę palcem, aż tekst będzie równy z kratką. „0°” wraca do początku, „Auto” prostuje samo.',
+  tipFixText: 'Dotknij słowa, które chcesz zmienić. Nowe wpiszę w tym samym kolorze i wielkości, na tle kartki.',
+  tipEditor: 'Dotknij strony, żeby ją obejrzeć i edytować. Przytrzymaj chwilę, a pokaże się menu: Obróć, Duplikuj, Filtr, Usuń. Przytrzymaj i przesuń, żeby zmienić kolejność.',
   tipCheck: (n: number, reasons: string[] = []) =>
     `${n} ${plural(n, 'stronę', 'strony', 'stron')} warto sprawdzić${reasons.length ? ` (${reasons.join(', ')})` : ''}. Dotknij tutaj, żeby zobaczyć tylko ${n === 1 ? 'ją' : 'je'}.`,
   tipPreview: 'Edytuj: wpisz tekst, postaw ptaszka, podpisz albo zamaż numer konta.',

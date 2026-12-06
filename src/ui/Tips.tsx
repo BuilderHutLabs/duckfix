@@ -7,8 +7,8 @@ import { strings } from './strings';
 import { Scene, type SCENES } from './TourScene';
 
 /** The duck's tips in place: each is shown once, at the thing it is about, never two at once. */
-export type TipId = 'editor' | 'check' | 'preview' | 'sign' | 'folders';
-const TIPS: readonly TipId[] = ['editor', 'check', 'preview', 'sign', 'folders'];
+export type TipId = 'editor' | 'check' | 'preview' | 'sign' | 'folders' | 'zoom' | 'straighten' | 'fixtext';
+const TIPS: readonly TipId[] = ['editor', 'check', 'preview', 'sign', 'folders', 'zoom', 'straighten', 'fixtext'];
 const key = (id: TipId) => storageKey(`duckfix-tip-${id}`);
 
 export function tipSeen(id: TipId): boolean {
@@ -150,11 +150,27 @@ export function EditorTips() {
   return null;
 }
 
-/** The first page preview: what "Edytuj" does. */
+/** The first page previews: what "Edytuj" does, then (next time) the zoom capsule. */
 export function PreviewTip() {
   const [seen, done] = useTip('preview');
+  const [zoomSeen, zoomDone] = useTip('zoom');
+  if (!seen) return <CoachTip anchor=".preview-action.primary" scene="edit" text={strings.tipPreview} onDone={done} />;
+  if (!zoomSeen && document.querySelector('.zoom-dock')) return <CoachTip anchor=".zoom-dock" text={strings.tipZoom} onDone={zoomDone} />;
+  return null;
+}
+
+/** The first "Prostuj": the scale, 0° and Auto. */
+export function StraightenTip() {
+  const [seen, done] = useTip('straighten');
   if (seen) return null;
-  return <CoachTip anchor=".preview-action.primary" scene="edit" text={strings.tipPreview} onDone={done} />;
+  return <CoachTip anchor=".ruler" text={strings.tipStraighten} onDone={done} />;
+}
+
+/** The first words found for "Popraw tekst": tap one. */
+export function FixTextTip() {
+  const [seen, done] = useTip('fixtext');
+  if (seen) return null;
+  return <CoachTip anchor=".word-box" text={strings.tipFixText} onDone={done} />;
 }
 
 /** The first time in "Edytuj": what "Podpisz" keeps for next time. */

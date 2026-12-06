@@ -518,7 +518,10 @@ export const de: Strings = {
   welcomeStart: 'Los geht’s',
   welcomeFoot: 'Den Rest zeige ich unterwegs, eins nach dem anderen.',
   tipOk: 'Alles klar',
-  tipEditor: 'Tippe auf eine Seite, um sie anzusehen und zu bearbeiten. Halte sie, um sie zu verschieben.',
+  tipZoom: 'Zoom: Vergrößere die Seite mit den Knöpfen oder zwei Fingern. Die Kapsel schiebst du mit dem Finger nach oben, unten oder auf die andere Seite.',
+  tipStraighten: 'Verschiebe die Skala mit dem Finger, bis der Text parallel zum Raster läuft. „0°“ setzt zurück, „Auto“ begradigt von selbst.',
+  tipFixText: 'Tippe auf das Wort, das du ändern willst. Ich schreibe das neue in derselben Farbe und Größe, auf der Papierfarbe.',
+  tipEditor: 'Tippe auf eine Seite, um sie anzusehen und zu bearbeiten. Halte sie kurz für ihr Menü: Drehen, Duplizieren, Filter, Löschen. Halten und verschieben ändert die Reihenfolge.',
   tipCheck: (n: number, reasons: string[] = []) =>
     `${n} ${s(n, 'Seite solltest', 'Seiten solltest')} du prüfen${reasons.length ? ` (${reasons.join(', ')})` : ''}. Tippe hier, um nur ${n === 1 ? 'sie' : 'diese'} zu sehen.`,
   tipPreview: 'Bearbeiten: Text schreiben, Haken setzen, unterschreiben oder eine Kontonummer abdecken.',

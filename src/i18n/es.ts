@@ -525,7 +525,10 @@ export const es: Strings = {
   welcomeStart: 'Empezamos',
   welcomeFoot: 'El resto te lo enseño por el camino, una cosa a la vez.',
   tipOk: 'Entendido',
-  tipEditor: 'Toca una página para verla y editarla. Mantenla pulsada para moverla.',
+  tipZoom: 'Zoom: amplía la página con los botones o dos dedos. Mueve la cápsula arriba, abajo o al otro lado con un dedo.',
+  tipStraighten: 'Mueve la regla con el dedo hasta que el texto quede paralelo a la cuadrícula. «0°» vuelve al inicio, «Auto» endereza solo.',
+  tipFixText: 'Toca la palabra que quieres cambiar. Escribo la nueva con el mismo color y tamaño, sobre el color del papel.',
+  tipEditor: 'Toca una página para verla y editarla. Mantén pulsado un momento para su menú: Girar, Duplicar, Filtro, Eliminar. Mantén y mueve para cambiar el orden.',
   tipCheck: (n: number, reasons: string[] = []) =>
     `Conviene revisar ${n} ${s(n, 'página', 'páginas')}${reasons.length ? ` (${reasons.join(', ')})` : ''}. Toca aquí para ver solo ${n === 1 ? 'esa' : 'esas'}.`,
   tipPreview: 'Editar: escribe texto, pon una marca, firma o tapa un número de cuenta.',
