@@ -8494,3 +8494,125 @@ button.live-camera-thumb {
     transition: none;
   }
 }
+
+/* a new theme or colour spreads as a circle from the tap (motion.ts revealChange) */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+/* saving: a page flying into the save button (gridMotion.ts flyPagesInto) */
+.save-fly {
+  position: fixed;
+  z-index: 70;
+  margin: 0;
+  border-radius: 3px;
+  background: #fff;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.28);
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+/* Filtr: before / after, split by a line the finger moves */
+.look-compare {
+  position: relative;
+  width: fit-content;
+  max-width: 100%;
+  margin: 4px auto 14px;
+  overflow: hidden;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow:
+    0 0 0 1px var(--sep),
+    var(--shadow);
+  touch-action: none;
+  cursor: ew-resize;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.look-compare:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.look-compare-pic {
+  display: block;
+  max-width: 100%;
+  max-height: 34dvh;
+  pointer-events: none;
+}
+.look-compare-after {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.look-compare-blank {
+  display: block;
+  width: min(240px, 60vw);
+  aspect-ratio: 1 / 1.41;
+  background: linear-gradient(110deg, var(--fill) 30%, color-mix(in srgb, var(--fill) 40%, transparent) 50%, var(--fill) 70%);
+  background-size: 200% 100%;
+  animation: thumb-shimmer 1.2s linear infinite;
+}
+.look-compare-line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: #fff;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.12);
+  pointer-events: none;
+}
+.look-compare-knob {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: #fff;
+  color: var(--accent);
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.28);
+  transform: translate(-50%, -50%);
+}
+.look-compare-tag {
+  position: absolute;
+  top: 8px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  pointer-events: none;
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+.look-compare-tag.left {
+  left: 8px;
+}
+.look-compare-tag.right {
+  right: 8px;
+}
+
+/* live camera: the sheet held still is caught: the corners turn green and give a small pulse */
+.live-camera-outline.ready .live-camera-corner {
+  stroke: #34c759;
+  animation: corner-lock 0.38s cubic-bezier(0.3, 1.6, 0.5, 1);
+  transform-box: fill-box;
+  transform-origin: center;
+}
+@keyframes corner-lock {
+  50% {
+    stroke-width: 8;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .live-camera-outline.ready .live-camera-corner {
+    animation: none;
+  }
+}

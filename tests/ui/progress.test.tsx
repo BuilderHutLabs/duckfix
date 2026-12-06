@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { vi } from 'vitest';
 
 vi.mock('../../src/imaging/render', () => ({
@@ -69,5 +69,31 @@ describe('progress while the pages are checked', () => {
     await act(async () => vi.advanceTimersByTime(2500));
     expect(screen.queryByText(strings.analyzedAll(3))).toBeNull();
     expect(screen.queryByRole('progressbar')).toBeNull();
+  });
+});
+
+describe('removing pages', () => {
+  it('says how many went, and "Cofnij" on the note brings them back', async () => {
+    const store = createAppStore(fakeDeps());
+    render(<App store={store} />);
+    act(() => store.load(docWithFlags(3), [source]));
+    act(() => store.remove(['p1', 'p2']));
+    expect(screen.getByText(strings.removedNotice(2))).toBeTruthy();
+    act(() => screen.getByRole('button', { name: `${strings.undo}: ${strings.removedNotice(2)}` }).click());
+    expect(store.getState().doc.pages).toHaveLength(3);
+    expect(screen.queryByText(strings.removedNotice(2))).toBeNull();
+  });
+});
+
+describe('Filtr: before / after', () => {
+  it('the sheet has a before / after line that the arrow keys move', () => {
+    const store = createAppStore(fakeDeps());
+    render(<App store={store} />);
+    act(() => store.load(docWithFlags(2), [source]));
+    act(() => store.openFilterSheet(['p1']));
+    const line = screen.getByRole('slider', { name: strings.lookCompare });
+    expect(line.getAttribute('aria-valuenow')).toBe('50');
+    fireEvent.keyDown(line, { key: 'ArrowLeft' });
+    expect(line.getAttribute('aria-valuenow')).toBe('45');
   });
 });

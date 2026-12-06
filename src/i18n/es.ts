@@ -230,6 +230,7 @@ export const es: Strings = {
   emptyDoc: 'No hay páginas. Añade páginas con el botón «+».',
 
   undo: 'Deshacer',
+  removedNotice: (n) => `${n} ${n === 1 ? 'página eliminada' : 'páginas eliminadas'}`,
   redo: 'Rehacer',
   save: 'Guardar PDF',
   saving: 'Guardando…',
@@ -316,6 +317,9 @@ export const es: Strings = {
   filterWhiten: 'Blanqueado',
   filterBw: 'Blanco y negro',
   pageLook: 'Filtro',
+  lookCompare: 'Comparar antes y después',
+  lookBefore: 'Antes',
+  lookAfter: (look) => `Después · ${look}`,
   pageLookCount: (n) => `Se aplica a ${n} ${n === 1 ? 'página' : 'páginas'}`,
   filterWhitenHint: 'Fondo blanco sin sombras, texto nítido.',
   filterBwHint: 'Solo texto negro. El archivo más ligero, ideal para imprimir.',

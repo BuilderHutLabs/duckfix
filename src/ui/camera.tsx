@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { canAnimate, motionOk } from './motion';
 import { useAppStore } from './store';
 import { strings } from './strings';
 import { useBackLayer } from './backStack';
@@ -239,6 +240,53 @@ export const takenByHand = new WeakSet<File>();
  */
 export const receiptPaper = new WeakMap<File, Box>();
 
+/** How much of the way to the newest outline the drawn one moves each frame (it glides, not jumps). */
+const GLIDE = 0.32;
+
+/**
+ * The outline as drawn: it follows the newest corners found (a few times a second) smoothly, frame by
+ * frame, so it seems to stick to the sheet. A new outline (or less motion asked) is drawn at once.
+ */
+function useGlidePoints(target: Pt[] | null): Pt[] | null {
+  const [shown, setShown] = useState(target);
+  const cur = useRef(target);
+  useEffect(() => {
+    const from = cur.current;
+    if (!target || !from || from.length !== target.length || !motionOk()) {
+      cur.current = target;
+      setShown(target);
+      return;
+    }
+    let raf = 0;
+    const step = () => {
+      const now = cur.current!;
+      let far = 0;
+      const next = now.map((p, i) => {
+        const q = target[i];
+        far = Math.max(far, Math.abs(q.x - p.x), Math.abs(q.y - p.y));
+        return { x: p.x + (q.x - p.x) * GLIDE, y: p.y + (q.y - p.y) * GLIDE };
+      });
+      const done = far < 0.6;
+      cur.current = done ? target : next;
+      setShown(cur.current);
+      if (!done) raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [target]);
+  return shown;
+}
+
+/** The box around an outline (where a photo just taken flies from), or null. */
+function boxOf(pts: Pt[] | null): DOMRect | null {
+  if (!pts?.length) return null;
+  const xs = pts.map((p) => p.x);
+  const ys = pts.map((p) => p.y);
+  const left = Math.min(...xs);
+  const top = Math.min(...ys);
+  return new DOMRect(left, top, Math.max(...xs) - left, Math.max(...ys) - top);
+}
+
 /**
  * Full-screen camera inside the app. The sheet is outlined live; with "Auto" the picture is taken by
  * itself once the phone is held still. Pages are collected in a row and go to the crop screen on "Gotowe".
@@ -294,6 +342,9 @@ export function LiveCamera({
     hint: '',
   });
   const [flash, setFlash] = useState(0);
+  /** The outline as drawn now, and where the last photo was taken from (it flies into the corner). */
+  const ptsRef = useRef<Pt[] | null>(null);
+  const flyFrom = useRef<DOMRect | null>(null);
   /** What the live look saw last ("hold": the sheet is in frame, the outline filling up). */
   const liveRef = useRef<LiveState>('none');
   const busy = useRef(false);
@@ -338,6 +389,7 @@ export function LiveCamera({
       return;
     }
     ctx.drawImage(v, 0, 0);
+    flyFrom.current = boxOf(ptsRef.current);
     setFlash((f) => f + 1);
     if (byItself) navigator.vibrate?.(40);
     const byHand = !autoRef.current;
@@ -498,6 +550,36 @@ export function LiveCamera({
   useBackLayer(true, close); // the phone's Back closes the camera (asking first when photos would be lost)
 
   const last = shots.at(-1);
+  const pts = useGlidePoints(live.pts);
+  ptsRef.current = pts;
+  // a photo just taken shrinks from the sheet on the screen into the small picture in the corner
+  const shotCount = useRef(shots.length);
+  useLayoutEffect(() => {
+    const more = shots.length > shotCount.current;
+    shotCount.current = shots.length;
+    const el = document.querySelector<HTMLElement>('.live-camera-thumb');
+    if (!more || !canAnimate(el)) return;
+    const to = el.getBoundingClientRect();
+    if (!to.width) return;
+    const from =
+      flyFrom.current ??
+      new DOMRect(window.innerWidth * 0.15, window.innerHeight * 0.18, window.innerWidth * 0.7, window.innerHeight * 0.5);
+    flyFrom.current = null;
+    const dx = from.left + from.width / 2 - (to.left + to.width / 2);
+    const dy = from.top + from.height / 2 - (to.top + to.height / 2);
+    const sx = from.width / to.width;
+    const sy = from.height / to.height;
+    el.style.animation = 'none';
+    el.animate(
+      [
+        { transform: `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})`, opacity: 0.95 },
+        { transform: `translate(${dx * 0.2}px, ${dy * 0.2 - 30}px) scale(${1 + (sx - 1) * 0.15}, ${1 + (sy - 1) * 0.15})`, offset: 0.7 },
+        { transform: 'none', opacity: 1 },
+      ],
+      { duration: 520, easing: 'cubic-bezier(0.3, 0.8, 0.3, 1)' },
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [shots.length]);
   const counting = live.state === 'hold' || live.state === 'ready';
   const receipt = mode === 'receipt';
   const hint = receipt ? guide.hint : live.hint;
@@ -507,10 +589,10 @@ export function LiveCamera({
   return (
     <div className="live-camera" role="dialog" aria-modal="true" aria-label={strings.cameraTitle}>
       <video ref={video} className="live-camera-video" playsInline muted autoPlay />
-      {live.pts && state === 'ready' && (
+      {pts && state === 'ready' && (
         <svg className={`live-camera-outline ${live.state}`} aria-hidden="true">
-          <polygon points={live.pts.map((p) => `${p.x},${p.y}`).join(' ')} />
-          {cornerMarks(live.pts).map((d, i) => (
+          <polygon points={pts.map((p) => `${p.x},${p.y}`).join(' ')} />
+          {cornerMarks(pts).map((d, i) => (
             <path key={i} className="live-camera-corner" d={d} />
           ))}
         </svg>

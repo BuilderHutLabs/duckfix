@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { playGrid, removeWithMotion } from './gridMotion';
+import { landPage, playGrid, removeWithMotion } from './gridMotion';
 import { PageMenu } from './PageMenu';
 import { EmptyState } from './EmptyState';
 import { useBackLayer } from './backStack';
@@ -34,6 +34,9 @@ import { strings } from './strings';
 // dnd-kit turns a boolean `disabled` into a new object on every render, which changes the
 // SortableContext value and re-renders every thumb; a constant object keeps it stable.
 const SORTING_ENABLED = { draggable: false, droppable: false };
+/** Near the top or bottom of the screen a held page scrolls the pages, faster the closer it is. */
+const AUTO_SCROLL = { threshold: { x: 0, y: 0.18 }, acceleration: 16 } as const;
+
 // Module constants for the same reason: new option objects would rebuild the sensors each render.
 const MOUSE_OPTIONS = { activationConstraint: { distance: 8 } };
 // long press (250 ms) starts a drag; a quick tap stays a click
@@ -147,6 +150,7 @@ export function ReviewGrid() {
     // a touch drag starts after a hold; the click that follows letting go is not a tap
     if (activatorEvent.type !== 'mousedown') suppressTapUntil.current = Date.now() + CLICK_SUPPRESS_MS;
     if (over && active.id !== over.id) s.moveById(String(active.id), String(over.id));
+    landPage(String(active.id));
   };
 
   return (
@@ -199,6 +203,7 @@ export function ReviewGrid() {
         onDragMove={onDragMove}
         onDragEnd={onDragEnd}
         onDragCancel={endHold}
+        autoScroll={AUTO_SCROLL}
         accessibility={dndText(
           (id) => strings.page(s.doc.pages.findIndex((p) => p.id === id) + 1),
           (id) => s.doc.pages.findIndex((p) => p.id === id) + 1,

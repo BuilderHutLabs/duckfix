@@ -273,7 +273,7 @@ const NOTE_MS = 6000;
 const WARN_MS = 10_000;
 
 function NoticeBanner() {
-  const { notice, dismissNotice, sizeChange, noticeCard, openSaved, canShareFiles } = useAppStore();
+  const { notice, dismissNotice, sizeChange, noticeCard, openSaved, canShareFiles, undo } = useAppStore();
   if (!notice) return null;
   const size = sizeChange && sizeChange.notice === notice ? sizeChange : null;
   const card = noticeCard && noticeCard.notice === notice ? noticeCard : null;
@@ -284,7 +284,20 @@ function NoticeBanner() {
       title={card?.title ?? notice}
       detail={card?.detail}
       autoMs={card?.kind === 'warn' ? WARN_MS : NOTE_MS}
-      action={file ? { label: canShareFiles ? strings.noteShare : strings.noteOpen, run: () => void openSaved(file) } : undefined}
+      action={
+        file
+          ? { label: canShareFiles ? strings.noteShare : strings.noteOpen, run: () => void openSaved(file) }
+          : card?.undo
+            ? {
+                label: strings.undo,
+                aria: `${strings.undo}: ${notice}`,
+                run: () => {
+                  undo();
+                  dismissNotice();
+                },
+              }
+            : undefined
+      }
       onClose={dismissNotice}
     >
       {size && <SizeMeter from={size.from} to={size.to} />}

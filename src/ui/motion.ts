@@ -50,3 +50,30 @@ export function noteTap(x: number, y: number): void {
 export function lastTap(withinMs = 60_000): { x: number; y: number } | null {
   return tap && Date.now() - tap.t < withinMs ? tap : null;
 }
+
+type ViewTransitionDoc = Document & { startViewTransition?: (cb: () => void) => { ready: Promise<void> } };
+
+/**
+ * A change of the whole look (theme, colour): the new look spreads as a circle from where the finger
+ * was. Where the browser cannot (or the phone asks for less motion) it simply changes at once.
+ */
+export function revealChange(update: () => void, at?: { x: number; y: number }): void {
+  const doc = document as ViewTransitionDoc;
+  if (!doc.startViewTransition || !motionOk()) return update();
+  const x = at?.x ?? window.innerWidth / 2;
+  const y = at?.y ?? window.innerHeight / 2;
+  const r = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
+  try {
+    const t = doc.startViewTransition(update);
+    void t.ready
+      .then(() => {
+        document.documentElement.animate(
+          { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${r}px at ${x}px ${y}px)`] },
+          { duration: 520, easing: 'cubic-bezier(0.4, 0, 0.2, 1)', pseudoElement: '::view-transition-new(root)' },
+        );
+      })
+      .catch(() => {});
+  } catch {
+    update();
+  }
+}

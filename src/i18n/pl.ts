@@ -231,6 +231,7 @@ export const pl = {
   emptyDoc: 'Brak stron. Dodaj strony przyciskiem „+”.',
 
   undo: 'Cofnij',
+  removedNotice: (n: number) => `Usunięto ${n} ${plural(n, 'stronę', 'strony', 'stron')}`,
   redo: 'Ponów',
   save: 'Zapisz PDF',
   saving: 'Zapisuję…',
@@ -317,6 +318,9 @@ export const pl = {
   filterWhiten: 'Wybielony',
   filterBw: 'Czarno-biały',
   pageLook: 'Filtr',
+  lookCompare: 'Porównaj przed i po',
+  lookBefore: 'Przed',
+  lookAfter: (look: string) => `Po · ${look}`,
   pageLookCount: (n: number) => `Dotyczy stron: ${n}`,
   filterWhitenHint: 'Białe tło bez cieni, wyraźny tekst.',
   filterBwHint: 'Sam czarny tekst. Najlżejszy plik, dobry do druku.',

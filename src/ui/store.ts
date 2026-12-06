@@ -66,6 +66,8 @@ export interface NoticeCard {
   title: string;
   detail?: string;
   file?: File;
+  /** "Cofnij" on the note takes the change back (pages removed). */
+  undo?: boolean;
 }
 
 export type Tool =
@@ -863,8 +865,11 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
     remove(ids: Iterable<string>) {
       const valid = existing(ids);
       if (!valid.length) return;
-      // removing ends the selection mode (nothing selected is left)
+      // removing ends the selection mode (nothing selected is left); the note offers "Cofnij"
+      const notice = strings.removedNotice(valid.length);
       commit(deletePages(history.present, valid), {
+        notice,
+        noticeCard: { notice, kind: 'info', title: notice, undo: true },
         selection: new Set(),
         selecting: false,
         tool: state.tool === 'delete' ? null : state.tool,
@@ -1194,7 +1199,8 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
 
     undo() {
       history.undo();
-      set({});
+      // "Usunięto 2 strony · Cofnij" is done with once the pages are back
+      set(state.noticeCard?.undo ? { notice: null, noticeCard: null } : {});
     },
 
     /** Where the undo history is now ("Edytuj" remembers it to take its changes back with ✕). */

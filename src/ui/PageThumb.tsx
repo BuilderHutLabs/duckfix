@@ -37,6 +37,9 @@ interface Props {
   analyzing?: boolean;
 }
 
+/** The other pages make room for a held one with a soft spring. */
+const MAKE_ROOM = { duration: 300, easing: 'cubic-bezier(0.25, 1.25, 0.5, 1)' };
+
 /** Memoized: an analysis result changes one page object, so only that thumb re-renders. */
 export const PageThumb = memo(function PageThumb({
   page,
@@ -58,6 +61,7 @@ export const PageThumb = memo(function PageThumb({
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: page.id,
     disabled: selecting || rotating,
+    transition: MAKE_ROOM,
   });
   const box = useRef<HTMLDivElement>(null);
   /** The right button opens the menu only with a mouse (a phone opens it with a hold, see ReviewGrid). */

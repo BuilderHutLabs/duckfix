@@ -1,10 +1,11 @@
-import { useEffect, useState, type ReactNode } from 'react';
-import { createPortal } from 'react-dom';
+import { useEffect, useState, type MouseEvent, type ReactNode } from 'react';
+import { createPortal, flushSync } from 'react-dom';
 import { LANGS, LANG_NAMES, useLanguage } from '../i18n';
 import { useBackdropClose } from './backdrop';
 import { openTour } from './DuckTour';
 import { OfflineOcrRow } from './OfflineOcrRow';
 import { Check, Chevron, RowIcon, SettingsGroup, type Glyph } from './SettingsRows';
+import { revealChange } from './motion';
 import { useAppStore } from './store';
 import { strings } from './strings';
 import { usePalette, useTheme, type PaletteChoice, type ThemeChoice } from './theme';
@@ -69,6 +70,13 @@ const paletteOptions = (): [PaletteChoice, string][] => [
   ['lavender', strings.paletteLavender],
 ];
 
+/** Where a tap was (a keyboard press has no place: the middle of the button). */
+const pointOf = (e: MouseEvent<HTMLElement>) => {
+  if (e.clientX || e.clientY) return { x: e.clientX, y: e.clientY };
+  const r = e.currentTarget.getBoundingClientRect();
+  return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+};
+
 type Page = 'main' | 'theme' | 'palette' | 'language';
 
 /** One of the choices (Motyw, Kolor, Język): a list with a ✓ by the chosen one, ‹ back to the rest. */
@@ -91,7 +99,13 @@ function ChoicePage({ page, onBack }: { page: Exclude<Page, 'main'>; onBack(): v
       <SettingsGroup label={title}>
         {page === 'theme' &&
           themeOptions().map(([value, label]) => (
-            <button key={value} type="button" className="ios-row ios-choice" aria-pressed={theme === value} onClick={() => setTheme(value)}>
+            <button
+              key={value}
+              type="button"
+              className="ios-row ios-choice"
+              aria-pressed={theme === value}
+              onClick={(e) => revealChange(() => flushSync(() => setTheme(value)), pointOf(e))}
+            >
               <span className="ios-label">{label}</span>
               {theme === value && <Check />}
             </button>
@@ -103,7 +117,7 @@ function ChoicePage({ page, onBack }: { page: Exclude<Page, 'main'>; onBack(): v
               type="button"
               className="ios-row ios-choice"
               aria-pressed={palette === value}
-              onClick={() => setPalette(value)}
+              onClick={(e) => revealChange(() => flushSync(() => setPalette(value)), pointOf(e))}
             >
               <span className={`ios-dot swatch-${value}`} aria-hidden="true" />
               <span className="ios-label">{label}</span>

@@ -223,6 +223,7 @@ export const en: Strings = {
   emptyDoc: 'No pages. Add pages with the “+” button.',
 
   undo: 'Undo',
+  removedNotice: (n) => `Removed ${n} ${n === 1 ? 'page' : 'pages'}`,
   redo: 'Redo',
   save: 'Save PDF',
   saving: 'Saving…',
@@ -309,6 +310,9 @@ export const en: Strings = {
   filterWhiten: 'Whitened',
   filterBw: 'Black & white',
   pageLook: 'Filter',
+  lookCompare: 'Compare before and after',
+  lookBefore: 'Before',
+  lookAfter: (look) => `After · ${look}`,
   pageLookCount: (n) => `Applies to ${n} ${n === 1 ? 'page' : 'pages'}`,
   filterWhitenHint: 'White background without shadows, crisp text.',
   filterBwHint: 'Black text only. Lightest file, good for printing.',

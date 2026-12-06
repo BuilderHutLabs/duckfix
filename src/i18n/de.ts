@@ -223,6 +223,7 @@ export const de: Strings = {
   emptyDoc: 'Keine Seiten. Füge Seiten mit der „+“-Taste hinzu.',
 
   undo: 'Rückgängig',
+  removedNotice: (n) => `${n} ${n === 1 ? 'Seite' : 'Seiten'} gelöscht`,
   redo: 'Wiederholen',
   save: 'PDF speichern',
   saving: 'Wird gespeichert…',
@@ -309,6 +310,9 @@ export const de: Strings = {
   filterWhiten: 'Aufgehellt',
   filterBw: 'Schwarzweiß',
   pageLook: 'Filter',
+  lookCompare: 'Vorher und nachher vergleichen',
+  lookBefore: 'Vorher',
+  lookAfter: (look) => `Nachher · ${look}`,
   pageLookCount: (n) => `Gilt für ${n} ${n === 1 ? 'Seite' : 'Seiten'}`,
   filterWhitenHint: 'Weißer Hintergrund ohne Schatten, klarer Text.',
   filterBwHint: 'Nur schwarzer Text. Kleinste Datei, gut zum Drucken.',

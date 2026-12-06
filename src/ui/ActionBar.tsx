@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { isFlagged, useAppStore } from './store';
 import { strings } from './strings';
-import { removeWithMotion } from './gridMotion';
+import { flyPagesInto, removeWithMotion } from './gridMotion';
 import { buzz } from './motion';
 import { IconDuplicate, IconFileOut, IconLook, IconRotate, IconRotateLeft, IconShare, IconTrash } from './icons';
 
@@ -9,6 +9,7 @@ import { IconDuplicate, IconFileOut, IconLook, IconRotate, IconRotateLeft, IconS
 export function ActionBar() {
   const s = useAppStore();
   const saved = useSavedFlash(s.savedAt);
+  useSaveFlight(s.busy === 'exporting');
 
   // "Kolejność stron": the pages are moved by hand; one button ends it
   if (s.tool === 'reorder') {
@@ -176,6 +177,16 @@ export function ActionBar() {
       )}
     </footer>
   );
+}
+
+/** Saving starts: the pages fly into the save button (it is drawn by then: after the render). */
+function useSaveFlight(exporting: boolean) {
+  const was = useRef(exporting);
+  useEffect(() => {
+    const from = was.current;
+    was.current = exporting;
+    if (exporting && !from) flyPagesInto(document.querySelector('.action-bar .btn-primary'));
+  }, [exporting]);
 }
 
 /** How long the button says it is done (ms). */
