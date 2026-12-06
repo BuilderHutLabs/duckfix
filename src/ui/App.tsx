@@ -250,7 +250,7 @@ function NoticeBanner() {
   const size = sizeChange && sizeChange.notice === notice ? sizeChange : null;
   return (
     <div className="notice-banner duck-note" role="status">
-      <DuckArt size={34} />
+      <DuckArt key={notice} size={34} />
       {size ? (
         <div className="notice-sized">
           <span>{notice}</span>

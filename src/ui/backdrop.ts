@@ -1,10 +1,13 @@
 import { useCallback, useRef, type MouseEvent, type PointerEvent } from 'react';
 import { useBackLayer } from './backStack';
+import { canAnimate } from './motion';
 
 /** A drag down of at least this much of the sheet's height closes it… */
 const CLOSE_PART = 0.25;
 /** …or a quick flick down (px per ms). */
 const FLICK = 0.6;
+/** The sheet sliding away when closed by a tap beside it or the phone's Back (ms). */
+const LEAVE_MS = 200;
 /** Below this the finger is still deciding: a tap, a scroll or a drag. */
 const SLOP = 10;
 /** Where a drag never starts: typing, drawing, sliders, crop frames. */
@@ -21,12 +24,33 @@ export function useBackdropClose(onClose: () => void) {
   const down = useRef(false);
   const close = useRef(onClose);
   close.current = onClose;
-  useBackLayer(true, () => close.current()); // the phone's Back closes the sheet
+  const el = useRef<HTMLElement | null>(null);
+  const leaving = useRef(false);
+  /** Closes with motion: the sheet slides down and the shade fades, then it is gone. */
+  const closeAnimated = useCallback(() => {
+    const backdrop = el.current;
+    const sheet = backdrop?.querySelector<HTMLElement>('.sheet');
+    if (!backdrop || !canAnimate(sheet)) return close.current();
+    if (leaving.current) return;
+    leaving.current = true;
+    sheet.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(100%)' }], {
+      duration: LEAVE_MS,
+      easing: 'cubic-bezier(0.4, 0, 1, 1)',
+      fill: 'forwards',
+    });
+    backdrop.animate([{ opacity: 1 }, { opacity: 0 }], { duration: LEAVE_MS, fill: 'forwards' });
+    window.setTimeout(() => {
+      leaving.current = false;
+      close.current();
+    }, LEAVE_MS - 10);
+  }, []);
+  useBackLayer(true, closeAnimated); // the phone's Back closes the sheet
   const detach = useRef<(() => void) | null>(null);
 
   const ref = useCallback((backdrop: HTMLElement | null) => {
     detach.current?.();
     detach.current = null;
+    el.current = backdrop;
     if (!backdrop) return;
 
     let start: { y: number; x: number; t: number; sheet: HTMLElement; top: boolean } | null = null;
@@ -34,9 +58,10 @@ export function useBackdropClose(onClose: () => void) {
     let dy = 0;
 
     const reset = (sheet: HTMLElement) => {
-      sheet.style.transition = 'transform 0.2s ease';
+      // not far enough: it springs back up
+      sheet.style.transition = 'transform 0.32s cubic-bezier(0.3, 1.4, 0.5, 1)';
       sheet.style.transform = '';
-      window.setTimeout(() => (sheet.style.transition = ''), 220);
+      window.setTimeout(() => (sheet.style.transition = ''), 340);
     };
 
     const onStart = (e: TouchEvent) => {
@@ -107,7 +132,7 @@ export function useBackdropClose(onClose: () => void) {
     onClick: (e: MouseEvent<HTMLElement>) => {
       const started = down.current;
       down.current = false;
-      if (started && e.target === e.currentTarget) onClose();
+      if (started && e.target === e.currentTarget) closeAnimated();
     },
   };
 }

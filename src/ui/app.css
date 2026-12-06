@@ -132,7 +132,7 @@ button {
   cursor: pointer;
 }
 .btn:active:not(:disabled) {
-  opacity: 0.7;
+  opacity: 0.85;
 }
 .btn:disabled {
   opacity: 0.4;
@@ -3312,7 +3312,7 @@ span.live-camera-side {
   transition: transform 0.12s;
 }
 .tool-tile:active:not(:disabled) {
-  transform: scale(0.96);
+  /* pressed: see "a button gives under the finger" at the end */
 }
 .tool-tile:disabled {
   opacity: 0.55;
@@ -3432,7 +3432,7 @@ span.live-camera-side {
     filter 0.12s ease;
 }
 .home-action:active:not(:disabled) {
-  transform: scale(0.98);
+  /* pressed: see "a button gives under the finger" at the end */
 }
 .home-action:disabled {
   opacity: 0.55;
@@ -7677,4 +7677,102 @@ button.live-camera-thumb {
 .scan-flatten {
   transform-origin: 0 0;
   will-change: transform;
+}
+
+/* a button gives under the finger and springs back (the `scale` property: it adds to any transform) */
+:where(
+    .btn,
+    .tool-tile,
+    .home-action,
+    .home-docs,
+    .preview-action,
+    .quick-item,
+    .menu-row,
+    .menu-item,
+    .edit-tool,
+    .select-tool,
+    .mark-bubble-btn,
+    .mark-bubble-wide,
+    .scan-go,
+    .scan-tool,
+    .ruler-chip,
+    .ruler-step,
+    .zoom-panel button,
+    .zoom-lens,
+    .zoom-fit,
+    .capsule,
+    .segmented > button,
+    .footer-chip,
+    .sheet-choice
+  ) {
+  transition: scale 0.22s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+:where(
+    .btn,
+    .tool-tile,
+    .home-action,
+    .home-docs,
+    .preview-action,
+    .quick-item,
+    .menu-row,
+    .menu-item,
+    .edit-tool,
+    .select-tool,
+    .mark-bubble-btn,
+    .mark-bubble-wide,
+    .scan-go,
+    .scan-tool,
+    .ruler-chip,
+    .ruler-step,
+    .zoom-panel button,
+    .zoom-lens,
+    .zoom-fit,
+    .capsule,
+    .segmented > button,
+    .footer-chip,
+    .sheet-choice
+  ):active:not(:disabled) {
+  scale: 0.95;
+  transition-duration: 0.06s;
+}
+:where(.home-action, .menu-row):active:not(:disabled) {
+  scale: 0.98; /* wide ones give less */
+}
+@media (prefers-reduced-motion: reduce) {
+  :where(.btn, .tool-tile, .home-action, .home-docs, .preview-action, .quick-item, .menu-row, .menu-item, .edit-tool, .select-tool, .mark-bubble-btn, .mark-bubble-wide, .scan-go, .scan-tool, .ruler-chip, .ruler-step, .zoom-panel button, .zoom-lens, .zoom-fit, .capsule, .segmented > button, .footer-chip, .sheet-choice):active {
+    scale: none;
+  }
+}
+
+/* the duck in a note nods and quacks once as the note comes */
+.duck-note > .duck-svg {
+  transform-origin: 50% 85%;
+  animation: duck-nod 0.8s cubic-bezier(0.3, 1.4, 0.5, 1) 0.15s;
+}
+.duck-note .duck-beak-lower {
+  animation: beak-lower 0.9s ease-in-out 0.3s;
+}
+.duck-note .duck-beak-upper {
+  animation: beak-upper 0.9s ease-in-out 0.3s;
+}
+@keyframes duck-nod {
+  0% {
+    transform: rotate(0) translateY(0);
+  }
+  30% {
+    transform: rotate(-10deg) translateY(-3px);
+  }
+  60% {
+    transform: rotate(6deg) translateY(0);
+  }
+  100% {
+    transform: rotate(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .duck-note > .duck-svg,
+  .duck-note .duck-beak-lower,
+  .duck-note .duck-beak-upper {
+    animation: none;
+  }
 }
