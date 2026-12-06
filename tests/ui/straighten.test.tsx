@@ -86,7 +86,7 @@ describe('Prostuj: the scale', () => {
     expect(angle()).toBe('0,0°');
   });
 
-  it('‹ › change it by 0.1°; 0° goes back to the start; Gotowe keeps it', () => {
+  it('‹ › change it by 0.1°; 0° glides back to the start; Gotowe keeps it', async () => {
     const store = straighten(1.5);
     expect(angle()).toBe('+1,5°');
     fireEvent.click(screen.getByRole('button', { name: strings.straightenMore }));
@@ -96,10 +96,20 @@ describe('Prostuj: the scale', () => {
     expect(angle()).toBe('+1,4°');
     const zero = screen.getByRole('button', { name: strings.straightenZero }) as HTMLButtonElement;
     fireEvent.click(zero);
+    expect(angle()).not.toBe('0,0°'); // on its way, not at once
+    await waitFor(() => expect(zero.disabled).toBe(true)); // there: exactly 0°
     expect(angle()).toBe('0,0°');
-    expect(zero.disabled).toBe(true);
     fireEvent.click(screen.getByRole('button', { name: strings.editDone }));
     expect(page(store).skewDeg).toBe(0);
+  });
+
+  it('from 0° the arrows step out of it (only a finger on the scale stops at 0°)', () => {
+    straighten();
+    fireEvent.click(screen.getByRole('button', { name: strings.straightenMore }));
+    expect(angle()).toBe('+0,1°');
+    fireEvent.click(screen.getByRole('button', { name: strings.straightenLess }));
+    fireEvent.click(screen.getByRole('button', { name: strings.straightenLess }));
+    expect(angle()).toBe('−0,1°');
   });
 
   it('Auto straightens the page by itself: the angle glides there, the button sparkles', async () => {

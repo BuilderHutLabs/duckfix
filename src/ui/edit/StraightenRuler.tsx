@@ -49,6 +49,7 @@ export function StraightenRuler({
   max,
   onChange,
   onAuto,
+  onZero,
 }: {
   value: number;
   min: number;
@@ -56,11 +57,14 @@ export function StraightenRuler({
   onChange(v: number): void;
   /** Straighten by itself (missing: the page cannot be read). */
   onAuto?(): void;
+  /** "0°" with motion: the angle glides back (missing: it jumps). */
+  onZero?(): void;
 }) {
   const clamp = (v: number) => Math.min(max, Math.max(min, v));
-  const set = (v: number) => {
+  /** `snap`: a finger on the scale stops at 0° when it passes close; the arrows step by 0.1° freely. */
+  const set = (v: number, snap = false) => {
     let next = round(clamp(v));
-    if (Math.abs(next) < SNAP) next = 0;
+    if (snap && Math.abs(next) < SNAP) next = 0;
     if (next === 0 && value !== 0) navigator.vibrate?.(8);
     if (next !== value) onChange(next);
   };
@@ -79,7 +83,7 @@ export function StraightenRuler({
     const d = drag.current;
     if (!d || d.id !== e.pointerId) return;
     // the scale follows the finger: moved to the left, the numbers to the right come under the pointer
-    set(d.from - (e.clientX - d.x) / PPD);
+    set(d.from - (e.clientX - d.x) / PPD, true);
   };
   const onUp = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (drag.current?.id === e.pointerId) drag.current = null;
@@ -100,7 +104,13 @@ export function StraightenRuler({
   return (
     <div className="straighten-ruler">
       <div className="ruler-head">
-        <button type="button" className="ruler-chip" aria-label={strings.straightenZero} disabled={value === 0} onClick={() => set(0)}>
+        <button
+          type="button"
+          className="ruler-chip"
+          aria-label={strings.straightenZero}
+          disabled={value === 0}
+          onClick={() => (onZero ? onZero() : set(0))}
+        >
           <Line d={PATHS.zero} />
           0°
         </button>

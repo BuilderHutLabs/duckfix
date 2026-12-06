@@ -1214,7 +1214,14 @@ export function PagePreview({ pageIds, render = renderPage, cache }: Props) {
       {!editing && straight !== null && (
         <div className="straighten-bar">
           <p className="straighten-hint">{strings.straightenHint}</p>
-          <StraightenRuler value={straight} min={-MAX_SKEW} max={MAX_SKEW} onChange={setStraight} onAuto={autoStraight} />
+          <StraightenRuler
+            value={straight}
+            min={-MAX_SKEW}
+            max={MAX_SKEW}
+            onChange={setStraight}
+            onAuto={autoStraight}
+            onZero={() => glideTo(0)}
+          />
           <div className="straighten-actions">
             <button type="button" className="btn" onClick={() => setStraight(null)}>
               {strings.cancel}
