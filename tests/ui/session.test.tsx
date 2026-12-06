@@ -112,6 +112,31 @@ describe('Moje dokumenty', () => {
     expect(store.defaultFileName()).toBe('Faktura VAT 12-2026');
   });
 
+  it('a held document (right button) opens its menu; Usuń hides it at once with "Cofnij", and it goes when the note does', async () => {
+    const { library, docs } = memoryLibrary([kept('a', 'Faktura', 200), kept('b', 'Umowa', 100, other)]);
+    render(<App store={createAppStore(fakeDeps({ library }))} />);
+    fireEvent.click(await screen.findByRole('button', { name: strings.docsShort(2) }));
+    const row = () => screen.getByText('Umowa').closest('.doc-row')!;
+    fireEvent.contextMenu(row().querySelector('.doc-open')!);
+    const menu = screen.getByRole('dialog', { name: 'Umowa' });
+    for (const name of [strings.docOpen, strings.docRename, strings.docMove, strings.docDelete]) {
+      expect(within(menu).getByRole('menuitem', { name })).toBeTruthy();
+    }
+    fireEvent.click(within(menu).getByRole('menuitem', { name: strings.docDelete }));
+    // gone from the list at once, but not from the phone yet
+    expect(screen.queryByText('Umowa')).toBeNull();
+    expect(docs.has('b')).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: `${strings.undo}: ${strings.docRemoved('Umowa')}` }));
+    expect(screen.getByText('Umowa')).toBeTruthy();
+    // again, and this time the note goes by itself: then it is removed
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    fireEvent.contextMenu(row().querySelector('.doc-open')!);
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'Umowa' })).getByRole('menuitem', { name: strings.docDelete }));
+    await act(async () => vi.advanceTimersByTime(7000));
+    vi.useRealTimers();
+    await waitFor(() => expect(docs.has('b')).toBe(false));
+  });
+
   it('remove from the ⋯ menu asks first; "Anuluj" keeps it', async () => {
     const { library, docs } = memoryLibrary([kept('a', 'Faktura', 200), kept('b', 'Umowa', 100, other)]);
     render(<App store={createAppStore(fakeDeps({ library }))} />);

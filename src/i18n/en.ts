@@ -203,6 +203,8 @@ export const en: Strings = {
   docRename: 'Rename',
   docRenamePrompt: 'Document name',
   docRemove: 'Remove from the phone',
+  docDelete: 'Delete',
+  docRemoved: (name) => `Deleted “${name}”`,
   docRemoveConfirm: (name: string) => `Remove “${name}” from the phone? This cannot be undone.`,
   docMissing: 'This document could not be opened.',
 

@@ -211,6 +211,8 @@ export const pl = {
   docRename: 'Zmień nazwę',
   docRenamePrompt: 'Nazwa dokumentu',
   docRemove: 'Usuń z telefonu',
+  docDelete: 'Usuń',
+  docRemoved: (name: string) => `Usunięto „${name}”`,
   docRemoveConfirm: (name: string) => `Usunąć „${name}” z telefonu? Tego nie da się cofnąć.`,
   docMissing: 'Nie udało się otworzyć tego dokumentu.',
 

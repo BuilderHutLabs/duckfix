@@ -210,6 +210,8 @@ export const es: Strings = {
   docRename: 'Cambiar nombre',
   docRenamePrompt: 'Nombre del documento',
   docRemove: 'Borrar del teléfono',
+  docDelete: 'Eliminar',
+  docRemoved: (name) => `«${name}» eliminado`,
   docRemoveConfirm: (name: string) => `¿Borrar «${name}» del teléfono? No se puede deshacer.`,
   docMissing: 'No se pudo abrir este documento.',
 

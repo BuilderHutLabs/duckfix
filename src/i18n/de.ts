@@ -203,6 +203,8 @@ export const de: Strings = {
   docRename: 'Umbenennen',
   docRenamePrompt: 'Name des Dokuments',
   docRemove: 'Vom Handy löschen',
+  docDelete: 'Löschen',
+  docRemoved: (name) => `„${name}“ gelöscht`,
   docRemoveConfirm: (name: string) => `„${name}“ vom Handy löschen? Das lässt sich nicht rückgängig machen.`,
   docMissing: 'Dieses Dokument konnte nicht geöffnet werden.',
 

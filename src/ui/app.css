@@ -8616,3 +8616,82 @@ button.live-camera-thumb {
     animation: none;
   }
 }
+
+/* Moje dokumenty: a row slides left to show Udostępnij / Usuń (DocsSheet DocRow) */
+.doc-swipe-row {
+  overflow: hidden;
+}
+.doc-slide {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  background: var(--card);
+  touch-action: pan-y;
+  transition: transform 0.32s cubic-bezier(0.25, 1.2, 0.5, 1);
+}
+.doc-slide.dragging {
+  transition: none;
+}
+.doc-swipe-row.sliding .doc-slide {
+  box-shadow: 6px 0 14px rgba(0, 0, 0, 0.08);
+}
+.doc-swipe {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  width: 160px;
+}
+.doc-swipe button {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border: 0;
+  color: #fff;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.doc-swipe-share {
+  background: #007aff;
+}
+.doc-swipe-delete {
+  background: #ff3b30;
+}
+.doc-swipe button:active {
+  filter: brightness(0.9);
+}
+/* held: the document comes up as a card over the blurred list */
+.page-menu-page.doc-lifted {
+  display: flex;
+  justify-content: flex-start;
+  gap: 12px;
+  padding: 8px 14px;
+  text-align: left;
+}
+.page-menu-page.doc-lifted .doc-text {
+  min-width: 0;
+}
+/* the note after removing a document: at the bottom of the list, over it */
+.docs-note {
+  position: fixed;
+  left: 50%;
+  bottom: calc(14px + env(safe-area-inset-bottom));
+  z-index: 60;
+  width: min(500px, calc(100vw - 24px));
+  text-align: left;
+  transform: translateX(-50%);
+}
+@media (prefers-reduced-motion: reduce) {
+  .doc-slide {
+    transition: none;
+  }
+}

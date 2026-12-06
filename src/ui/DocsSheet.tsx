@@ -1,4 +1,7 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
+import { HoldMenu } from './HoldMenu';
+import { NoteCard } from './NoteCard';
+import { buzz, canAnimate } from './motion';
 import { currentLanguage, formatSize } from '../i18n';
 import type { DocMeta, Folder } from '../storage/library';
 import { useBackdropClose } from './backdrop';
@@ -183,6 +186,190 @@ function Thumb({ m }: { m: DocMeta }) {
   );
 }
 
+/** How long a removed document can still be brought back (ms). */
+const DOC_UNDO_MS = 6000;
+/** Width of the two buttons a row slides open to (px). */
+const SWIPE_W = 160;
+/** Slid past this part of its width, a row is removed at once. */
+const SWIPE_ALL = 0.6;
+/** A finger held still this long opens the document's menu (ms). */
+const HOLD_MS = 450;
+/** Moving this far first decides: a slide sideways or a scroll (px). */
+const SLOP = 8;
+
+/**
+ * A document on the list. Slid to the left it shows Udostępnij (or Zapisz) and Usuń under the
+ * finger, like the iPhone's Mail; slid all the way it is removed at once. Held still a moment (or
+ * clicked with the right button) it opens its menu.
+ */
+function DocRow({
+  m,
+  meta,
+  open,
+  more,
+  onSlide,
+  onOpen,
+  onShare,
+  onRemove,
+  onHold,
+}: {
+  m: DocMeta;
+  meta: string;
+  /** Slid open (only one row at a time). */
+  open: boolean;
+  more: ReactNode;
+  onSlide(open: boolean): void;
+  onOpen(): void;
+  onShare(): void;
+  onRemove(): void;
+  onHold(rect: DOMRect): void;
+}) {
+  const { canShareFiles } = useAppStore();
+  const li = useRef<HTMLLIElement>(null);
+  const [drag, setDrag] = useState<number | null>(null);
+  const [leaving, setLeaving] = useState(false);
+  const g = useRef<{
+    id: number;
+    x: number;
+    y: number;
+    base: number;
+    mode: 'swipe' | 'scroll' | null;
+    timer: number;
+    held: boolean;
+  } | null>(null);
+  /** The click that follows a slide or a hold must not open the document. */
+  const swallow = useRef(0);
+
+  const hold = () => li.current && onHold(li.current.getBoundingClientRect());
+  const onDown = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    // a slide may start anywhere on the row; a hold only off the ⋯ button
+    const onMore = !!(e.target as Element).closest('.doc-more');
+    const st = {
+      id: e.pointerId,
+      x: e.clientX,
+      y: e.clientY,
+      base: open ? -SWIPE_W : 0,
+      mode: null as 'swipe' | 'scroll' | null,
+      timer: 0,
+      held: false,
+    };
+    st.timer = window.setTimeout(() => {
+      if (st.mode || onMore) return;
+      st.held = true;
+      buzz(10);
+      hold();
+    }, HOLD_MS);
+    g.current = st;
+  };
+  const onMove = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const st = g.current;
+    if (!st || st.id !== e.pointerId || st.held) return;
+    const dx = e.clientX - st.x;
+    const dy = e.clientY - st.y;
+    if (!st.mode) {
+      if (Math.abs(dx) > SLOP && Math.abs(dx) > Math.abs(dy)) {
+        st.mode = 'swipe';
+        try {
+          e.currentTarget.setPointerCapture?.(e.pointerId);
+        } catch {
+          // a pointer the browser no longer tracks
+        }
+      } else if (Math.abs(dy) > SLOP) st.mode = 'scroll';
+      if (st.mode) window.clearTimeout(st.timer);
+    }
+    if (st.mode !== 'swipe') return;
+    const width = li.current?.offsetWidth ?? 360;
+    // a little give past closed, none past the end
+    const x = st.base + dx;
+    setDrag(x > 0 ? x * 0.25 : Math.max(-width, x));
+  };
+  const onUp = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const st = g.current;
+    if (!st || st.id !== e.pointerId) return;
+    g.current = null;
+    window.clearTimeout(st.timer);
+    if (st.held) swallow.current = Date.now() + 500;
+    if (st.mode !== 'swipe') return;
+    swallow.current = Date.now() + 500;
+    const width = li.current?.offsetWidth ?? 360;
+    const x = drag ?? st.base;
+    setDrag(null);
+    if (x < -width * SWIPE_ALL) return removeNow();
+    onSlide(x < -SWIPE_W / 2);
+  };
+  /** Slides away to the left and folds up, then it goes (with "Cofnij"). */
+  const removeNow = () => {
+    buzz(14);
+    const el = li.current;
+    if (!canAnimate(el)) return onRemove();
+    setLeaving(true);
+    const h = el.offsetHeight;
+    el.animate(
+      [
+        { height: `${h}px`, opacity: 1 },
+        { height: '0px', opacity: 0 },
+      ],
+      { duration: 220, delay: 120, easing: 'ease-in', fill: 'forwards' },
+    );
+    window.setTimeout(onRemove, 340);
+  };
+
+  const x = leaving ? -(li.current?.offsetWidth ?? 400) : (drag ?? (open ? -SWIPE_W : 0));
+  const shown = open || drag !== null || leaving;
+  return (
+    <li ref={li} className={`doc-row doc-swipe-row${shown ? ' sliding' : ''}`}>
+      <div className="doc-swipe" aria-hidden={!open} style={{ visibility: shown ? 'visible' : 'hidden' }}>
+        <button type="button" className="doc-swipe-share" tabIndex={open ? 0 : -1} onClick={() => (onSlide(false), onShare())}>
+          <Icon d={canShareFiles ? SHARE : SAVE} />
+          {canShareFiles ? strings.docShare : strings.save}
+        </button>
+        <button type="button" className="doc-swipe-delete" tabIndex={open ? 0 : -1} onClick={removeNow}>
+          <Icon d={TRASH} />
+          {strings.docDelete}
+        </button>
+      </div>
+      <div
+        className={`doc-slide${drag === null ? '' : ' dragging'}`}
+        style={{ transform: x ? `translateX(${x}px)` : undefined }}
+        onPointerDown={onDown}
+        onPointerMove={onMove}
+        onPointerUp={onUp}
+        onPointerCancel={onUp}
+        onClickCapture={(e) => {
+          // the click that follows a slide or a hold presses nothing (neither the row nor ⋯)
+          if (Date.now() < swallow.current) {
+            e.stopPropagation();
+            e.preventDefault();
+          }
+        }}
+      >
+        <button
+          type="button"
+          className="doc-open"
+          onClick={() => {
+            if (open) return onSlide(false);
+            onOpen();
+          }}
+          onContextMenu={(e) => {
+            e.preventDefault(); // never the browser's own menu (also on a long press)
+            // a long press already opened it (the phone's own long press comes after ours)
+            if (Date.now() < swallow.current || g.current?.held) return;
+            hold();
+          }}
+        >
+          <Thumb m={m} />
+          <span className="doc-text">
+            <strong>{m.name}</strong>
+            <span>{meta}</span>
+          </span>
+        </button>
+        {more}
+      </div>
+    </li>
+  );
+}
+
 /** ⋯ of a document: a sheet with its quick actions and the rest. */
 function DocActions({ m, onClose, onMove }: { m: DocMeta; onClose(): void; onMove(): void }) {
   const s = useAppStore();
@@ -354,7 +541,33 @@ function FolderActions({ folder, count, onClose, onRemoved }: { folder: Folder; 
  * newest grouped by day. A tap opens one where it was left; ⋯ shows its actions.
  */
 export function DocsSheet() {
-  const { library, folders, closeDocs, openStored, createFolder } = useAppStore();
+  const s = useAppStore();
+  /** The row slid open, the document held (its menu), and the one just removed (still undoable). */
+  const [slid, setSlid] = useState<string | null>(null);
+  const [held, setHeld] = useState<{ id: string; rect: DOMRect } | null>(null);
+  const [gone, setGone] = useState<DocMeta | null>(null);
+  const { folders, closeDocs, openStored, createFolder } = s;
+  // a document just removed is off the list at once; it leaves the phone when its note goes
+  const library = useMemo(() => (gone ? s.library.filter((m) => m.id !== gone.id) : s.library), [s.library, gone]);
+  const goneRef = useRef(gone);
+  goneRef.current = gone;
+  const removeStored = s.removeStored;
+  const finishRemove = () => {
+    if (goneRef.current) void removeStored(goneRef.current.id);
+    setGone(null);
+  };
+  const removeSoon = (m: DocMeta) => {
+    if (goneRef.current) void removeStored(goneRef.current.id);
+    setSlid(null);
+    setGone(m);
+  };
+  // closing the list ends the wait: it goes now
+  useEffect(
+    () => () => {
+      if (goneRef.current) void removeStored(goneRef.current.id);
+    },
+    [removeStored],
+  );
   const [actionsFor, setActionsFor] = useState<string | null>(null);
   const [moveFor, setMoveFor] = useState<string | null>(null);
   const [folderId, setFolderId] = useState<string | null>(null);
@@ -406,6 +619,11 @@ export function DocsSheet() {
     );
   }, [here, q, sort, sortState.rev]);
   const chosen = library.find((m) => m.id === actionsFor) ?? null;
+  const heldDoc = held ? (library.find((m) => m.id === held.id) ?? null) : null;
+  const renameDoc = (m: DocMeta) => {
+    const name = window.prompt(strings.docRenamePrompt, m.name);
+    if (name && name.trim() && name.trim() !== m.name) void s.renameStored(m.id, name);
+  };
   const moving = library.find((m) => m.id === moveFor) ?? null;
   const showFolders = !folder && !q && (folders.length > 0 || library.length >= FOLDERS_FROM);
   const inFolder = (id: string) => library.filter((m) => m.folder === id).length;
@@ -464,18 +682,21 @@ export function DocsSheet() {
           {more}
         </li>
       ) : (
-        <li key={m.id} className="doc-row">
-          <button type="button" className="doc-open" onClick={() => void openStored(m.id)}>
-            <Thumb m={m} />
-            <span className="doc-text">
-              <strong>{m.name}</strong>
-              <span>
-                {strings.docPages(m.pages)} · {formatSize(m.size || 0)} · {docTime(m.updatedAt, day)}
-              </span>
-            </span>
-          </button>
-          {more}
-        </li>
+        <DocRow
+          key={m.id}
+          m={m}
+          meta={`${strings.docPages(m.pages)} · ${formatSize(m.size || 0)} · ${docTime(m.updatedAt, day)}`}
+          open={slid === m.id}
+          more={more}
+          onSlide={(v) => setSlid(v ? m.id : null)}
+          onOpen={() => void openStored(m.id)}
+          onShare={() => void (s.canShareFiles ? s.shareStored(m.id) : s.saveStored(m.id))}
+          onRemove={() => removeSoon(m)}
+          onHold={(rect) => {
+            setSlid(null);
+            setHeld({ id: m.id, rect });
+          }}
+        />
       ),
     );
   }
@@ -657,6 +878,47 @@ export function DocsSheet() {
           />
         )}
       </div>
+      {heldDoc && held && (
+        <HoldMenu
+          rect={held.rect}
+          scale={1.03}
+          label={heldDoc.name}
+          previewClass="doc-lifted"
+          onClose={() => setHeld(null)}
+          preview={
+            <>
+              <Thumb m={heldDoc} />
+              <span className="doc-text">
+                <strong>{heldDoc.name}</strong>
+                <span>
+                  {strings.docPages(heldDoc.pages)} · {formatSize(heldDoc.size || 0)} · {docWhen(heldDoc.updatedAt)}
+                </span>
+              </span>
+            </>
+          }
+          items={[
+            { label: strings.docOpen, icon: <Icon d={OPEN} />, run: () => void openStored(heldDoc.id) },
+            s.canShareFiles
+              ? { label: strings.docShare, icon: <Icon d={SHARE} />, run: () => void s.shareStored(heldDoc.id) }
+              : { label: strings.save, icon: <Icon d={SAVE} />, run: () => void s.saveStored(heldDoc.id) },
+            { label: strings.docRename, icon: <Icon d={EDIT} />, run: () => renameDoc(heldDoc) },
+            { label: strings.docMove, icon: <Icon d={FOLDER} />, run: () => setMoveFor(heldDoc.id) },
+            { label: strings.docDelete, icon: <Icon d={TRASH} />, run: () => removeSoon(heldDoc), danger: true },
+          ]}
+        />
+      )}
+      {gone && (
+        <div className="docs-note">
+          <NoteCard
+            key={gone.id}
+            kind="info"
+            title={strings.docRemoved(gone.name)}
+            autoMs={DOC_UNDO_MS}
+            action={{ label: strings.undo, aria: `${strings.undo}: ${strings.docRemoved(gone.name)}`, run: () => setGone(null) }}
+            onClose={finishRemove}
+          />
+        </div>
+      )}
       {chosen && <DocActions m={chosen} onClose={() => setActionsFor(null)} onMove={() => setMoveFor(chosen.id)} />}
       {moving && <MoveSheet m={moving} folders={folders} onClose={() => setMoveFor(null)} />}
       {folder && folderMenu && (
