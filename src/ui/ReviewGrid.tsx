@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { playGrid, removeWithMotion } from './gridMotion';
 import { PageMenu } from './PageMenu';
+import { useBackLayer } from './backStack';
 import { buzz } from './motion';
 import { dndText } from './dndText';
 import {
@@ -78,8 +79,13 @@ export function ReviewGrid() {
   const latest = useRef(s);
   latest.current = s;
   const suppressTapUntil = useRef(0);
+  /** While a page is chosen for "Popraw tekst", a tap picks it (a ref: onTap stays stable for the thumbs). */
+  const fixPickRef = useRef<((id: string) => void) | null>(null);
+  fixPickRef.current = s.fixPick ? s.pickFixPage : null;
+  useBackLayer(s.fixPick, s.cancelFixPick);
   const onTap = useCallback((id: string) => {
     if (Date.now() < suppressTapUntil.current) return;
+    if (fixPickRef.current) return fixPickRef.current(id); // "Popraw tekst": this is the page
     const st = latest.current;
     if (st.tool === 'reorder') return; // moving pages here: a tap does nothing
     if (st.selecting) st.toggleSelected(id);
@@ -149,6 +155,14 @@ export function ReviewGrid() {
       {s.filterFlagged && flaggedCount === 0 && s.doc.pages.length > 0 && <p className="grid-note">{strings.nothingFlagged}</p>}
       {s.tool === 'delete' && <p className="grid-note delete-hint">{strings.deleteHint}</p>}
       {reordering && <p className="grid-note delete-hint">{strings.reorderHint}</p>}
+      {s.fixPick && (
+        <div className="pick-bar" role="status">
+          <span>{strings.fixPickHint}</span>
+          <button type="button" className="capsule" onClick={s.cancelFixPick}>
+            {strings.cancel}
+          </button>
+        </div>
+      )}
       {blankCount > 0 && ((!s.selecting && !s.rotating) || s.tool === 'delete' || (s.rotating && s.filterFlagged)) && (
         <div className="blank-bar">
           <button
@@ -178,7 +192,7 @@ export function ReviewGrid() {
         )}
       >
         <SortableContext items={items} strategy={rectSortingStrategy} disabled={SORTING_ENABLED}>
-          <div className={s.tool === 'delete' ? 'grid deleting' : reordering ? 'grid reordering' : 'grid'}>
+          <div className={s.tool === 'delete' ? 'grid deleting' : reordering ? 'grid reordering' : s.fixPick ? 'grid picking' : 'grid'}>
             {visible.map(({ page, index }) => (
               <PageThumb
                 key={page.id}

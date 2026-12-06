@@ -526,6 +526,7 @@ export const de: Strings = {
   fixText: 'Text korrigieren',
   fixTextHint: 'Tippe auf das Wort, das du ändern willst. Farbe, Größe und Hintergrund passe ich an das Original an.',
   fixFinding: 'Ich suche Wörter auf der Seite…',
+  fixPickHint: 'Tippe auf die Seite mit dem Text, den du korrigieren willst.',
   fixManual: 'Von Hand markieren',
   fixManualHint: 'Fahre mit dem Finger über die alten Wörter und schreibe dann die neuen.',
   fixAuto: 'Wörter suchen',

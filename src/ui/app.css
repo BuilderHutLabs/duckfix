@@ -8014,3 +8014,24 @@ button.live-camera-thumb {
 .page-menu-list button:disabled {
   opacity: 0.4;
 }
+
+/* "Popraw tekst" on many pages: choose the page first */
+.pick-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 4px 16px 10px;
+  padding: 10px 10px 10px 14px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--accent) 12%, var(--card));
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 600;
+}
+.pick-bar span {
+  flex: 1;
+}
+.grid.picking .thumb {
+  outline: 2px dashed color-mix(in srgb, var(--accent) 55%, transparent);
+  outline-offset: 2px;
+}

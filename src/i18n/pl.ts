@@ -534,6 +534,7 @@ export const pl = {
   fixText: 'Popraw tekst',
   fixTextHint: 'Dotknij słowa, które chcesz zmienić. Dopasuję kolor, wielkość i tło do oryginału.',
   fixFinding: 'Szukam słów na stronie…',
+  fixPickHint: 'Dotknij strony, na której chcesz poprawić tekst.',
   fixManual: 'Zaznacz ręcznie',
   fixManualHint: 'Przeciągnij palcem po starym napisie, a potem wpisz nowy.',
   fixAuto: 'Szukaj słów',

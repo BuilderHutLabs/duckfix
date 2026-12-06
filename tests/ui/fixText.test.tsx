@@ -141,6 +141,34 @@ describe('Popraw tekst: where the words come from', () => {
   });
 });
 
+describe('Popraw tekst on a document of many pages', () => {
+  it('first the page is chosen: a tap on it opens it straight in Edytuj with Popraw tekst', async () => {
+    fakeLayout();
+    markTip('preview');
+    markTip('sign');
+    const importFiles = vi.fn(async () => ({ sources: [source], pages: docWithFlags(3).pages }));
+    const store = createAppStore(fakeDeps({ importFiles: importFiles as never, pageLines: vi.fn(async () => lines) as never }));
+    render(<App store={store} />);
+    await act(() => store.open([new File(['x'], 'wniosek.pdf')], 'fixtext'));
+    expect(store.getState().previewId).toBeNull();
+    expect(screen.getByText(strings.fixPickHint)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${strings.page(3)}`) }));
+    expect(store.getState().previewId).toBe('p3');
+    expect(await screen.findByRole('button', { name: 'Kowalski' })).toBeTruthy();
+    expect(screen.queryByText(strings.fixPickHint)).toBeNull();
+  });
+
+  it('Anuluj leaves the choosing; a tap then only shows the page', async () => {
+    const importFiles = vi.fn(async () => ({ sources: [source], pages: docWithFlags(2).pages }));
+    const store = createAppStore(fakeDeps({ importFiles: importFiles as never }));
+    render(<App store={store} />);
+    await act(() => store.open([new File(['x'], 'a.pdf')], 'fixtext'));
+    fireEvent.click(screen.getByRole('button', { name: strings.cancel }));
+    expect(screen.queryByText(strings.fixPickHint)).toBeNull();
+    expect(store.getState().previewTool).toBeNull();
+  });
+});
+
 describe('Popraw tekst on the start screen', () => {
   it('the file opens straight in Edytuj with Popraw tekst on', async () => {
     fakeLayout();

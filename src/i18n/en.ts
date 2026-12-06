@@ -526,6 +526,7 @@ export const en: Strings = {
   fixText: 'Fix text',
   fixTextHint: 'Tap the word you want to change. I match the colour, size and background to the original.',
   fixFinding: 'Looking for words on the page…',
+  fixPickHint: 'Tap the page with the text you want to fix.',
   fixManual: 'Select by hand',
   fixManualHint: 'Drag a finger over the old words, then type the new ones.',
   fixAuto: 'Find words',

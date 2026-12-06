@@ -100,6 +100,8 @@ export interface AppState {
   previewId: string | null;
   /** The preview opens straight in "Edytuj" with this tool ("Popraw tekst" from the start screen). */
   previewTool: 'fixText' | null;
+  /** "Popraw tekst" on a document of many pages: the page is chosen first (a tap in the grid). */
+  fixPick: boolean;
   /** When a file was last saved or shared (the main button ticks): a time, or 0. */
   savedAt: number;
   /** "Kompresuj": how big the file was and is, shown under its notice (counting down). */
@@ -364,6 +366,7 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
     filterFlagged: false,
     previewId: null,
     previewTool: null,
+    fixPick: false,
     savedAt: 0,
     sizeChange: null,
     noticeCard: null,
@@ -779,8 +782,11 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
         set({ saveSheetOpen: true, saveSheetIds: null });
       } else if (tool === 'number') set({ tool: null, footerSheetOpen: true });
       else if (tool === 'text') set({ tool: null, docTextOpen: true });
-      else if (tool === 'fixtext') set({ tool: null, previewId: history.present.pages[0].id, previewTool: 'fixText' });
-      else if (tool === 'delete') set({ tool, selecting: true, selection: new Set() });
+      else if (tool === 'fixtext') {
+        // one page: straight into it; more: the page with the words to fix is chosen first
+        if (history.present.pages.length > 1) set({ tool: null, fixPick: true, selecting: false, rotating: false });
+        else set({ tool: null, previewId: history.present.pages[0].id, previewTool: 'fixText' });
+      } else if (tool === 'delete') set({ tool, selecting: true, selection: new Set() });
       else if (tool === 'reorder') set({ tool, selecting: false, selection: new Set() });
       else if (tool === 'unlock') {
         set({ tool: null, notice: strings.unlockedNotice });
@@ -1508,6 +1514,15 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
 
     openPreview(id: string) {
       set({ previewId: id });
+    },
+
+    /** "Popraw tekst": the chosen page opens straight in Edytuj with the tool. */
+    pickFixPage(id: string) {
+      set({ fixPick: false, previewId: id, previewTool: 'fixText' });
+    },
+
+    cancelFixPick() {
+      if (state.fixPick) set({ fixPick: false });
     },
 
     /** The preview took its starting tool. */

@@ -533,6 +533,7 @@ export const es: Strings = {
   fixText: 'Corregir texto',
   fixTextHint: 'Toca la palabra que quieres cambiar. Ajusto el color, el tamaño y el fondo al original.',
   fixFinding: 'Busco palabras en la página…',
+  fixPickHint: 'Toca la página con el texto que quieres corregir.',
   fixManual: 'Marcar a mano',
   fixManualHint: 'Pasa el dedo sobre las palabras antiguas y escribe las nuevas.',
   fixAuto: 'Buscar palabras',
