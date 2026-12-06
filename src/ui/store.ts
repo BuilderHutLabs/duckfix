@@ -59,6 +59,15 @@ import { strings } from './strings';
 export type Phase = 'home' | 'analyzing' | 'review';
 
 /** "Narzędzia PDF": what the user set out to do (a tile on the start screen, or ⋯ in the editor). */
+/** A note of the review screen: what it is (colour), a title, a line under it, the saved file. */
+export interface NoticeCard {
+  notice: string;
+  kind: 'success' | 'info' | 'warn';
+  title: string;
+  detail?: string;
+  file?: File;
+}
+
 export type Tool =
   | 'fix'
   | 'compress'
@@ -95,6 +104,8 @@ export interface AppState {
   savedAt: number;
   /** "Kompresuj": how big the file was and is, shown under its notice (counting down). */
   sizeChange: { from: number; to: number; notice: string } | null;
+  /** How the current notice is shown: a title, a short line under it, its kind, and the file it is about. */
+  noticeCard: NoticeCard | null;
   canUndo: boolean;
   canRedo: boolean;
   busy: 'opening' | 'exporting' | null;
@@ -355,6 +366,7 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
     previewTool: null,
     savedAt: 0,
     sizeChange: null,
+    noticeCard: null,
     canUndo: false,
     canRedo: false,
     busy: null,
@@ -1314,16 +1326,32 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
           if (ready) {
             exportedDoc = history.present;
             const over = tooBig(files.reduce((s, f) => s + f.size, 0)).trim();
-            set({ busy: null, exportProgress: null, exportReady: files, exportSend: send, notice: over || null, savedAt: Date.now() });
+            set({
+              busy: null,
+              exportProgress: null,
+              exportReady: files,
+              exportSend: send,
+              notice: over || null,
+              savedAt: Date.now(),
+              noticeCard: over ? { notice: over, kind: 'warn', title: strings.tooBigTitle, detail: over } : null,
+            });
           } else {
             const saved = downloadAll(files);
             const bytes = files.reduce((s, f) => s + f.size, 0);
+            const name = saved.length === 1 ? saved[0].name : `${base} (${saved.length})`;
+            const notice = strings.savedNotice(name, formatSize(bytes)) + tooBig(bytes);
             set({
               busy: null,
               exportProgress: null,
               savedAt: Date.now(),
-              notice:
-                strings.savedNotice(saved.length === 1 ? saved[0].name : `${base} (${saved.length})`, formatSize(bytes)) + tooBig(bytes),
+              notice,
+              noticeCard: {
+                notice,
+                kind: tooBig(bytes) ? 'warn' : 'success',
+                title: tooBig(bytes) ? strings.tooBigTitle : strings.savedTitle,
+                detail: strings.savedDetail(name, formatSize(bytes)),
+                file: files.length === 1 ? files[0] : undefined,
+              },
             });
           }
           return;
@@ -1380,6 +1408,14 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
             notice: note || null,
             savedAt: Date.now(),
             sizeChange: compressing ? { from: sizeBefore, to: bytes, notice: note } : null,
+            noticeCard: note
+              ? {
+                  notice: note,
+                  kind: over ? 'warn' : compressing ? 'success' : 'info',
+                  title: over ? strings.tooBigTitle : compressing ? strings.compressedTitle : note,
+                  detail: over || undefined,
+                }
+              : null,
           });
         } else {
           const done = downloadAll(files);
@@ -1395,6 +1431,13 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
             savedAt: Date.now(),
             notice: note,
             sizeChange: compressing ? { from: sizeBefore, to: files.reduce((n, f) => n + f.size, 0), notice: note } : null,
+            noticeCard: {
+              notice: note,
+              kind: over ? 'warn' : 'success',
+              title: over ? strings.tooBigTitle : compressing ? strings.compressedTitle : strings.savedTitle,
+              detail: over || strings.savedDetail(savedName, size),
+              file: files.length === 1 ? files[0] : undefined,
+            },
           });
         }
       } catch (e) {
@@ -1414,11 +1457,34 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
         const result = await deps.share(file);
         if (result !== 'cancelled' && state.exportReady === file) {
           exportedDoc = null;
-          set({ exportReady: null, exportSend: false, savedAt: Date.now() });
+          // the phone's share menu says nothing afterwards: a short "Gotowe"
+          const notice = strings.sharedTitle;
+          set({
+            exportReady: null,
+            exportSend: false,
+            savedAt: Date.now(),
+            notice,
+            noticeCard: { notice, kind: 'success', title: notice, detail: strings.sharedDetail },
+          });
         }
       } catch {
         set({ error: strings.exportError });
       }
+    },
+
+    /** The button on a "Zapisano" note: the phone's share menu, or (a computer) the PDF in a new tab. */
+    async openSaved(file: File) {
+      if (state.canShareFiles) {
+        try {
+          await deps.share(file);
+        } catch {
+          set({ error: strings.exportError });
+        }
+        return;
+      }
+      const url = URL.createObjectURL(file);
+      window.open(url, '_blank', 'noopener');
+      setTimeout(() => URL.revokeObjectURL(url), 60_000);
     },
 
     /** "Cofnij" on the duck's note: the pages it turned or straightened go back (one undo step). */

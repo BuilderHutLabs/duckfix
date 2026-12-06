@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { App } from '../../src/ui/App';
 import { createAppStore } from '../../src/ui/store';
 import { strings } from '../../src/ui/strings';
@@ -467,5 +467,43 @@ describe('PDF tools leave the usual save choices alone', () => {
     expect(store.getState().exportOptions.format).toBe('pdf');
     fireEvent.click(saveButton());
     expect(screen.getByRole('button', { name: 'PDF' }).getAttribute('aria-pressed')).toBe('true');
+  });
+});
+
+describe('the note after saving (compact, over the pages)', () => {
+  it('Zapisano with the file, its size and where; a button opens the file; ✕ closes it', async () => {
+    const { store } = setup();
+    const open = vi.spyOn(window, 'open').mockImplementation(() => null);
+    if (!URL.createObjectURL) (URL as unknown as { createObjectURL: () => string }).createObjectURL = () => 'blob:x';
+    await act(() => store.export({ size: 'best', ocr: false, format: 'pdf' }));
+    const note = screen.getByRole('status', { name: strings.savedTitle });
+    expect(note.classList.contains('kind-success')).toBe(true);
+    expect(note.textContent).toContain(strings.savedTitle);
+    expect(note.textContent).toMatch(/\.pdf · .* · /);
+    expect(note.closest('.review-notes')).toBeTruthy();
+    fireEvent.click(within(note).getByRole('button', { name: strings.noteOpen }));
+    expect(open).toHaveBeenCalled();
+    fireEvent.click(within(note).getByRole('button', { name: strings.close }));
+    expect(screen.queryByRole('status', { name: strings.savedTitle })).toBeNull();
+  });
+
+  it('it goes by itself after a few seconds', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const { store } = setup();
+    await act(() => store.export({ size: 'best', ocr: false, format: 'pdf' }));
+    expect(screen.getByRole('status', { name: strings.savedTitle })).toBeTruthy();
+    act(() => vi.advanceTimersByTime(6500));
+    vi.useRealTimers();
+    expect(screen.queryByRole('status', { name: strings.savedTitle })).toBeNull();
+  });
+
+  it('iPhone: after the share menu a short "Gotowe"', async () => {
+    const deps = fakeDeps({ shareFirst: true, storage: memoryStorage(), share: vi.fn(async () => 'shared' as const) });
+    const store = createAppStore(deps);
+    store.load(docWithFlags(1), [source]);
+    render(<App store={store} />);
+    await act(() => store.export({ size: 'best', ocr: false, format: 'pdf' }));
+    await act(() => store.shareExport());
+    expect(screen.getByRole('status', { name: strings.sharedTitle }).textContent).toContain(strings.sharedDetail);
   });
 });

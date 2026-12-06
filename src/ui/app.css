@@ -7776,3 +7776,111 @@ button.live-camera-thumb {
     animation: none;
   }
 }
+
+/* notes of the review screen (variant B): a compact card over the pages, under the toolbar */
+.review-notes {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 6px max(10px, env(safe-area-inset-right)) 0 max(10px, env(safe-area-inset-left));
+  pointer-events: none;
+}
+.review-notes:empty {
+  display: none;
+}
+.note-card.notice-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 10px 8px 10px 12px;
+  border-radius: 16px;
+  border-left: 4px solid var(--note-edge, #34c759);
+  background: var(--card);
+  color: var(--text);
+  box-shadow:
+    0 10px 30px rgba(0, 0, 0, 0.16),
+    0 2px 6px rgba(0, 0, 0, 0.06);
+  pointer-events: auto;
+  touch-action: pan-y;
+  overflow-wrap: normal;
+  animation: note-in 0.32s cubic-bezier(0.3, 1.3, 0.5, 1);
+}
+.note-card.kind-success {
+  --note-edge: #34c759;
+}
+.note-card.kind-info {
+  --note-edge: #0a84ff;
+}
+.note-card.kind-warn {
+  --note-edge: #ff9f0a;
+}
+.note-card.kind-error {
+  --note-edge: #ff3b30;
+}
+.note-card .duck-svg {
+  flex: none;
+  border-radius: 10px;
+}
+.note-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.note-title {
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1.3;
+}
+.note-detail {
+  overflow: hidden;
+  font-size: 12.5px;
+  color: var(--text-2);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.note-text .size-meter {
+  margin-top: 4px;
+}
+.note-action {
+  flex: none;
+  height: 34px;
+  padding: 0 13px;
+  border: 0;
+  border-radius: 17px;
+  background: var(--accent);
+  color: #fff;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.note-card .note-close {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-2);
+  cursor: pointer;
+}
+@keyframes note-in {
+  from {
+    transform: translateY(-14px) scale(0.97);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .note-card.notice-banner {
+    animation: none;
+  }
+}

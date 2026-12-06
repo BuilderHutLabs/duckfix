@@ -9,8 +9,8 @@ import { Home } from './Home';
 import { Toolbar } from './Toolbar';
 import { QuickActions } from './QuickActions';
 import { EditorTips } from './Tips';
-import { DuckArt } from './DuckLogo';
 import { SizeMeter } from './SizeMeter';
+import { NoteCard } from './NoteCard';
 import { DuckTour } from './DuckTour';
 import { IconClose } from './icons';
 import { ActionBar } from './ActionBar';
@@ -173,9 +173,12 @@ function Shell() {
             <Toolbar />
             <Progress />
             <InAppBanner />
-            <ErrorBanner />
-            <NoticeBanner />
-            <AutoFixNote />
+            {/* notes lie over the pages, under the toolbar: they never push the pages down */}
+            <div className="review-notes">
+              <ReviewError />
+              <NoticeBanner />
+              <AutoFixNote />
+            </div>
           </div>
           <ReviewGrid />
           <ModeBackLayers />
@@ -244,24 +247,35 @@ function ErrorBanner() {
   );
 }
 
+/** How long a note stays before it goes by itself (ms); a warning longer, an error until closed. */
+const NOTE_MS = 6000;
+const WARN_MS = 10_000;
+
 function NoticeBanner() {
-  const { notice, dismissNotice, sizeChange } = useAppStore();
+  const { notice, dismissNotice, sizeChange, noticeCard, openSaved, canShareFiles } = useAppStore();
   if (!notice) return null;
   const size = sizeChange && sizeChange.notice === notice ? sizeChange : null;
+  const card = noticeCard && noticeCard.notice === notice ? noticeCard : null;
+  const file = card?.file;
   return (
-    <div className="notice-banner duck-note" role="status">
-      <DuckArt key={notice} size={34} />
-      {size ? (
-        <div className="notice-sized">
-          <span>{notice}</span>
-          <SizeMeter from={size.from} to={size.to} />
-        </div>
-      ) : (
-        <span>{notice}</span>
-      )}
-      <NoteClose onClick={dismissNotice} />
-    </div>
+    <NoteCard
+      kind={card?.kind ?? 'info'}
+      title={card?.title ?? notice}
+      detail={card?.detail}
+      autoMs={card?.kind === 'warn' ? WARN_MS : NOTE_MS}
+      action={file ? { label: canShareFiles ? strings.noteShare : strings.noteOpen, run: () => void openSaved(file) } : undefined}
+      onClose={dismissNotice}
+    >
+      {size && <SizeMeter from={size.from} to={size.to} />}
+    </NoteCard>
   );
+}
+
+/** An error over the review screen: red edge, stays until closed. */
+function ReviewError() {
+  const { error, dismissError } = useAppStore();
+  if (!error) return null;
+  return <NoteCard kind="error" role="alert" title={error} onClose={dismissError} />;
 }
 
 /** Every message closes the same way: ✕ on the right. */
@@ -279,21 +293,15 @@ const AUTO_FIX_NOTE_MS = 10_000;
 /** The duck says what opening did by itself; "Cofnij" puts the pages back. */
 function AutoFixNote() {
   const { autoFixed, undoAutoFix, dismissAutoFixed } = useAppStore();
-  useEffect(() => {
-    if (!autoFixed) return;
-    const t = setTimeout(dismissAutoFixed, AUTO_FIX_NOTE_MS);
-    return () => clearTimeout(t);
-  }, [autoFixed, dismissAutoFixed]);
   if (!autoFixed) return null;
   return (
-    <div className="notice-banner duck-note" role="status">
-      <DuckArt size={34} />
-      <span>{strings.autoFixed(autoFixed.turned, autoFixed.straightened)}</span>
-      <button type="button" className="btn btn-plain" aria-label={`${strings.undo} ${strings.autoFixedWhat}`} onClick={undoAutoFix}>
-        {strings.undo}
-      </button>
-      <NoteClose onClick={dismissAutoFixed} />
-    </div>
+    <NoteCard
+      kind="info"
+      title={strings.autoFixed(autoFixed.turned, autoFixed.straightened)}
+      autoMs={AUTO_FIX_NOTE_MS}
+      action={{ label: strings.undo, aria: `${strings.undo} ${strings.autoFixedWhat}`, run: undoAutoFix }}
+      onClose={dismissAutoFixed}
+    />
   );
 }
 
