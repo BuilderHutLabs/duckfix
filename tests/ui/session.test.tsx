@@ -137,6 +137,23 @@ describe('Moje dokumenty', () => {
     await waitFor(() => expect(docs.has('b')).toBe(false));
   });
 
+  it('in the grid a held tile (right button) opens the same menu', async () => {
+    const { library } = memoryLibrary([kept('a', 'Faktura', 200), kept('b', 'Umowa', 100, other)]);
+    render(<App store={createAppStore(fakeDeps({ library }))} />);
+    fireEvent.click(await screen.findByRole('button', { name: strings.docsShort(2) }));
+    fireEvent.click(screen.getByRole('button', { name: strings.docsViewGrid }));
+    fireEvent.contextMenu(screen.getByRole('button', { name: 'Umowa' }));
+    const menu = screen.getByRole('dialog', { name: 'Umowa' });
+    for (const name of [strings.docOpen, strings.docRename, strings.docMove, strings.docDelete]) {
+      expect(within(menu).getByRole('menuitem', { name })).toBeTruthy();
+    }
+    fireEvent.click(within(menu).getByRole('menuitem', { name: strings.docDelete }));
+    expect(screen.queryByRole('button', { name: 'Umowa' })).toBeNull();
+    expect(screen.getByRole('button', { name: `${strings.undo}: ${strings.docRemoved('Umowa')}` })).toBeTruthy();
+    // the view is remembered: back to the list for the tests after this one
+    fireEvent.click(screen.getByRole('button', { name: strings.docsViewList }));
+  });
+
   it('remove from the ⋯ menu asks first; "Anuluj" keeps it', async () => {
     const { library, docs } = memoryLibrary([kept('a', 'Faktura', 200), kept('b', 'Umowa', 100, other)]);
     render(<App store={createAppStore(fakeDeps({ library }))} />);

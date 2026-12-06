@@ -8695,3 +8695,23 @@ button.live-camera-thumb {
     transition: none;
   }
 }
+/* held in the grid: the tile comes up over the blurred list */
+.page-menu-page.doc-lifted-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 6px;
+  padding: 8px;
+  text-align: left;
+}
+.page-menu-page.doc-lifted-tile .doc-card-thumb {
+  flex: 1;
+  height: auto;
+  margin: 0;
+}
+.page-menu-page.doc-lifted-tile img {
+  max-width: 100%;
+  max-height: 100%;
+  box-shadow: none;
+}

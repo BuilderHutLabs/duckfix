@@ -198,6 +198,95 @@ const HOLD_MS = 450;
 const SLOP = 8;
 
 /**
+ * Holding a document still a moment opens its menu (a finger that moves first is scrolling); the
+ * right mouse button does too. The click that follows a hold presses nothing.
+ */
+function useHold(onHold: () => void) {
+  const st = useRef<{ id: number; x: number; y: number; timer: number; held: boolean } | null>(null);
+  const swallow = useRef(0);
+  const end = () => {
+    const s = st.current;
+    st.current = null;
+    if (!s) return;
+    window.clearTimeout(s.timer);
+    if (s.held) swallow.current = Date.now() + 500;
+  };
+  return {
+    onPointerDown: (e: ReactPointerEvent<HTMLElement>) => {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      const s = { id: e.pointerId, x: e.clientX, y: e.clientY, timer: 0, held: false };
+      s.timer = window.setTimeout(() => {
+        s.held = true;
+        buzz(10);
+        onHold();
+      }, HOLD_MS);
+      st.current = s;
+    },
+    onPointerMove: (e: ReactPointerEvent<HTMLElement>) => {
+      const s = st.current;
+      if (s && s.id === e.pointerId && !s.held && Math.hypot(e.clientX - s.x, e.clientY - s.y) > SLOP) end();
+    },
+    onPointerUp: end,
+    onPointerCancel: end,
+    onContextMenu: (e: { preventDefault(): void }) => {
+      e.preventDefault(); // never the browser's own menu (also on a long press)
+      if (Date.now() < swallow.current || st.current?.held) return;
+      onHold();
+    },
+    onClickCapture: (e: { stopPropagation(): void; preventDefault(): void }) => {
+      if (Date.now() < swallow.current) {
+        e.stopPropagation();
+        e.preventDefault();
+      }
+    },
+  };
+}
+
+/** A document in the grid: a tap opens it, a hold (or the right button) opens its menu. */
+function DocTile({
+  m,
+  meta,
+  more,
+  onOpen,
+  onHold,
+}: {
+  m: DocMeta;
+  meta: string;
+  more: ReactNode;
+  onOpen(): void;
+  onHold(rect: DOMRect): void;
+}) {
+  const li = useRef<HTMLLIElement>(null);
+  const hold = useHold(() => li.current && onHold(li.current.getBoundingClientRect()));
+  return (
+    <li ref={li} className="doc-card" onClickCapture={hold.onClickCapture}>
+      <button
+        type="button"
+        className="doc-card-open"
+        aria-label={m.name}
+        aria-describedby={`doc-meta-${m.id}`}
+        onClick={onOpen}
+        onPointerDown={hold.onPointerDown}
+        onPointerMove={hold.onPointerMove}
+        onPointerUp={hold.onPointerUp}
+        onPointerCancel={hold.onPointerCancel}
+        onContextMenu={hold.onContextMenu}
+      >
+        <span className="doc-card-thumb">
+          {m.thumb ? <img src={m.thumb} alt="" /> : <IconPage />}
+          {m.pages > 1 && <span className="doc-card-pages">{strings.docPagesShort(m.pages)}</span>}
+        </span>
+        <span className="doc-card-name">{m.name}</span>
+        <span className="doc-card-meta" id={`doc-meta-${m.id}`}>
+          {meta}
+        </span>
+      </button>
+      {more}
+    </li>
+  );
+}
+
+/**
  * A document on the list. Slid to the left it shows Udostępnij (or Zapisz) and Usuń under the
  * finger, like the iPhone's Mail; slid all the way it is removed at once. Held still a moment (or
  * clicked with the right button) it opens its menu.
@@ -544,7 +633,7 @@ export function DocsSheet() {
   const s = useAppStore();
   /** The row slid open, the document held (its menu), and the one just removed (still undoable). */
   const [slid, setSlid] = useState<string | null>(null);
-  const [held, setHeld] = useState<{ id: string; rect: DOMRect } | null>(null);
+  const [held, setHeld] = useState<{ id: string; rect: DOMRect; tile?: boolean } | null>(null);
   const [gone, setGone] = useState<DocMeta | null>(null);
   const { folders, closeDocs, openStored, createFolder } = s;
   // a document just removed is off the list at once; it leaves the phone when its note goes
@@ -662,25 +751,14 @@ export function DocsSheet() {
     );
     rows.push(
       view === 'grid' ? (
-        <li key={m.id} className="doc-card">
-          <button
-            type="button"
-            className="doc-card-open"
-            aria-label={m.name}
-            aria-describedby={`doc-meta-${m.id}`}
-            onClick={() => void openStored(m.id)}
-          >
-            <span className="doc-card-thumb">
-              {m.thumb ? <img src={m.thumb} alt="" /> : <IconPage />}
-              {m.pages > 1 && <span className="doc-card-pages">{strings.docPagesShort(m.pages)}</span>}
-            </span>
-            <span className="doc-card-name">{m.name}</span>
-            <span className="doc-card-meta" id={`doc-meta-${m.id}`}>
-              {docWhen(m.updatedAt, now)} · {formatSize(m.size || 0)}
-            </span>
-          </button>
-          {more}
-        </li>
+        <DocTile
+          key={m.id}
+          m={m}
+          meta={`${docWhen(m.updatedAt, now)} · ${formatSize(m.size || 0)}`}
+          more={more}
+          onOpen={() => void openStored(m.id)}
+          onHold={(rect) => setHeld({ id: m.id, rect, tile: true })}
+        />
       ) : (
         <DocRow
           key={m.id}
@@ -881,20 +959,27 @@ export function DocsSheet() {
       {heldDoc && held && (
         <HoldMenu
           rect={held.rect}
-          scale={1.03}
+          scale={held.tile ? 1.08 : 1.03}
           label={heldDoc.name}
-          previewClass="doc-lifted"
+          previewClass={held.tile ? 'doc-lifted-tile' : 'doc-lifted'}
           onClose={() => setHeld(null)}
           preview={
-            <>
-              <Thumb m={heldDoc} />
-              <span className="doc-text">
-                <strong>{heldDoc.name}</strong>
-                <span>
-                  {strings.docPages(heldDoc.pages)} · {formatSize(heldDoc.size || 0)} · {docWhen(heldDoc.updatedAt)}
+            held.tile ? (
+              <>
+                <span className="doc-card-thumb">{heldDoc.thumb ? <img src={heldDoc.thumb} alt="" /> : <IconPage />}</span>
+                <span className="doc-card-name">{heldDoc.name}</span>
+              </>
+            ) : (
+              <>
+                <Thumb m={heldDoc} />
+                <span className="doc-text">
+                  <strong>{heldDoc.name}</strong>
+                  <span>
+                    {strings.docPages(heldDoc.pages)} · {formatSize(heldDoc.size || 0)} · {docWhen(heldDoc.updatedAt)}
+                  </span>
                 </span>
-              </span>
-            </>
+              </>
+            )
           }
           items={[
             { label: strings.docOpen, icon: <Icon d={OPEN} />, run: () => void openStored(heldDoc.id) },
