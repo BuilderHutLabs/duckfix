@@ -14,6 +14,18 @@ const SLOP = 10;
 const NO_DRAG = 'input, textarea, select, canvas, [role="slider"], [contenteditable="true"], .sig-crop, .no-sheet-drag';
 
 /**
+ * Whether the finger is on content scrolled down: the sheet itself, or a list inside it (a form,
+ * suggestions). Pulling down there scrolls that back up; only at the very top does the sheet move.
+ */
+function scrolledAbove(target: Element, sheet: HTMLElement): boolean {
+  for (let el: Element | null = target; el; el = el.parentElement) {
+    if (el.scrollTop > 0) return true;
+    if (el === sheet) break;
+  }
+  return false;
+}
+
+/**
  * Closing a bottom sheet by tapping beside it, or by dragging it down. Only a tap that also
  * *started* on the backdrop counts: on a phone the click that follows the tap which opened the sheet
  * lands on its fresh backdrop (the sheet is under the finger by then) and must not close it at once.
@@ -53,7 +65,7 @@ export function useBackdropClose(onClose: () => void) {
     el.current = backdrop;
     if (!backdrop) return;
 
-    let start: { y: number; x: number; t: number; sheet: HTMLElement; top: boolean } | null = null;
+    let start: { y: number; x: number; t: number; sheet: HTMLElement; target: Element; top: boolean } | null = null;
     let dragging = false;
     let dy = 0;
 
@@ -73,7 +85,7 @@ export function useBackdropClose(onClose: () => void) {
       if (!t || !target || target.closest('.sheet-backdrop') !== backdrop) return;
       const sheet = target.closest('.sheet') as HTMLElement | null;
       if (!sheet || target.closest(NO_DRAG)) return;
-      start = { y: t.clientY, x: t.clientX, t: Date.now(), sheet, top: !!target.closest('.sheet-grabber, .sheet-title') };
+      start = { y: t.clientY, x: t.clientX, t: Date.now(), sheet, target, top: !!target.closest('.sheet-grabber, .sheet-title') };
     };
 
     const onMove = (e: TouchEvent) => {
@@ -85,7 +97,7 @@ export function useBackdropClose(onClose: () => void) {
         if (Math.abs(dx) > SLOP && Math.abs(dx) >= Math.abs(dy)) return void (start = null); // sideways: not ours
         if (dy < -SLOP) return void (start = null); // up: scrolling
         if (dy <= SLOP) return;
-        if (!start.top && start.sheet.scrollTop > 0) return void (start = null); // scrolling the content back up
+        if (!start.top && scrolledAbove(start.target, start.sheet)) return void (start = null); // scrolling the content back up
         dragging = true;
         start.sheet.style.transition = 'none';
       }

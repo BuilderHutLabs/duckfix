@@ -9207,6 +9207,7 @@ img.thumb-frame {
   cursor: pointer;
 }
 .tpl-suggest {
+  overscroll-behavior: contain;
   position: absolute;
   left: 0;
   right: 0;

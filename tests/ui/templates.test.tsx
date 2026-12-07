@@ -66,6 +66,24 @@ describe('"Z szablonu"', () => {
     expect(screen.queryByText(/zapamięt/i)).toBeNull();
   });
 
+  it('ready answers under the arrow only in Upoważnienie, Zgoda rodzica and Wniosek o urlop', () => {
+    render(<App store={createAppStore(fakeDeps())} />);
+    openTemplates();
+    const arrows = (name: string) => {
+      fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${name}`) }));
+      const n = screen.queryAllByRole('button', { name: strings.templateSuggest }).length;
+      fireEvent.click(screen.getByRole('button', { name: new RegExp(strings.templatesTitle) }));
+      return n;
+    };
+    expect(arrows('Upoważnienie')).toBe(1);
+    expect(arrows('Zgoda rodzica')).toBe(1);
+    expect(arrows('Wniosek o urlop')).toBe(1);
+    expect(arrows('Pełnomocnictwo')).toBe(0);
+    expect(arrows('Wypowiedzenie umowy')).toBe(0);
+    expect(arrows('Oświadczenie')).toBe(0);
+    expect(arrows('Potwierdzenie odbioru')).toBe(0);
+  });
+
   it('the list can be searched', () => {
     render(<App store={createAppStore(fakeDeps())} />);
     openTemplates();

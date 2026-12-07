@@ -255,7 +255,8 @@ function Field({
         )}
       </div>
       {list.length > 0 && (
-        <div className="tpl-suggest" role="listbox" aria-label={strings.templateSuggest}>
+        // its own scrolling: it never drags the sheet, and reaching its end does not move the form
+        <div className="tpl-suggest no-sheet-drag" role="listbox" aria-label={strings.templateSuggest}>
           {list.map((x) => (
             <button
               key={x}

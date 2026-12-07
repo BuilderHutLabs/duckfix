@@ -11,6 +11,9 @@ function Sheet({ onClose }: { onClose(): void }) {
         <div className="sheet-grabber" data-testid="grab" />
         <h2 className="sheet-title">Okno</h2>
         <p data-testid="body">treść</p>
+        <div data-testid="inner" style={{ overflowY: 'auto' }}>
+          <p data-testid="inner-item">pozycja listy</p>
+        </div>
         <input aria-label="pole" />
         <button type="button">Przycisk</button>
       </div>
@@ -65,6 +68,24 @@ describe('closing a bottom sheet by dragging it down', () => {
     act(() => vi.advanceTimersByTime(400));
     expect(screen.getByRole('dialog', { name: 'Okno' })).toBeTruthy();
     expect((screen.getByRole('dialog', { name: 'Okno' }) as HTMLElement).style.transform).toBe('');
+  });
+
+  it('a list inside the sheet scrolled down: pulling down scrolls the list back, it does not drag the sheet', () => {
+    render(<App />);
+    const inner = screen.getByTestId('inner');
+    Object.defineProperty(inner, 'scrollTop', { configurable: true, get: () => 80 });
+    drag(screen.getByTestId('inner-item'), 100, 400);
+    act(() => vi.advanceTimersByTime(400));
+    expect(screen.getByRole('dialog', { name: 'Okno' })).toBeTruthy();
+    expect((screen.getByRole('dialog', { name: 'Okno' }) as HTMLElement).style.transform).toBe('');
+  });
+
+  it('a list marked as its own (no-sheet-drag) never drags the sheet, even at its top', () => {
+    render(<App />);
+    screen.getByTestId('inner').classList.add('no-sheet-drag');
+    drag(screen.getByTestId('inner-item'), 100, 400);
+    act(() => vi.advanceTimersByTime(400));
+    expect(screen.getByRole('dialog', { name: 'Okno' })).toBeTruthy();
   });
 
   it('from the middle it closes only when the sheet is scrolled to the top (else it is ordinary scrolling)', () => {
