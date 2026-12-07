@@ -9249,3 +9249,48 @@ img.thumb-frame {
 .tpl-actions .btn {
   flex: 1;
 }
+
+/* an optional field: "Pomiń" leaves it (and its words) off the page */
+.tpl-label-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.tpl-label-row label {
+  flex: 1;
+}
+.tpl-skip {
+  flex: none;
+  margin: 0 4px 5px 0;
+  padding: 2px 4px;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.tpl-skipped {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 46px;
+  padding: 0 14px;
+  border: 1.5px dashed var(--sep);
+  border-radius: 12px;
+  background: none;
+  color: var(--text-2);
+  font: inherit;
+  font-size: 14.5px;
+  text-align: left;
+  cursor: pointer;
+  animation: preview-fade 0.2s ease-out;
+}
+.tpl-skipped strong {
+  color: var(--accent);
+  font-weight: 600;
+}

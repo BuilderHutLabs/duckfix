@@ -84,6 +84,20 @@ describe('"Z szablonu"', () => {
     expect(arrows('Potwierdzenie odbioru')).toBe(0);
   });
 
+  it('"Pomiń" on an optional field takes it off the page; "Przywróć" brings the dots back', () => {
+    render(<App store={createAppStore(fakeDeps())} />);
+    openTemplates();
+    fireEvent.click(screen.getByRole('button', { name: /^Upoważnienie/ }));
+    const form = screen.getByRole('dialog', { name: 'Upoważnienie' });
+    const page = () => form.querySelector('.tpl-page')!.textContent!;
+    expect(page()).toContain('legitymującą/ego się dowodem osobistym nr');
+    fireEvent.click(within(form).getByRole('button', { name: `${strings.templateSkip}: Numer dowodu tej osoby` }));
+    expect(page()).not.toContain('legitymującą/ego się dowodem osobistym nr');
+    expect(within(form).queryByRole('textbox', { name: /Numer dowodu tej osoby/ })).toBeNull();
+    fireEvent.click(within(form).getByRole('button', { name: `${strings.templateUnskip}: Numer dowodu tej osoby` }));
+    expect(page()).toContain('legitymującą/ego się dowodem osobistym nr');
+  });
+
   it('the list can be searched', () => {
     render(<App store={createAppStore(fakeDeps())} />);
     openTemplates();

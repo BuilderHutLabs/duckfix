@@ -1,7 +1,18 @@
-import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { storageKey } from '../config';
 import { layoutTemplate } from '../edit/templateLayout';
-import { TEMPLATES, fieldText, type MyKey, type Seg, type Template, type TplField, type Values } from '../edit/templates';
+import {
+  TEMPLATES,
+  fieldText,
+  isSkipped,
+  segText,
+  skipKey,
+  type MyKey,
+  type Seg,
+  type Template,
+  type TplField,
+  type Values,
+} from '../edit/templates';
 import { textFont } from '../edit/text';
 import { useBackdropClose } from './backdrop';
 import { useAppStore } from './store';
@@ -159,6 +170,8 @@ function TemplateForm({ t, onDone }: { t: Template; onDone(): void }) {
             key={f.key}
             f={f}
             value={v[f.key] ?? ''}
+            skipped={isSkipped(f.key, v)}
+            onSkip={(on) => set(skipKey(f.key), on ? '1' : '')}
             onChange={(val) => set(f.key, val)}
             onFocus={() => setFocus(f.key)}
             onBlur={() => setFocus((k) => (k === f.key ? null : k))}
@@ -178,12 +191,17 @@ function TemplateForm({ t, onDone }: { t: Template; onDone(): void }) {
 function Field({
   f,
   value,
+  skipped,
+  onSkip,
   onChange,
   onFocus,
   onBlur,
 }: {
   f: TplField;
   value: string;
+  /** An optional field left off the page ("Pomiń"): no dots, and its words go too. */
+  skipped: boolean;
+  onSkip(on: boolean): void;
   onChange(v: string): void;
   onFocus(): void;
   onBlur(): void;
@@ -224,54 +242,70 @@ function Field({
   };
   return (
     <div className="tpl-field" ref={box}>
-      <label htmlFor={id}>
-        {f.label}
-        {f.optional && <span> · {strings.templateOptional}</span>}
-      </label>
-      <div className={f.suggestions ? 'tpl-input with-list' : 'tpl-input'}>
-        {f.multiline ? (
-          <textarea {...common} rows={3} onChange={(e) => onChange(e.target.value)} />
-        ) : (
-          <input
-            {...common}
-            type="text"
-            autoComplete="off"
-            onChange={(e) => {
-              onChange(e.target.value);
-              setTyping(true);
-            }}
-          />
-        )}
-        {f.suggestions && (
-          <button
-            type="button"
-            className="tpl-list-btn"
-            aria-label={strings.templateSuggest}
-            aria-expanded={open}
-            onClick={() => setOpen((o) => !o)}
-          >
-            <Chevron up={open} />
+      <div className="tpl-label-row">
+        <label htmlFor={id}>
+          {f.label}
+          {f.optional && <span> · {strings.templateOptional}</span>}
+        </label>
+        {f.optional && !skipped && (
+          <button type="button" className="tpl-skip" aria-label={`${strings.templateSkip}: ${f.label}`} onClick={() => onSkip(true)}>
+            {strings.templateSkip}
           </button>
         )}
       </div>
-      {list.length > 0 && (
-        // its own scrolling: it never drags the sheet, and reaching its end does not move the form
-        <div className="tpl-suggest no-sheet-drag" role="listbox" aria-label={strings.templateSuggest}>
-          {list.map((x) => (
-            <button
-              key={x}
-              type="button"
-              role="option"
-              aria-selected={x === value}
-              className={x === value ? 'on' : undefined}
-              // pressed before the field loses focus, so the choice is not lost
-              onPointerDown={(e) => e.preventDefault()}
-              onClick={() => pick(x)}
-            >
-              {x}
-            </button>
-          ))}
-        </div>
+      {skipped ? (
+        <button type="button" className="tpl-skipped" aria-label={`${strings.templateUnskip}: ${f.label}`} onClick={() => onSkip(false)}>
+          <span>{strings.templateSkipped}</span>
+          <strong>{strings.templateUnskip}</strong>
+        </button>
+      ) : (
+        <>
+          <div className={f.suggestions ? 'tpl-input with-list' : 'tpl-input'}>
+            {f.multiline ? (
+              <textarea {...common} rows={3} onChange={(e) => onChange(e.target.value)} />
+            ) : (
+              <input
+                {...common}
+                type="text"
+                autoComplete="off"
+                onChange={(e) => {
+                  onChange(e.target.value);
+                  setTyping(true);
+                }}
+              />
+            )}
+            {f.suggestions && (
+              <button
+                type="button"
+                className="tpl-list-btn"
+                aria-label={strings.templateSuggest}
+                aria-expanded={open}
+                onClick={() => setOpen((o) => !o)}
+              >
+                <Chevron up={open} />
+              </button>
+            )}
+          </div>
+          {list.length > 0 && (
+            // its own scrolling: it never drags the sheet, and reaching its end does not move the form
+            <div className="tpl-suggest no-sheet-drag" role="listbox" aria-label={strings.templateSuggest}>
+              {list.map((x) => (
+                <button
+                  key={x}
+                  type="button"
+                  role="option"
+                  aria-selected={x === value}
+                  className={x === value ? 'on' : undefined}
+                  // pressed before the field loses focus, so the choice is not lost
+                  onPointerDown={(e) => e.preventDefault()}
+                  onClick={() => pick(x)}
+                >
+                  {x}
+                </button>
+              ))}
+            </div>
+          )}
+        </>
       )}
     </div>
   );
@@ -280,35 +314,41 @@ function Field({
 /** The page as it will come out, small; the field being filled in glows on it. */
 function TemplatePage({ t, v, focus }: { t: Template; v: Values; focus: string | null }) {
   const p = useMemo(() => t.parts(v), [t, v]);
-  const segs = (row: Seg[]) =>
+  const segs = (row: Seg[]): ReactNode[] =>
     row.map((sg, i) =>
       typeof sg === 'string' ? (
         <Fragment key={i}>{sg}</Fragment>
+      ) : 'opt' in sg ? (
+        // the words of a skipped field leave with it
+        isSkipped(sg.opt, v) ? null : (
+          <Fragment key={i}>{segs(sg.segs)}</Fragment>
+        )
       ) : (
         <mark key={i} className={sg.key === focus ? 'on' : undefined}>
           {fieldText(sg.key, v)}
         </mark>
       ),
     );
+  const shown = (rows: Seg[][] = []) => rows.filter((row) => segText(row, v).trim());
   return (
     <div className="tpl-page" aria-hidden="true">
       <div className="tpl-page-top">
         <div className="tpl-page-from">
-          {(p.from ?? []).map((row, i) => (
+          {shown(p.from).map((row, i) => (
             <div key={i}>{segs(row)}</div>
           ))}
         </div>
         <div className="tpl-page-where">{segs(p.where)}</div>
       </div>
-      {p.to && (
+      {shown(p.to).length > 0 && (
         <div className="tpl-page-to">
-          {p.to.map((row, i) => (
+          {shown(p.to).map((row, i) => (
             <div key={i}>{segs(row)}</div>
           ))}
         </div>
       )}
       <div className="tpl-page-title">{p.title}</div>
-      {p.paragraphs.map((row, i) => (
+      {shown(p.paragraphs).map((row, i) => (
         <p key={i}>{segs(row)}</p>
       ))}
       <div className={p.sign.length > 1 ? 'tpl-page-sign two' : 'tpl-page-sign'}>

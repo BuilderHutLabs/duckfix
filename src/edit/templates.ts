@@ -25,8 +25,19 @@ export interface TplField {
   initial?: () => string;
 }
 
-/** A piece of a paragraph: plain text, or a field's value (shown highlighted in the preview). */
-export type Seg = string | { key: string };
+/**
+ * A piece of a paragraph: plain text, a field's value (shown highlighted in the preview), or the
+ * words that go with an optional field: when that field is skipped ("Pomiń"), they leave the page
+ * with it (no dots, no half sentence).
+ */
+export type Seg = string | { key: string } | { opt: string; segs: Seg[] };
+
+/** The words `segs` belong to the optional field `key`: gone from the page when it is skipped. */
+const opt = (key: string, ...segs: Seg[]): Seg => ({ opt: key, segs });
+
+/** The value key that says a field is skipped. */
+export const skipKey = (key: string) => `skip:${key}`;
+export const isSkipped = (key: string, v: Values) => v[skipKey(key)] === '1';
 
 export interface PageParts {
   /** Top left (sender: name, address). */
@@ -120,13 +131,12 @@ export const TEMPLATES: Template[] = [
         [
           'Ja, niżej podpisany/a ',
           { key: 'myName' },
-          ', legitymujący/a się dowodem osobistym nr ',
-          { key: 'myId' },
+          opt('myId', ', legitymujący/a się dowodem osobistym nr ', { key: 'myId' }),
           ', upoważniam ',
           { key: 'other' },
-          ', legitymującą/ego się dowodem osobistym nr ',
-          { key: 'otherId' },
-          ', do ',
+          // the comma goes with the number: "upoważniam Annę Nowak do odbioru…" when it is skipped
+          opt('otherId', ', legitymującą/ego się dowodem osobistym nr ', { key: 'otherId' }, ','),
+          ' do ',
           { key: 'purpose' },
           ' w moim imieniu.',
         ],
@@ -167,8 +177,8 @@ export const TEMPLATES: Template[] = [
       title: 'ZGODA RODZICA',
       paragraphs: [
         ['Ja, niżej podpisany/a ', { key: 'myName' }, ', wyrażam zgodę na ', { key: 'what' }, ' mojego dziecka ', { key: 'child' }, '.'],
-        ['Termin: ', { key: 'when' }],
-        ['Telefon kontaktowy: ', { key: 'phone' }],
+        [opt('when', 'Termin: ', { key: 'when' })],
+        [opt('phone', 'Telefon kontaktowy: ', { key: 'phone' })],
       ],
       sign: ['podpis rodzica / opiekuna prawnego'],
     }),
@@ -192,7 +202,7 @@ export const TEMPLATES: Template[] = [
       date,
     ],
     parts: () => ({
-      from: [[{ key: 'myName' }], [{ key: 'myAddress' }]],
+      from: [[{ key: 'myName' }], [opt('myAddress', { key: 'myAddress' })]],
       where,
       title: 'OŚWIADCZENIE',
       paragraphs: [['Ja, niżej podpisany/a ', { key: 'myName' }, ', oświadczam, że ', { key: 'content' }]],
@@ -226,15 +236,12 @@ export const TEMPLATES: Template[] = [
         [
           'Ja, niżej podpisany/a ',
           { key: 'myName' },
-          ', zamieszkały/a: ',
-          { key: 'myAddress' },
-          ', legitymujący/a się dowodem osobistym nr ',
-          { key: 'myId' },
+          opt('myAddress', ', zamieszkały/a: ', { key: 'myAddress' }),
+          opt('myId', ', legitymujący/a się dowodem osobistym nr ', { key: 'myId' }),
           ', udzielam pełnomocnictwa ',
           { key: 'other' },
-          ', legitymującej/emu się dowodem osobistym nr ',
-          { key: 'otherId' },
-          ', do ',
+          opt('otherId', ', legitymującej/emu się dowodem osobistym nr ', { key: 'otherId' }, ','),
+          ' do ',
           { key: 'scope' },
           '.',
         ],
@@ -267,9 +274,9 @@ export const TEMPLATES: Template[] = [
       date,
     ],
     parts: () => ({
-      from: [[{ key: 'myName' }], [{ key: 'job' }]],
+      from: [[{ key: 'myName' }], [opt('job', { key: 'job' })]],
       where,
-      to: [[{ key: 'boss' }]],
+      to: [[opt('boss', { key: 'boss' })]],
       title: 'WNIOSEK O URLOP',
       paragraphs: [
         [
@@ -279,9 +286,8 @@ export const TEMPLATES: Template[] = [
           { key: 'from' },
           ' do ',
           { key: 'to' },
-          ' (',
-          { key: 'days' },
-          ' dni roboczych).',
+          opt('days', ' (', { key: 'days' }, ' dni roboczych)'),
+          '.',
         ],
       ],
       sign: ['podpis pracownika'],
@@ -308,7 +314,7 @@ export const TEMPLATES: Template[] = [
       date,
     ],
     parts: () => ({
-      from: [[{ key: 'myName' }], [{ key: 'myAddress' }]],
+      from: [[{ key: 'myName' }], [opt('myAddress', { key: 'myAddress' })]],
       where,
       to: [[{ key: 'company' }]],
       title: 'WYPOWIEDZENIE UMOWY',
@@ -316,10 +322,8 @@ export const TEMPLATES: Template[] = [
         [
           'Niniejszym wypowiadam umowę ',
           { key: 'contract' },
-          ' nr ',
-          { key: 'number' },
-          ', zawartą w dniu ',
-          { key: 'signed' },
+          opt('number', ' nr ', { key: 'number' }),
+          opt('signed', ', zawartą w dniu ', { key: 'signed' }),
           ', z zachowaniem okresu wypowiedzenia przewidzianego w umowie.',
         ],
         ['Proszę o pisemne potwierdzenie przyjęcia wypowiedzenia.'],
@@ -361,5 +365,7 @@ export function fieldText(key: string, v: Values): string {
 
 /** The plain text of segments with the values put in. */
 export function segText(segs: Seg[], v: Values): string {
-  return segs.map((s) => (typeof s === 'string' ? s : fieldText(s.key, v))).join('');
+  return segs
+    .map((s) => (typeof s === 'string' ? s : 'opt' in s ? (isSkipped(s.opt, v) ? '' : segText(s.segs, v)) : fieldText(s.key, v)))
+    .join('');
 }

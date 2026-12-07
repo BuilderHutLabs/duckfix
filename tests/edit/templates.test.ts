@@ -1,4 +1,4 @@
-import { BLANK, SHORT_BLANK, TEMPLATES, segText, todayPl } from '../../src/edit/templates';
+import { BLANK, SHORT_BLANK, TEMPLATES, segText, skipKey, todayPl } from '../../src/edit/templates';
 import { layoutTemplate } from '../../src/edit/templateLayout';
 
 const measure = (line: string, px: number) => line.length * 0.5 * px;
@@ -36,6 +36,25 @@ describe('Szablony', () => {
     expect(body).toContain(`upoważniam Annę Nowak, legitymującą/ego się dowodem osobistym nr ${BLANK}, do odbioru przesyłki poleconej`);
     expect(BLANK.length).toBeGreaterThanOrEqual(40);
     expect(segText(upo.parts(v).where, { ...v, date: '' })).toBe(`Kraków, dnia ${SHORT_BLANK}`);
+  });
+
+  it('a skipped optional field leaves the page with its words: no dots, no half sentence', () => {
+    const v = { myName: 'Jan Kowalski', myId: 'ABC 123456', other: 'Annę Nowak', purpose: 'odbioru paczki', [skipKey('otherId')]: '1' };
+    expect(segText(upo.parts(v).paragraphs[0], v)).toBe(
+      'Ja, niżej podpisany/a Jan Kowalski, legitymujący/a się dowodem osobistym nr ABC 123456, upoważniam Annę Nowak do odbioru paczki w moim imieniu.',
+    );
+    // a whole paragraph of a skipped field is gone from the page
+    const zgoda = TEMPLATES.find((t) => t.id === 'zgoda')!;
+    const pages = layoutTemplate(zgoda, { [skipKey('phone')]: '1', [skipKey('when')]: '1' }, measure);
+    const all = texts(pages)
+      .map((m) => m.text)
+      .join(' ');
+    expect(all).not.toContain('Telefon kontaktowy');
+    expect(all).not.toContain('Termin');
+    // a skipped "Do kogo" in the leave request: no addressee block at all
+    const urlop = TEMPLATES.find((t) => t.id === 'urlop')!;
+    const withBoss = texts(layoutTemplate(urlop, {}, measure)).length;
+    expect(texts(layoutTemplate(urlop, { [skipKey('boss')]: '1' }, measure)).length).toBe(withBoss - 1);
   });
 
   it('today is written the Polish way', () => {

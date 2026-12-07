@@ -1,7 +1,7 @@
 import type { Mark } from '../model/document';
 import { LINE_HEIGHT } from './text';
 import { TEXT_DOC, wrap } from './textLayout';
-import { segText, type Template, type Values } from './templates';
+import { segText, type Seg, type Template, type Values } from './templates';
 
 type Measure = (line: string, fontPx: number) => number;
 
@@ -52,12 +52,14 @@ export function layoutTemplate(t: Template, v: Values, measure: Measure): Mark[]
 
   // top: sender on the left, place and date on the right, on the same line
   const where = segText(parts.where, v);
-  const fromLines = (parts.from ?? []).flatMap((row) => lines(segText(row, v), width * 0.5));
+  // rows and paragraphs left empty by skipped fields go away entirely
+  const filled = (rows: Seg[][] = []) => rows.map((row) => segText(row, v)).filter((s) => s.trim());
+  const fromLines = filled(parts.from).flatMap((s) => lines(s, width * 0.5));
   text(where, { x: marginX + width * 0.5, y: top, w: width * 0.5 }, 1, { align: 'right' });
   if (fromLines.length) text(fromLines.join('\n'), { x: marginX, y: top, w: width * 0.5 }, fromLines.length);
   top += Math.max(1, fromLines.length) * lineH + lineH;
   // addressee: on the right half
-  const toLines = (parts.to ?? []).flatMap((row) => lines(segText(row, v), width * 0.45));
+  const toLines = filled(parts.to).flatMap((s) => lines(s, width * 0.45));
   if (toLines.length) {
     top += lineH;
     text(toLines.join('\n'), { x: marginX + width * 0.55, y: top, w: width * 0.45 }, toLines.length, { bold: false });
@@ -68,8 +70,8 @@ export function layoutTemplate(t: Template, v: Values, measure: Measure): Mark[]
   text(parts.title, { x: marginX, y: top, w: width }, 1, { bold: true, align: 'center' });
   top += F * TITLE * LINE_HEIGHT + lineH * 1.5;
   // the paragraphs
-  for (const p of parts.paragraphs) {
-    const ls = lines(segText(p, v), width);
+  for (const para of filled(parts.paragraphs)) {
+    const ls = lines(para, width);
     let i = 0;
     while (i < ls.length) {
       room(1);
