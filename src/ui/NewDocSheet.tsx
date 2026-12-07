@@ -5,6 +5,8 @@ import { useBackdropClose } from './backdrop';
 import { IconBlankPage } from './InsertSheet';
 import { useAppStore } from './store';
 import { strings } from './strings';
+import { TemplateSheet } from './TemplateSheet';
+import { currentLanguage } from '../i18n';
 
 const IconText = () => (
   <svg
@@ -19,6 +21,22 @@ const IconText = () => (
     aria-hidden="true"
   >
     <path d="M4 5h16M12 5v14M8 19h8" />
+  </svg>
+);
+
+const IconTemplate = () => (
+  <svg
+    width="22"
+    height="22"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
+    <path d="M6 3h9l3 3v15H6zM9 9h6M9 13h6M9 17h3" />
   </svg>
 );
 
@@ -43,8 +61,10 @@ export function NewDocSheet({ onClose }: { onClose(): void }) {
   const s = useAppStore();
   const backdrop = useBackdropClose(onClose);
   const [fromText, setFromText] = useState(false);
+  const [fromTemplate, setFromTemplate] = useState(false);
   useEscape(onClose);
   if (fromText) return <TextDocSheet onClose={onClose} />;
+  if (fromTemplate) return <TemplateSheet onClose={onClose} onBack={() => setFromTemplate(false)} />;
   return (
     <div className="sheet-backdrop" {...backdrop}>
       <div className="sheet insert-sheet" role="dialog" aria-modal="true" aria-label={strings.newDocTitle}>
@@ -76,6 +96,18 @@ export function NewDocSheet({ onClose }: { onClose(): void }) {
               <span>{strings.newFromTextHint}</span>
             </span>
           </button>
+          {/* the templates are Polish documents: offered in Polish */}
+          {currentLanguage() === 'pl' && (
+            <button type="button" className="insert-option" onClick={() => setFromTemplate(true)}>
+              <span className="insert-option-icon">
+                <IconTemplate />
+              </span>
+              <span className="insert-option-text">
+                <strong>{strings.newFromTemplate}</strong>
+                <span>{strings.newFromTemplateHint}</span>
+              </span>
+            </button>
+          )}
         </div>
       </div>
     </div>

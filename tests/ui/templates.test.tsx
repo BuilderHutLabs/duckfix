@@ -1,0 +1,76 @@
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { vi } from 'vitest';
+
+vi.mock('../../src/imaging/render', () => ({
+  renderPage: vi.fn(() => new Promise(() => {})),
+  releaseCanvas: vi.fn(),
+  getPdf: vi.fn(),
+  forgetPdf: vi.fn(async () => {}),
+}));
+
+import { App } from '../../src/ui/App';
+import { createAppStore } from '../../src/ui/store';
+import { strings } from '../../src/ui/strings';
+import { BLANK } from '../../src/edit/templates';
+import { fakeDeps } from './fixtures';
+
+beforeEach(() => localStorage.clear());
+
+const openTemplates = () => {
+  fireEvent.click(screen.getByRole('button', { name: strings.toolCreate }));
+  fireEvent.click(screen.getByRole('button', { name: new RegExp(strings.newFromTemplate) }));
+};
+
+describe('"Z szablonu"', () => {
+  it('Upoważnienie: fill in, pick "Do czego" from the list, and the PDF page carries the text; an empty ID number leaves dots', async () => {
+    const store = createAppStore(fakeDeps());
+    render(<App store={store} />);
+    openTemplates();
+    fireEvent.click(screen.getByRole('button', { name: /^Upoważnienie/ }));
+    const form = screen.getByRole('dialog', { name: 'Upoważnienie' });
+    fireEvent.change(within(form).getByLabelText(/Ja \(imię i nazwisko\)/), { target: { value: 'Jan Kowalski' } });
+    fireEvent.change(within(form).getByLabelText(/^Upoważniam/), { target: { value: 'Annę Nowak' } });
+    fireEvent.change(within(form).getByLabelText(/Miejscowość/), { target: { value: 'Kraków' } });
+    // the arrow on the right of "Do czego" opens the ready answers
+    fireEvent.click(within(form).getByRole('button', { name: strings.templateSuggest }));
+    fireEvent.click(within(form).getByRole('option', { name: 'odbioru paczki' }));
+    expect((within(form).getByLabelText(/Do czego/) as HTMLInputElement).value).toBe('odbioru paczki');
+    // the page above changes as it is filled in
+    expect(form.querySelector('.tpl-page')!.textContent).toContain('upoważniam Annę Nowak');
+    await act(async () => fireEvent.click(within(form).getByRole('button', { name: strings.textDocCreate })));
+    await waitFor(() => expect(store.getState().phase).not.toBe('home'));
+    const marks = store.getState().doc.pages[0].marks ?? [];
+    // lines are wrapped on the page: compare the words, not the line breaks
+    const all = marks
+      .map((m) => (m.kind === 'text' ? m.text : ''))
+      .join('\n')
+      .replace(/\s+/g, ' ');
+    expect(all).toContain('UPOWAŻNIENIE');
+    expect(all).toContain('Jan Kowalski');
+    expect(all).toContain('do odbioru paczki w moim imieniu');
+    expect(all).toContain(`dowodem osobistym nr ${BLANK.slice(0, 20)}`);
+  });
+
+  it('my own data is filled in the next time, quietly (no badges)', async () => {
+    const store = createAppStore(fakeDeps());
+    const { unmount } = render(<App store={store} />);
+    openTemplates();
+    fireEvent.click(screen.getByRole('button', { name: /^Oświadczenie/ }));
+    fireEvent.change(screen.getByLabelText(/Ja \(imię i nazwisko\)/), { target: { value: 'Jan Kowalski' } });
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: strings.textDocCreate })));
+    unmount();
+    render(<App store={createAppStore(fakeDeps())} />);
+    openTemplates();
+    fireEvent.click(screen.getByRole('button', { name: /^Pełnomocnictwo/ }));
+    expect((screen.getByLabelText(/Ja \(imię i nazwisko\)/) as HTMLInputElement).value).toBe('Jan Kowalski');
+    expect(screen.queryByText(/zapamięt/i)).toBeNull();
+  });
+
+  it('the list can be searched', () => {
+    render(<App store={createAppStore(fakeDeps())} />);
+    openTemplates();
+    fireEvent.change(screen.getByRole('searchbox', { name: strings.templateSearch }), { target: { value: 'silownia' } });
+    expect(screen.getByRole('button', { name: /^Wypowiedzenie umowy/ })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^Upoważnienie/ })).toBeNull();
+  });
+});

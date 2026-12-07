@@ -20,7 +20,7 @@ export const TEXT_DOC = {
 type Measure = (line: string, fontPx: number) => number;
 
 /** One paragraph broken into lines that fit `room` px (a word longer than a line is cut). */
-function wrap(paragraph: string, px: number, room: number, measure: Measure): string[] {
+export function wrap(paragraph: string, px: number, room: number, measure: Measure): string[] {
   const words = paragraph.split(/\s+/).filter(Boolean);
   if (!words.length) return [''];
   const lines: string[] = [];
