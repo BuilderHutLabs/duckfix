@@ -49,6 +49,16 @@ describe('Foldery w Moich dokumentach', () => {
     expect(folderList().map((f) => f.name)).toEqual(['Mieszkanie']);
   });
 
+  it('"Nowy folder" is there from the first document (not only from three)', async () => {
+    const { library, folderList } = memoryLibrary([{ meta: docMeta('u', 'Umowa najmu', t0), s: s1 }]);
+    render(<App store={createAppStore(fakeDeps({ library }))} />);
+    fireEvent.click(await screen.findByRole('button', { name: strings.docsShort(1) }));
+    const list = screen.getByRole('dialog', { name: strings.docsTitle });
+    vi.spyOn(window, 'prompt').mockReturnValue('Mieszkanie');
+    fireEvent.click(within(list).getByRole('button', { name: strings.folderNew }));
+    await waitFor(() => expect(folderList().map((f) => f.name)).toEqual(['Mieszkanie']));
+  });
+
   it('"Przenieś do folderu" from ⋯ puts the document in the folder: it leaves the main list', async () => {
     const { docs } = setup([{ id: 'm', name: 'Mieszkanie' }]);
     const list = await openList();

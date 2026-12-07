@@ -593,6 +593,7 @@ export const en: Strings = {
   dndInstructions: 'To move an item, press space or Enter, move it with the arrow keys and drop it with space. Escape cancels.',
   diagMemory: (used: string, total: string, limit: string) => `JS memory: used ${used}, allocated ${total}, limit ${limit}`,
   diagStorage: (used: string, quota: string) => `Storage: used ${used} of ${quota}`,
+  diagPersisted: (kept) => `Persistent storage: ${kept ? 'yes' : 'no (the browser may clear data by itself)'}`,
   autoFixed: (turned: number, straight: number) =>
     `Done. ${[turned && `I turned ${turned} ${s(turned, 'page', 'pages')}`, straight && `${turned ? 'straightened' : 'I straightened'} ${straight} ${s(straight, 'page', 'pages')}`].filter(Boolean).join(' and ')}.`,
   autoFixedWhat: 'turning and straightening',

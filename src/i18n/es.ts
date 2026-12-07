@@ -600,6 +600,7 @@ export const es: Strings = {
   dndInstructions: 'Para mover un elemento, pulsa espacio o Enter, muévelo con las flechas y suéltalo con espacio. Escape cancela.',
   diagMemory: (used: string, total: string, limit: string) => `Memoria JS: usada ${used}, asignada ${total}, límite ${limit}`,
   diagStorage: (used: string, quota: string) => `Almacenamiento: usado ${used} de ${quota}`,
+  diagPersisted: (kept) => `Almacenamiento persistente: ${kept ? 'sí' : 'no (el navegador puede borrar datos por sí mismo)'}`,
   autoFixed: (turned: number, straight: number) =>
     `Listo. ${[turned && `Giré ${turned} ${s(turned, 'página', 'páginas')}`, straight && `${turned ? 'enderecé' : 'Enderecé'} ${straight} ${s(straight, 'página', 'páginas')}`].filter(Boolean).join(' y ')}.`,
   autoFixedWhat: 'giro y enderezado',

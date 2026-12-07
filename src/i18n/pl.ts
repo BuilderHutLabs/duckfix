@@ -600,6 +600,7 @@ export const pl = {
   dndInstructions: 'Żeby coś przenieść, naciśnij spację albo Enter, przesuwaj strzałkami i odłóż spacją. Escape przerywa.',
   diagMemory: (used: string, total: string, limit: string) => `Pamięć JS: użyte ${used}, przydzielone ${total}, limit ${limit}`,
   diagStorage: (used: string, quota: string) => `Magazyn: użyte ${used} z ${quota}`,
+  diagPersisted: (kept: boolean) => `Trwały zapis: ${kept ? 'tak' : 'nie (przeglądarka może sama wyczyścić dane)'}`,
   autoFixed: (turned: number, straight: number) =>
     `Gotowe. ${[turned && `Obróciłam ${turned} ${plural(turned, 'stronę', 'strony', 'stron')}`, straight && `${turned ? 'wyprostowałam' : 'Wyprostowałam'} ${straight} ${plural(straight, 'stronę', 'strony', 'stron')}`].filter(Boolean).join(' i ')}.`,
   autoFixedWhat: 'obracania i prostowania',

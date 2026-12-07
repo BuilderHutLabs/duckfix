@@ -131,8 +131,10 @@ const UP = 'M7 14l5-5 5 5';
 const BACK = 'M15 6l-6 6 6 6';
 /** Folders shown before "Pokaż wszystkie foldery". */
 const FOLDERS_SHOWN = 3;
-/** With this many documents and no folder yet, "Nowy folder" is shown on the list (and the duck's tip once). */
-export const FOLDERS_FROM = 3;
+/** "Nowy folder" is on the list from the first document. */
+export const FOLDERS_FROM = 1;
+/** With this many documents and no folder yet, the duck's tip about folders shows (once). */
+const FOLDERS_TIP_FROM = 3;
 
 const Small = ({ d, size = 18 }: { d: string; size?: number }) => (
   <svg
@@ -1064,7 +1066,7 @@ export function DocsSheet() {
       {folder && folderMenu && (
         <FolderActions folder={folder} count={here.length} onClose={() => setFolderMenu(false)} onRemoved={leaveFolder} />
       )}
-      {showFolders && folders.length === 0 && !chosen && !moving && <FoldersTip />}
+      {showFolders && folders.length === 0 && library.length >= FOLDERS_TIP_FROM && !chosen && !moving && <FoldersTip />}
     </div>
   );
 }

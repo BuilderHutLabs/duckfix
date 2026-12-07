@@ -596,6 +596,7 @@ export const de: Strings = {
     'Zum Verschieben Leertaste oder Enter drücken, mit den Pfeiltasten bewegen und mit der Leertaste ablegen. Escape bricht ab.',
   diagMemory: (used: string, total: string, limit: string) => `JS-Speicher: belegt ${used}, zugeteilt ${total}, Grenze ${limit}`,
   diagStorage: (used: string, quota: string) => `Speicherplatz: belegt ${used} von ${quota}`,
+  diagPersisted: (kept) => `Dauerhafter Speicher: ${kept ? 'ja' : 'nein (der Browser kann Daten selbst löschen)'}`,
   autoFixed: (turned: number, straight: number) =>
     `Fertig. ${[turned && `${turned} ${s(turned, 'Seite', 'Seiten')} gedreht`, straight && `${straight} ${s(straight, 'Seite', 'Seiten')} gerade gerichtet`].filter(Boolean).join(' und ')}.`,
   autoFixedWhat: 'Drehen und Geraderichten',

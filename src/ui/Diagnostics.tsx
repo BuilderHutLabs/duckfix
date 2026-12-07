@@ -39,6 +39,9 @@ async function buildReport(metricsReport: string): Promise<string> {
   try {
     const est = await navigator.storage?.estimate?.();
     if (est) lines.push(strings.diagStorage(mb(est.usage ?? 0), mb(est.quota ?? 0)));
+    // whether the browser promised not to clear the documents by itself when the phone runs low on room
+    const kept = await navigator.storage?.persisted?.();
+    if (kept !== undefined) lines.push(strings.diagPersisted(kept));
   } catch {
     // not available (private mode / old Safari)
   }
