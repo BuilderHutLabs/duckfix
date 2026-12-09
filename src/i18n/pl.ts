@@ -237,7 +237,7 @@ export const pl = {
   settingsText: 'Rozpoznawanie tekstu',
   offlineOcrShort: 'Bez internetu',
   settingsHelp: 'Pomoc',
-  settingsFooter: 'Wszystko zostaje w Twoim telefonie.',
+  settingsFooter: 'Twój skaner i edytor PDF',
   settingsDone: 'Gotowe',
   preparingRecognition: 'Przygotowuję rozpoznawanie…',
   toCheck: (n: number) => `${n} ${plural(n, 'strona', 'strony', 'stron')} do sprawdzenia`,

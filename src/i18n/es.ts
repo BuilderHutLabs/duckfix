@@ -234,7 +234,7 @@ export const es: Strings = {
   settingsText: 'Reconocimiento de texto',
   offlineOcrShort: 'Sin conexión',
   settingsHelp: 'Ayuda',
-  settingsFooter: 'Todo se queda en tu dispositivo.',
+  settingsFooter: 'Tu escáner y editor de PDF',
   settingsDone: 'Listo',
   preparingRecognition: 'Preparando el reconocimiento…',
   toCheck: (n) => `${n} ${s(n, 'página', 'páginas')} por revisar`,

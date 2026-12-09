@@ -226,7 +226,7 @@ export const en: Strings = {
   settingsText: 'Text recognition',
   offlineOcrShort: 'Offline',
   settingsHelp: 'Help',
-  settingsFooter: 'Everything stays on your device.',
+  settingsFooter: 'Your PDF scanner and editor',
   settingsDone: 'Done',
   preparingRecognition: 'Getting recognition ready…',
   toCheck: (n) => `${n} ${s(n, 'page', 'pages')} to check`,
