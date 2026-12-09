@@ -13,7 +13,8 @@ const SNAP = 0.25;
 const round = (v: number) => Math.round(v * 10) / 10;
 const PATHS = {
   zero: 'M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5',
-  auto: 'M3 17L21 7M3 12h18',
+  // an angle (∠ with its arc): the tilt is measured and set by itself
+  auto: 'M4 19h16M4 19L16 6M12.5 19a8.5 8.5 0 0 0-2.7-6.3',
   less: 'M15 6l-6 6 6 6',
   more: 'M9 6l6 6-6 6',
 };
