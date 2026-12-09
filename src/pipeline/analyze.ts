@@ -1,6 +1,6 @@
 import { addRotation, type Page, type PageFlag, type Rotation, type SourceRef } from '../model/document';
 import type { SourceFile } from '../import/importFiles';
-import { releaseCanvas, type renderPage } from '../imaging/render';
+import { releaseCanvas, screenFirst, type renderPage } from '../imaging/render';
 import { contentInk, inkRatio, otsuThreshold, toGray, type GrayImage } from '../imaging/gray';
 import { MIN_SKEW_SCORE, estimateSkew } from '../imaging/deskew';
 import type { OrientationDetector } from '../orientation/detector';
@@ -69,7 +69,9 @@ async function analyzeOne(page: Page, deps: AnalyzeDeps, opts: AnalyzeOptions): 
   try {
     // render is raw (ignores /Rotate), so detector rotations are in the raw frame.
     canvas = await deps.render(deps.getSource(page.source.fileId), page.source, opts.maxSide);
+    await screenFirst(); // a page opened in the preview meanwhile is drawn first
     const result = await deps.detector.detect(canvas);
+    await screenFirst();
 
     // Ink ratio is rotation-invariant: computed once on the raw image.
     const raw = deps.toGrayImage(canvas, 0);

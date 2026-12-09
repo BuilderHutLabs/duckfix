@@ -11,7 +11,7 @@ import {
 } from 'react';
 import { canAnimate, motionOk, thumbOf } from './motion';
 import { effectiveRotation } from '../model/document';
-import { releaseCanvas, renderPage } from '../imaging/render';
+import { releaseCanvas, renderNow, renderPage } from '../imaging/render';
 import { applyCanvasFilter } from '../imaging/filter';
 import type { ThumbnailCache } from './thumbnails';
 import { footerWords, useAppStore } from './store';
@@ -142,7 +142,7 @@ function thumbTransform(stage: HTMLElement, thumb: DOMRect): string {
 }
 
 /** Full-screen view of one page, rotated the way it will be saved. */
-export function PagePreview({ pageIds, render = renderPage, cache }: Props) {
+export function PagePreview({ pageIds, render = renderNow, cache }: Props) {
   const {
     previewId,
     previewTool,
