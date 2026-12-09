@@ -150,7 +150,7 @@ button {
   min-width: 44px;
   padding: 0 16px;
   border: 0;
-  border-radius: 16px;
+  border-radius: 14px;
   background: var(--fill);
   color: var(--text);
   font-size: 16px;
@@ -1267,7 +1267,7 @@ body:has(.action-bar) .update-prompt {
 .preview .preview-done {
   min-height: 38px;
   padding: 0 18px;
-  border-radius: 24px;
+  border-radius: 14px;
   background: var(--primary-bg);
   color: var(--primary-text);
   font-weight: 600;
@@ -1898,6 +1898,8 @@ body.splashing .home .duck {
   min-height: 44px;
   padding: 0 18px;
   border: 0;
+  /* an action, not a label: the shape of the other buttons */
+  border-radius: 14px;
   color: var(--accent);
   font-weight: 600;
   cursor: pointer;
@@ -6978,7 +6980,7 @@ button.live-camera-thumb {
   min-height: 34px;
   padding: 0 14px;
   border: 0;
-  border-radius: 24px;
+  border-radius: 14px;
   background: var(--accent);
   color: #fff;
   font: inherit;
@@ -7916,7 +7918,7 @@ button.live-camera-thumb {
   height: 34px;
   padding: 0 13px;
   border: 0;
-  border-radius: 24px;
+  border-radius: 14px;
   background: var(--accent);
   color: #fff;
   font: inherit;
@@ -8242,11 +8244,26 @@ button.live-camera-thumb {
   width: 30px;
   height: 30px;
   border-radius: 12px;
-  color: #fff;
+  /* one warm colour for all, like the tool icons */
+  background: var(--tool-bg);
+  color: var(--tool-ink);
 }
 .ios-label {
   flex: 1;
   min-width: 0;
+}
+/* a switch's line of what it does, under its name */
+.ios-sub {
+  display: block;
+  margin-top: 2px;
+  color: var(--text-2);
+  font-size: 13px;
+  line-height: 1.3;
+}
+.ios-row.ios-row-two {
+  align-items: center;
+  padding-top: 10px;
+  padding-bottom: 10px;
 }
 .ios-value {
   display: inline-flex;
@@ -8322,7 +8339,8 @@ button.live-camera-thumb {
   transition: transform 0.28s cubic-bezier(0.3, 1.3, 0.5, 1);
 }
 .ios-switch:checked {
-  background: #34c759;
+  /* the app's own colour, not the iPhone's green */
+  background: var(--accent);
 }
 .ios-switch:checked::after {
   transform: translateX(20px);
@@ -9362,7 +9380,7 @@ img.thumb-frame {
   height: 38px;
   padding: 0 16px;
   border: 0;
-  border-radius: 24px;
+  border-radius: 14px;
   background: var(--pv-float);
   box-shadow: 0 6px 18px rgba(90, 60, 20, 0.135);
   color: var(--accent);

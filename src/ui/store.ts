@@ -163,6 +163,8 @@ export interface AppState {
   deskew: boolean;
   /** Turn pages found sideways or upside down (off: they keep the way they are in the file). */
   autoRotate: boolean;
+  /** Mark blank pages ("Pusta?", one-tap removal); off: they are not looked for. */
+  detectBlank: boolean;
   /** A document from an earlier visit is stored and can be restored (shown on Home). */
   restorable: boolean;
   /** "Moje dokumenty": every document kept on this phone, newest first. */
@@ -277,6 +279,7 @@ function browserDeps(): StoreDeps {
 
 const DESKEW_KEY = storageKey('wduck.deskew');
 const AUTO_ROTATE_KEY = storageKey('wduck.autoRotate');
+const DETECT_BLANK_KEY = storageKey('wduck.detectBlank');
 const ANALYZE = { concurrency: 2, maxSide: ANALYSIS_MAX_SIDE } as const;
 const SAVE_DOC_DELAY_MS = 500;
 /** "Popraw skan": a page straightened by at least this much counts as fixed (degrees). */
@@ -415,6 +418,7 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
     error: null,
     deskew: readOn(DESKEW_KEY),
     autoRotate: readOn(AUTO_ROTATE_KEY),
+    detectBlank: readOn(DETECT_BLANK_KEY),
     restorable: false,
     library: [],
     folders: [],
@@ -659,6 +663,14 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
     if (todo.length === 0) return;
     const deskew = opts.deskew || state.deskew;
     const autoRotate = opts.deskew || state.autoRotate;
+    const detectBlank = state.detectBlank;
+    if (!deskew && !autoRotate && !detectBlank) {
+      // nothing to look for: the pages stay as they are in the file, and the file is ready at once
+      const none = (p: Page): PageAnalysis => ({ pageId: p.id, rotation: 0, skewDeg: 0, flags: [], confidence: 0, ms: 0 });
+      history.mapAll((d) => todo.reduce((acc, p) => mergeAnalysis(acc, none(p)), d));
+      set({});
+      return;
+    }
     const own = session;
     if (own.runs === 0) autoIds = new Set(); // a new round of analysis: a new note
     const { signal } = own.controller;
@@ -688,7 +700,11 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
           if (!current()) return;
           metrics.record(a);
           // turning off: the page keeps the way it is, and its way is not something to check
-          const r = autoRotate ? a : { ...a, rotation: 0 as const, flags: a.flags.filter((f) => f !== 'check-orientation') };
+          // "Mało tekstu" and "Sprawdź obrót" are about turning; "Pusta?" about blank pages
+          const flags = a.flags.filter(
+            (f) => (autoRotate || (f !== 'check-orientation' && f !== 'low-text')) && (detectBlank || f !== 'blank'),
+          );
+          const r = { ...a, rotation: autoRotate ? a.rotation : (0 as const), flags };
           history.mapAll((d) => mergeAnalysis(d, r));
           if (r.rotation !== 0 || Math.abs(r.skewDeg) >= FIXED_SKEW_DEG) autoIds.add(a.pageId);
           set({ progress: { ...state.progress, done: state.progress.done + 1 } });
@@ -1729,6 +1745,16 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
         // private mode / blocked storage: keep the in-memory value only
       }
       set({ autoRotate });
+    },
+
+    /** "Wykrywaj puste strony"; applies to the next analysis run. */
+    setDetectBlank(detectBlank: boolean) {
+      try {
+        deps.storage?.setItem(DETECT_BLANK_KEY, detectBlank ? '1' : '0');
+      } catch {
+        // private mode / blocked storage: keep the in-memory value only
+      }
+      set({ detectBlank });
     },
 
     /** Applies to the next analysis run. */

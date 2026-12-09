@@ -73,7 +73,7 @@ export function OfflineOcrRow() {
       }
     >
       <div className="ios-row offline-ocr">
-        <RowIcon glyph="text" color="#5856d6" />
+        <RowIcon glyph="text" />
         <span className="ios-label">{strings.offlineOcrShort}</span>
         {state.kind === 'ready' && (
           <span className="offline-ocr-ok" aria-hidden="true">

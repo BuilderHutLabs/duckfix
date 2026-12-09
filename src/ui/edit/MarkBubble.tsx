@@ -225,7 +225,7 @@ export function SnapNote({ label, onUndo }: { label: string; onUndo(): void }) {
           height="18"
           fill="none"
           stroke="currentColor"
-          strokeWidth="2.6"
+          strokeWidth="2"
           strokeLinecap="round"
           strokeLinejoin="round"
           aria-hidden="true"

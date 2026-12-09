@@ -11,22 +11,10 @@ import { strings } from './strings';
 import { usePalette, useTheme, type PaletteChoice, type ThemeChoice } from './theme';
 
 /** A row that opens something: picture, name, the current value in grey and ›. */
-function NavRow({
-  glyph,
-  color,
-  label,
-  value,
-  onClick,
-}: {
-  glyph: Glyph;
-  color: string;
-  label: string;
-  value?: ReactNode;
-  onClick(): void;
-}) {
+function NavRow({ glyph, label, value, onClick }: { glyph: Glyph; label: string; value?: ReactNode; onClick(): void }) {
   return (
     <button type="button" className="ios-row" onClick={onClick}>
-      <RowIcon glyph={glyph} color={color} />
+      <RowIcon glyph={glyph} />
       <span className="ios-label">{label}</span>
       {value !== undefined && <span className="ios-value">{value}</span>}
       <Chevron />
@@ -34,25 +22,28 @@ function NavRow({
   );
 }
 
-/** A row with an on/off switch (a real checkbox underneath). */
+/** A row with an on/off switch (a real checkbox underneath), and a line saying what it does. */
 function SwitchRow({
   glyph,
-  color,
   label,
+  hint,
   checked,
   onChange,
 }: {
   glyph: Glyph;
-  color: string;
   label: string;
+  hint?: string;
   checked: boolean;
   onChange(v: boolean): void;
 }) {
   return (
-    <label className="ios-row">
-      <RowIcon glyph={glyph} color={color} />
-      <span className="ios-label">{label}</span>
-      <input type="checkbox" className="ios-switch" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+    <label className={hint ? 'ios-row ios-row-two' : 'ios-row'}>
+      <RowIcon glyph={glyph} />
+      <span className="ios-label">
+        {label}
+        {hint && <span className="ios-sub">{hint}</span>}
+      </span>
+      <input type="checkbox" className="ios-switch" aria-label={label} checked={checked} onChange={(e) => onChange(e.target.checked)} />
     </label>
   );
 }
@@ -138,11 +129,11 @@ function ChoicePage({ page, onBack }: { page: Exclude<Page, 'main'>; onBack(): v
 
 /**
  * The app settings, the same from the start screen (⚙) and from the editor (⋯ → Ustawienia), laid
- * out like the iPhone's Settings: Wygląd (motyw, kolor, język: each opens its list), Skanowanie (the
- * two switches for opening files), Rozpoznawanie tekstu (offline download) and Pomoc.
+ * out like the iPhone's Settings: Wygląd (motyw, kolor, język: each opens its list), Po otwarciu pliku
+ * (three switches, each with a line of what it does), Rozpoznawanie tekstu (offline download) and Pomoc.
  */
 export function SettingsBody({ onDone }: { onDone(): void }) {
-  const { deskew, setDeskew, autoRotate, setAutoRotate, openDiagnostics } = useAppStore();
+  const { deskew, setDeskew, autoRotate, setAutoRotate, detectBlank, setDetectBlank, openDiagnostics } = useAppStore();
   const [theme] = useTheme();
   const [palette] = usePalette();
   const [lang] = useLanguage();
@@ -154,10 +145,9 @@ export function SettingsBody({ onDone }: { onDone(): void }) {
   return (
     <div className="ios-settings">
       <SettingsGroup title={strings.theme}>
-        <NavRow glyph="theme" color="#ff9500" label={strings.themeRow} value={themeName} onClick={() => setPage('theme')} />
+        <NavRow glyph="theme" label={strings.themeRow} value={themeName} onClick={() => setPage('theme')} />
         <NavRow
           glyph="palette"
-          color="#af52de"
           label={strings.palette}
           value={
             <>
@@ -167,17 +157,24 @@ export function SettingsBody({ onDone }: { onDone(): void }) {
           }
           onClick={() => setPage('palette')}
         />
-        <NavRow glyph="globe" color="#007aff" label={strings.language} value={LANG_NAMES[lang]} onClick={() => setPage('language')} />
+        <NavRow glyph="globe" label={strings.language} value={LANG_NAMES[lang]} onClick={() => setPage('language')} />
       </SettingsGroup>
-      <SettingsGroup title={strings.settingsScan} note={strings.deskewHint}>
-        <SwitchRow glyph="straighten" color="#34c759" label={strings.deskew} checked={deskew} onChange={setDeskew} />
-        <SwitchRow glyph="rotate" color="#30b0c7" label={strings.autoRotate} checked={autoRotate} onChange={setAutoRotate} />
+      {/* each says what it does; with all three off the pages are not looked at and a file opens at once */}
+      <SettingsGroup title={strings.afterOpening} note={strings.deskewHint}>
+        <SwitchRow glyph="rotate" label={strings.autoRotate} hint={strings.autoRotateHint} checked={autoRotate} onChange={setAutoRotate} />
+        <SwitchRow glyph="straighten" label={strings.deskew} hint={strings.deskewOnHint} checked={deskew} onChange={setDeskew} />
+        <SwitchRow
+          glyph="blank"
+          label={strings.detectBlank}
+          hint={strings.detectBlankHint}
+          checked={detectBlank}
+          onChange={setDetectBlank}
+        />
       </SettingsGroup>
       <OfflineOcrRow />
       <SettingsGroup title={strings.settingsHelp}>
         <NavRow
           glyph="help"
-          color="#ff9500"
           label={strings.tourAgain}
           onClick={() => {
             onDone();
@@ -186,7 +183,6 @@ export function SettingsBody({ onDone }: { onDone(): void }) {
         />
         <NavRow
           glyph="pulse"
-          color="#8e8e93"
           label={strings.diagnostics}
           onClick={() => {
             onDone();

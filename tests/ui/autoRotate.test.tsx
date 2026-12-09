@@ -60,6 +60,53 @@ describe('"Obracaj strony automatycznie"', () => {
   });
 });
 
+/** analyzePages that reports page 1 as blank. */
+const blankFound = () =>
+  vi.fn(async (pages: { id: string }[], _d: unknown, onResult: (a: PageAnalysis) => void) => {
+    onResult({ pageId: pages[0].id, rotation: 0, skewDeg: 0, flags: ['blank'], confidence: 1, ms: 1 });
+  });
+const fresh = () => ({ pages: docWithFlags(1).pages.map((p) => ({ ...p, analyzed: false })) });
+
+describe('"Po otwarciu pliku": three switches, each saying what it does', () => {
+  it('the settings group them under one heading, each with a line of what it does', () => {
+    render(<App store={createAppStore(fakeDeps())} />);
+    fireEvent.click(screen.getByRole('button', { name: strings.settings }));
+    expect(screen.getByText(strings.afterOpening)).toBeTruthy();
+    for (const [name, hint] of [
+      [strings.autoRotate, strings.autoRotateHint],
+      [strings.deskew, strings.deskewOnHint],
+      [strings.detectBlank, strings.detectBlankHint],
+    ]) {
+      expect(screen.getByRole('checkbox', { name })).toBeTruthy();
+      expect(screen.getByText(hint)).toBeTruthy();
+    }
+  });
+
+  it('"Wykrywaj puste strony" off (remembered): a blank page is not marked', async () => {
+    const deps = fakeDeps({ analyzePages: blankFound() as never, storage: localStorage });
+    const first = createAppStore(deps);
+    first.setDetectBlank(false);
+    const store = createAppStore(deps);
+    expect(store.getState().detectBlank).toBe(false);
+    act(() => store.load(fresh(), [source]));
+    await waitFor(() => expect(store.getState().doc.pages[0].analyzed).toBe(true));
+    expect(store.getState().doc.pages[0].flags).not.toContain('blank');
+  });
+
+  it('all three off: the pages are not looked at at all (the file opens at once)', async () => {
+    const analyzePages = blankFound();
+    const store = createAppStore(fakeDeps({ analyzePages: analyzePages as never }));
+    store.setAutoRotate(false);
+    store.setDeskew(false);
+    store.setDetectBlank(false);
+    act(() => store.load(fresh(), [source]));
+    expect(store.getState().doc.pages[0].analyzed).toBe(true);
+    expect(store.getState().doc.pages[0].flags).toEqual([]);
+    expect(store.getState().phase).toBe('review');
+    expect(analyzePages).not.toHaveBeenCalled();
+  });
+});
+
 describe('editor tip and rename sheet', () => {
   it('the first tip says it plainly (no "Nowość")', () => {
     const store = createAppStore(fakeDeps());
