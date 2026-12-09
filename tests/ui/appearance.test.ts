@@ -38,7 +38,7 @@ describe('Miniatury stron', () => {
   });
 });
 
-describe('Ogranicz ruch', () => {
+describe('Ogranicz animacje', () => {
   it('off: things move (the phone does not ask for less)', () => {
     expect(motionOk()).toBe(true);
   });

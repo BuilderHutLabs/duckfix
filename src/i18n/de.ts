@@ -774,8 +774,8 @@ export const de: Strings = {
   gridMedium: 'Mittel',
   gridSmall: 'Klein',
   gridPerRow: (n: number) => `${n} Seiten pro Reihe auf dem Handy`,
-  reduceMotion: 'Bewegung reduzieren',
-  reduceMotionHint: 'Kein Gleiten oder Federn: Änderungen erscheinen sofort',
+  reduceMotion: 'Animationen reduzieren',
+  reduceMotionHint: 'Seiten und Fenster erscheinen sofort, ohne Gleiten und Effekte',
 
   page: (n) => `Seite ${n}`,
   preview: (n) => `Vorschau: Seite ${n}`,

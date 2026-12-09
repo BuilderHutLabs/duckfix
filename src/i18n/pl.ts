@@ -784,8 +784,8 @@ export const pl = {
   gridMedium: 'Średnie',
   gridSmall: 'Małe',
   gridPerRow: (n: number) => `${n} strony w rzędzie na telefonie`,
-  reduceMotion: 'Ogranicz ruch',
-  reduceMotionHint: 'Bez przesuwania i sprężynowania: zmiany pojawiają się od razu',
+  reduceMotion: 'Ogranicz animacje',
+  reduceMotionHint: 'Strony i okna pojawiają się od razu, bez przesuwania i efektów',
 
   page: (n: number) => `Strona ${n}`,
   preview: (n: number) => `Podgląd: strona ${n}`,

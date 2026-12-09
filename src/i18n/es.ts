@@ -777,8 +777,8 @@ export const es: Strings = {
   gridMedium: 'Medianas',
   gridSmall: 'Pequeñas',
   gridPerRow: (n: number) => `${n} páginas por fila en el móvil`,
-  reduceMotion: 'Reducir movimiento',
-  reduceMotionHint: 'Sin deslizamientos ni rebotes: los cambios aparecen al instante',
+  reduceMotion: 'Reducir animaciones',
+  reduceMotionHint: 'Las páginas y ventanas aparecen al instante, sin deslizamientos ni efectos',
 
   page: (n) => `Página ${n}`,
   preview: (n) => `Vista previa: página ${n}`,

@@ -50,7 +50,7 @@ describe('theme choice', () => {
     expect(localStorage.getItem(THEME_KEY)).toBeNull();
   });
 
-  it('Rozmiar tekstu, Miniatury stron and Ogranicz ruch apply at once and are remembered', () => {
+  it('Rozmiar tekstu, Miniatury stron and Ogranicz animacje apply at once and are remembered', () => {
     render(<App store={createAppStore(fakeDeps())} />);
     openChoice(strings.settings, strings.textSize);
     fireEvent.click(screen.getByRole('button', { name: strings.textLarge }));

@@ -98,7 +98,7 @@ export function usePalette(): [PaletteChoice, (c: PaletteChoice) => void] {
   ];
 }
 
-/* ---------- Rozmiar tekstu, Miniatury stron, Ogranicz ruch: one attribute on <html> each ---------- */
+/* ---------- Rozmiar tekstu, Miniatury stron, Ogranicz animacje: one attribute on <html> each ---------- */
 
 /**
  * A choice kept on this phone and shown as `attr` on <html> (none for the default, so the page looks
@@ -148,5 +148,5 @@ export type GridSize = '2' | '3' | '4';
 export const gridSize = htmlChoice<GridSize>('duckfix-grid', 'data-grid', ['2', '3', '4'], '3');
 
 export type MotionChoice = 'auto' | 'reduced';
-/** "Ogranicz ruch": nothing slides or springs, whatever the phone says (auto = as the phone asks). */
+/** "Ogranicz animacje": nothing slides or springs, whatever the phone says (auto = as the phone asks). */
 export const motionPref = htmlChoice<MotionChoice>('duckfix-motion', 'data-motion', ['auto', 'reduced'], 'auto');

@@ -769,8 +769,8 @@ export const en: Strings = {
   gridMedium: 'Medium',
   gridSmall: 'Small',
   gridPerRow: (n: number) => `${n} pages per row on a phone`,
-  reduceMotion: 'Reduce motion',
-  reduceMotionHint: 'No sliding or springing: changes appear at once',
+  reduceMotion: 'Reduce animations',
+  reduceMotionHint: 'Pages and windows appear at once, without sliding or effects',
 
   page: (n) => `Page ${n}`,
   preview: (n) => `Preview: page ${n}`,

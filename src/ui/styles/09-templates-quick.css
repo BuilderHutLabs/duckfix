@@ -783,7 +783,7 @@ button.ios-row:disabled {
   margin-top: 6px;
 }
 
-/* ---------- Ustawienia → Wygląd: Rozmiar tekstu, Miniatury stron, Ogranicz ruch ---------- */
+/* ---------- Ustawienia → Wygląd: Rozmiar tekstu, Miniatury stron, Ogranicz animacje ---------- */
 :root[data-text='small'] {
   --ts: 0.92;
 }
