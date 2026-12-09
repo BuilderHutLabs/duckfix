@@ -72,6 +72,8 @@ export type Mark =
         ink?: string;
         /** Clockwise turn in degrees around the box centre (the page was turned with it on). */
         rot?: number;
+        /** "Popraw tekst": the id of the cover this text put over the old words (removed with it). */
+        covers?: string;
       } & Box)
     | ({ id: string; kind: 'check' | 'cross'; color: InkColor; rot?: number } & Box)
     /** arrow: from (x, y) to (x + w, y + h); w and h may be negative */
@@ -230,7 +232,12 @@ export function removeMark(doc: Doc, pageId: string, markId: string): Doc {
 /** Gumka: several marks gone at once (one undo step). */
 export function removeMarks(doc: Doc, pageId: string, markIds: string[]): Doc {
   const gone = new Set(markIds);
-  return mapPages(doc, [pageId], (p) => ({ ...p, marks: (p.marks ?? []).filter((m) => !gone.has(m.id)) }));
+  return mapPages(doc, [pageId], (p) => {
+    const marks = p.marks ?? [];
+    // a replacement's text takes its cover along: no gap is left where the old words were
+    for (const m of marks) if (gone.has(m.id) && m.kind === 'text' && m.covers) gone.add(m.covers);
+    return { ...p, marks: marks.filter((m) => !gone.has(m.id)) };
+  });
 }
 
 /** "Na wszystkie strony": a copy of the mark (same place on the page) on each of the other pages. */
@@ -257,8 +264,28 @@ export function copyMarkToPages(doc: Doc, mark: Mark, pageIds: string[], newId: 
 }
 
 /** "Na wszystkie strony" for a signature. */
-export function copyStampToPages(doc: Doc, stamp: Stamp, pageIds: string[], newId: () => string): Doc {
-  return mapPages(doc, pageIds, (p) => ({ ...p, stamps: [...(p.stamps ?? []), { ...stamp, id: newId() }] }));
+export function copyStampToPages(
+  doc: Doc,
+  stamp: Stamp,
+  pageIds: string[],
+  newId: () => string,
+  /** Page shapes (width / height as shown): a copy on a page of another shape keeps the stamp's own shape. */
+  shapes?: { fromAspect: number; aspects: Map<string, number> },
+): Doc {
+  return mapPages(doc, pageIds, (p) => {
+    const to = shapes?.aspects.get(p.id);
+    let box = { x: stamp.x, y: stamp.y, w: stamp.w, h: stamp.h };
+    if (shapes && to) {
+      let w = stamp.w;
+      let h = (stamp.h * to) / shapes.fromAspect;
+      if (h > 0.9) {
+        w *= 0.9 / h;
+        h = 0.9;
+      }
+      box = { x: Math.min(stamp.x, 1 - w), y: Math.min(stamp.y, 1 - h), w, h };
+    }
+    return { ...p, stamps: [...(p.stamps ?? []), { ...stamp, ...box, id: newId() }] };
+  });
 }
 
 const WHOLE = 0.005;

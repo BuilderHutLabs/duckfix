@@ -10,7 +10,22 @@ vi.mock('../../src/imaging/render', () => ({ getPdf: vi.fn(), releaseCanvas: vi.
 function fakeCtx() {
   const calls: Array<[string, unknown[]]> = [];
   const ctx: Record<string, unknown> = { calls };
-  for (const f of ['fillRect', 'setLineDash', 'save', 'restore', 'beginPath', 'moveTo', 'lineTo', 'stroke', 'fill', 'fillText', 'ellipse', 'strokeRect', 'translate', 'rotate'])
+  for (const f of [
+    'fillRect',
+    'setLineDash',
+    'save',
+    'restore',
+    'beginPath',
+    'moveTo',
+    'lineTo',
+    'stroke',
+    'fill',
+    'fillText',
+    'ellipse',
+    'strokeRect',
+    'translate',
+    'rotate',
+  ])
     ctx[f] = (...a: unknown[]) => {
       calls.push([f === 'fillRect' ? `fillRect:${String(ctx.fillStyle)}` : f, a]);
     };
@@ -32,7 +47,12 @@ describe('painting marks for the saved page', () => {
   it('text is written line by line in its colour; the font follows the box height', () => {
     const ctx = fakeCtx();
     // two lines, box 10 % of the page high → font = 0.1 / (2 × 1.25) = 4 % of 2000 px = 80 px
-    paintMarks(ctx, [{ id: 't', kind: 'text', text: 'Zażółć gęślą\njaźń', color: 'blue', size: 2, x: 0.1, y: 0.2, w: 0.5, h: 0.1 }], 1000, 2000);
+    paintMarks(
+      ctx,
+      [{ id: 't', kind: 'text', text: 'Zażółć gęślą\njaźń', color: 'blue', size: 2, x: 0.1, y: 0.2, w: 0.5, h: 0.1 }],
+      1000,
+      2000,
+    );
     expect(ctx.font).toBe('80px sans-serif');
     expect(ctx.fillStyle).toBe(INK.blue);
     const texts = ctx.calls.filter(([f]) => f === 'fillText').map(([, a]) => a);
@@ -44,10 +64,15 @@ describe('painting marks for the saved page', () => {
 
   it('tick and cross are strokes inside their box', () => {
     const ctx = fakeCtx();
-    paintMarks(ctx, [
-      { id: 'a', kind: 'check', color: 'black', x: 0.5, y: 0.5, w: 0.1, h: 0.05 },
-      { id: 'b', kind: 'cross', color: 'red', x: 0, y: 0, w: 0.1, h: 0.05 },
-    ], 1000, 2000);
+    paintMarks(
+      ctx,
+      [
+        { id: 'a', kind: 'check', color: 'black', x: 0.5, y: 0.5, w: 0.1, h: 0.05 },
+        { id: 'b', kind: 'cross', color: 'red', x: 0, y: 0, w: 0.1, h: 0.05 },
+      ],
+      1000,
+      2000,
+    );
     expect(ctx.calls.filter(([f]) => f === 'stroke')).toHaveLength(3); // one per line
     expect(ctx.calls.filter(([f]) => f === 'moveTo')).toHaveLength(3); // tick: 1 path, cross: 2 lines
     expect(ctx.lineWidth).toBeCloseTo(100 * 0.12);
@@ -90,6 +115,17 @@ describe('copy text of an edited page', () => {
     const page = pdfPage({ marks: [{ id: 'a', kind: 'cover', color: 'black', x: 0, y: 0, w: 1, h: 0.1 }] });
     expect(await pageText(page, src, raster, ocr)).toBe('widoczny tekst');
     expect(getPdf).not.toHaveBeenCalled();
+  });
+
+  it('text written in Edytuj is copied too, after the text of the page itself', async () => {
+    const p = { getTextContent: async () => ({ items: [{ str: 'Umowa najmu', hasEOL: true }] }), cleanup: vi.fn() };
+    vi.mocked(getPdf).mockResolvedValueOnce({ getPage: async () => p } as never);
+    const page = pdfPage({
+      marks: [{ id: 't', kind: 'text', text: 'Zatwierdzono 9.12', color: 'black', size: 2, x: 0.1, y: 0.8, w: 0.3, h: 0.03 }],
+    });
+    const text = await pageText(page, src, raster, ocr);
+    expect(text).toContain('Umowa najmu');
+    expect(text).toContain('Zatwierdzono 9.12');
   });
 
   it('a cropped page too', async () => {

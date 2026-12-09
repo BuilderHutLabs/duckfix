@@ -34,6 +34,7 @@ import { cropUrl, grayOf, pageImage } from './edit/pageGray';
 import { findLine, textOnLine, type Gray, type WriteLine } from '../edit/lines';
 import { EditLoupe } from './edit/EditLoupe';
 import { ZoomChip } from './edit/ZoomPanel';
+import { fitStamp } from '../edit/stampFit';
 import { StraightenRuler } from './edit/StraightenRuler';
 import { MIN_SKEW_SCORE, estimateSkew } from '../imaging/deskew';
 import { toGray } from '../imaging/gray';
@@ -171,8 +172,7 @@ export function PagePreview({ pageIds, render = renderPage, cache }: Props) {
     redo,
     canUndo,
     canRedo,
-    historyMark,
-    undoTo,
+    restoreDoc,
     layerItem,
     lockItem,
   } = useAppStore();
@@ -198,7 +198,8 @@ export function PagePreview({ pageIds, render = renderPage, cache }: Props) {
   const imageInput = useRef<HTMLInputElement>(null);
   const [editing, setEditing] = useState(false);
   /** Where the undo history was when editing began (✕ takes the changes back to it). */
-  const editMark = useRef(0);
+  /** The document as it was when Edytuj started: ✕ brings it back. */
+  const editStart = useRef<Doc | null>(null);
   const [tool, setTool] = useState<EditTool>(null);
   const [group, setGroup] = useState<ToolGroup>('text');
   const [folded, setFolded] = useState(false);
@@ -326,7 +327,7 @@ export function PagePreview({ pageIds, render = renderPage, cache }: Props) {
   useEffect(() => {
     if (!previewTool || !page) return;
     takePreviewTool();
-    editMark.current = historyMark();
+    editStart.current = doc;
     setEditing(true);
     if (previewTool === 'fixText') {
       setGroup('text');
@@ -336,7 +337,7 @@ export function PagePreview({ pageIds, render = renderPage, cache }: Props) {
       setTool('cover');
     } else if (open) sign();
     // sign() reads the saved signatures as it is called
-  }, [previewTool, page, takePreviewTool, historyMark]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [previewTool, page, takePreviewTool]); // eslint-disable-line react-hooks/exhaustive-deps
   useBackLayer(straight !== null, () => endStraight()); // the phone's Back: Anuluj
   const angleNow = page ? effectiveRotation(page) + (straight ?? page.skewDeg) : 0;
   /** Width / height of the raw page (before any turn): what is on it turns with it exactly. */
@@ -457,6 +458,9 @@ export function PagePreview({ pageIds, render = renderPage, cache }: Props) {
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
+      // typing (a text field, a sheet's input): the keys are the field's, never "next page" or "close"
+      const t = e.target as HTMLElement | null;
+      if (e.defaultPrevented || (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)))) return;
       if (e.key === 'Escape') closeToThumb();
       else if (e.key === 'ArrowLeft' && prevId) openPreview(prevId);
       else if (e.key === 'ArrowRight' && nextId) openPreview(nextId);
@@ -511,8 +515,7 @@ export function PagePreview({ pageIds, render = renderPage, cache }: Props) {
   const place = (sig: SavedSignature) => {
     const pageAspect = pageAspectNow();
     const initials = sig.kind === 'initials';
-    const w = initials ? 0.12 : 0.35;
-    const h = Math.min(0.5, (w * pageAspect) / sig.aspect);
+    const { w, h } = fitStamp(initials ? 0.12 : 0.35, pageAspect, sig.aspect, 0.5);
     const id = crypto.randomUUID();
     const stamp = initials
       ? { id, src: sig.src, x: 0.95 - w, y: Math.max(0, 0.96 - h), w, h }
@@ -524,8 +527,7 @@ export function PagePreview({ pageIds, render = renderPage, cache }: Props) {
   /** A ready-made stamp goes into the upper right part of the page, a third of its width. */
   const placeStamp = (s: PickedStamp, allPages: boolean) => {
     const pageAspect = pageAspectNow();
-    const w = s.kind === 'certified' ? 0.36 : 0.3;
-    const h = Math.min(0.4, (w * pageAspect) / s.aspect);
+    const { w, h } = fitStamp(s.kind === 'certified' ? 0.36 : 0.3, pageAspect, s.aspect, 0.4);
     const id = crypto.randomUUID();
     const x = 0.94 - w;
     // under the stamps already there, not on top of them
@@ -536,7 +538,7 @@ export function PagePreview({ pageIds, render = renderPage, cache }: Props) {
     const stamp = { id, src: s.src, x, y, w, h, ...(s.preset ? { preset: s.preset } : {}) };
     addStamp(page.id, stamp);
     setSelectedId(id); // ready to be moved
-    if (allPages) stampOnAllPages(page.id, stamp);
+    if (allPages) void stampOnAllPages(page.id, stamp, pageAspect);
   };
   /** "Podpisz": the saved signatures to choose from; none yet: draw the first one. */
   const sign = () => {
@@ -652,12 +654,14 @@ export function PagePreview({ pageIds, render = renderPage, cache }: Props) {
       2 as MarkSize,
     );
     const id = crypto.randomUUID();
+    const coverId = crypto.randomUUID();
     addMarks(page.id, [
-      { id: crypto.randomUUID(), kind: 'cover', color: 'white', fill: colors.paper, ...boxes.cover },
+      { id: coverId, kind: 'cover', color: 'white', fill: colors.paper, ...boxes.cover },
       {
         id,
         kind: 'text',
         text: fix.text,
+        covers: coverId,
         color: 'black',
         ink: colors.ink,
         size,
@@ -682,12 +686,14 @@ export function PagePreview({ pageIds, render = renderPage, cache }: Props) {
         (best, s) => (Math.abs(FONT_FRAC[s] - font) < Math.abs(FONT_FRAC[best] - font) ? s : best),
         2 as MarkSize,
       );
+      const coverId = crypto.randomUUID();
       addMarks(page.id, [
-        { id: crypto.randomUUID(), kind: 'cover', color: 'white', ...b },
+        { id: coverId, kind: 'cover', color: 'white', ...b },
         {
           id: crypto.randomUUID(),
           kind: 'text',
           text,
+          covers: coverId,
           color: style.ink,
           size,
           x: b.x,
@@ -1000,14 +1006,15 @@ export function PagePreview({ pageIds, render = renderPage, cache }: Props) {
     setSelectedId(null);
   };
   const startEdit = () => {
-    editMark.current = historyMark();
+    editStart.current = doc;
     setEditing(true);
   };
   /** ✕ while editing: leave, taking back what was changed (asked first when there is something). */
   const discardEdit = () => {
-    if (historyMark() > editMark.current) {
+    const before = editStart.current;
+    if (before && doc !== before) {
       if (!window.confirm(strings.editDiscardConfirm)) return;
-      undoTo(editMark.current);
+      restoreDoc(before);
     }
     leaveEdit();
   };
@@ -1217,7 +1224,7 @@ export function PagePreview({ pageIds, render = renderPage, cache }: Props) {
                     onLock={(locked) => lockItem(page.id, s.id, locked)}
                     onChangeDate={isDated(s.preset) ? () => setRedating(s.id) : undefined}
                     onDuplicate={() => duplicateStamp(s)}
-                    onAllPages={doc.pages.length > 1 ? () => stampOnAllPages(page.id, s) : undefined}
+                    onAllPages={doc.pages.length > 1 ? () => void stampOnAllPages(page.id, s, pageAspectNow()) : undefined}
                     onSomePages={doc.pages.length > 2 ? () => setPickPages({ stamp: s }) : undefined}
                     onRemove={() => {
                       removeStamp(page.id, s.id);
@@ -1358,7 +1365,7 @@ export function PagePreview({ pageIds, render = renderPage, cache }: Props) {
             doc.pages.length > 1
               ? (sig) => {
                   setPicking(null);
-                  stampOnAllPages(page.id, place(sig)); // "Parafuj wszystkie strony"
+                  void stampOnAllPages(page.id, place(sig), pageAspectNow()); // "Parafuj wszystkie strony"
                 }
               : undefined
           }

@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within, waitFor } from '@testing-library/react';
 import { App } from '../../src/ui/App';
 import { BUBBLE_GAP, bubblePlace } from '../../src/ui/edit/MarkLayer';
 import { createAppStore } from '../../src/ui/store';
@@ -724,7 +724,15 @@ describe('Edytuj: gumka, grubość, na wszystkie strony, podpis, powiększanie',
     expect(store.getState().doc.pages.map((p) => p.marks?.length ?? 0)).toEqual([1, 0, 0]);
   });
 
-  it('a signature in Edytuj: handles only when touched; its bubble duplicates it and puts it on all pages', () => {
+  it('a locked signature has no ✕ in the preview (it cannot be removed until unlocked)', () => {
+    const store = openPreview();
+    act(() => store.addStamp('p1', { id: 's1', src: 'data:image/png;base64,AA', x: 0.5, y: 0.7, w: 0.3, h: 0.1, locked: true }));
+    expect(screen.queryByRole('button', { name: strings.removeSignature })).toBeNull();
+    act(() => store.addStamp('p1', { id: 's2', src: 'data:image/png;base64,AA', x: 0.1, y: 0.1, w: 0.3, h: 0.1 }));
+    expect(screen.getAllByRole('button', { name: strings.removeSignature })).toHaveLength(1);
+  });
+
+  it('a signature in Edytuj: handles only when touched; its bubble duplicates it and puts it on all pages', async () => {
     const doc = docWithFlags(2);
     const store = openPreview(doc);
     act(() => store.addStamp('p1', { id: 's1', src: 'data:image/png;base64,AA', x: 0.5, y: 0.7, w: 0.3, h: 0.1 }));
@@ -738,7 +746,7 @@ describe('Edytuj: gumka, grubość, na wszystkie strony, podpis, powiększanie',
     expect(store.getState().doc.pages[0].stamps).toHaveLength(2);
     fireEvent.click(within(bubble()).getByRole('button', { name: strings.moreOptions }));
     fireEvent.click(within(bubble()).getByRole('button', { name: strings.onAllPages }));
-    expect(store.getState().doc.pages[1].stamps).toHaveLength(1);
+    await waitFor(() => expect(store.getState().doc.pages[1].stamps).toHaveLength(1));
   });
 
   it('dragging a corner dot with a finger shows a magnifier of the page under it; a mouse does not', async () => {
@@ -818,6 +826,17 @@ describe('Edytuj: ✕ leaves without keeping the changes', () => {
     expect(ask).toHaveBeenCalledWith(strings.editDiscardConfirm);
     expect(marks(store).map((m) => m.id)).toEqual(['before']); // what was there before editing stays
     expect(screen.queryByRole('button', { name: strings.editDone })).toBeNull();
+  });
+
+  it('Cofnij in Edytuj takes back something from before; ✕ (yes) brings the page back as it was before editing', () => {
+    const store = openPreview();
+    act(() => store.addMark('p1', cover('before'))); // kept in an earlier Edytuj
+    fireEvent.click(screen.getByRole('button', { name: strings.edit }));
+    act(() => store.undo());
+    expect(marks(store)).toHaveLength(0);
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    fireEvent.click(screen.getByRole('button', { name: strings.editDiscard }));
+    expect(marks(store).map((m) => m.id)).toEqual(['before']);
   });
 
   it('changes made, "Anuluj" in the question: still editing, the changes kept', () => {

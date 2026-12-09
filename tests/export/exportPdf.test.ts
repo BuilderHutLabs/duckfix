@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { PDFDict, PDFDocument, PDFName, StandardFonts, degrees } from 'pdf-lib';
+import { PDFArray, PDFDict, PDFDocument, PDFHexString, PDFName, PDFRef, StandardFonts, degrees } from 'pdf-lib';
 import { describe, expect, it, vi } from 'vitest';
 import {
   LockedPdfError,
@@ -99,6 +99,53 @@ describe('exportPdf', () => {
     const src: SourceFile = { id: 'f1', name: 'formularz.pdf', type: 'pdf', blob: new Blob([(await pdf.save()) as BlobPart]) };
     const out = await PDFDocument.load(await exportPdf({ pages: [pdfPage(0)] }, new Map([['f1', src]]), fakeRaster()));
     expect(out.getForm().getFields()).toEqual([]);
+  });
+
+  it('bookmarks and links inside the document still lead to the right pages after saving', async () => {
+    const pdf = await PDFDocument.create();
+    const pages = [0, 1, 2].map(() => pdf.addPage([300, 400]));
+    const ctx = pdf.context;
+    const dest = (i: number) => ctx.obj([pages[i].ref, PDFName.of('XYZ'), null, null, null]);
+    // a link on page 1 to page 3
+    const link = ctx.register(ctx.obj({ Type: 'Annot', Subtype: 'Link', Rect: [10, 10, 100, 30], Border: [0, 0, 0], Dest: dest(2) }));
+    pages[0].node.set(PDFName.of('Annots'), ctx.obj([link]));
+    // two bookmarks: page 1 and page 3
+    const outlines = ctx.nextRef();
+    const a = ctx.nextRef();
+    const b = ctx.nextRef();
+    ctx.assign(a, ctx.obj({ Title: PDFHexString.fromText('Wstęp'), Parent: outlines, Next: b, Dest: dest(0) }));
+    ctx.assign(b, ctx.obj({ Title: PDFHexString.fromText('Załącznik'), Parent: outlines, Prev: a, Dest: dest(2) }));
+    ctx.assign(outlines, ctx.obj({ Type: 'Outlines', First: a, Last: b, Count: 2 }));
+    pdf.catalog.set(PDFName.of('Outlines'), outlines);
+    const src: SourceFile = { id: 'f1', name: 'a.pdf', type: 'pdf', blob: new Blob([(await pdf.save()) as BlobPart]) };
+
+    const out = await PDFDocument.load(
+      await exportPdf({ pages: [pdfPage(0), pdfPage(1), pdfPage(2)] }, new Map([['f1', src]]), fakeRaster()),
+    );
+    const outPages = out.getPages();
+    const annot = out.context.lookup(outPages[0].node.lookup(PDFName.of('Annots'), PDFArray).get(0), PDFDict);
+    expect((annot.lookup(PDFName.of('Dest'), PDFArray).get(0) as PDFRef).toString()).toBe(outPages[2].ref.toString());
+    const ol = out.catalog.lookup(PDFName.of('Outlines'), PDFDict);
+    const first = ol.lookup(PDFName.of('First'), PDFDict);
+    const second = first.lookup(PDFName.of('Next'), PDFDict);
+    expect((first.lookup(PDFName.of('Title')) as PDFHexString).decodeText()).toBe('Wstęp');
+    expect((second.lookup(PDFName.of('Title')) as PDFHexString).decodeText()).toBe('Załącznik');
+    expect((second.lookup(PDFName.of('Dest'), PDFArray).get(0) as PDFRef).toString()).toBe(outPages[2].ref.toString());
+  });
+
+  it('a page left out: its bookmark goes, and a link to it no longer leads to another page', async () => {
+    const pdf = await PDFDocument.create();
+    const pages = [0, 1].map(() => pdf.addPage([300, 400]));
+    const ctx = pdf.context;
+    const link = ctx.register(
+      ctx.obj({ Type: 'Annot', Subtype: 'Link', Rect: [10, 10, 100, 30], Dest: ctx.obj([pages[1].ref, PDFName.of('Fit')]) }),
+    );
+    pages[0].node.set(PDFName.of('Annots'), ctx.obj([link]));
+    const src: SourceFile = { id: 'f1', name: 'a.pdf', type: 'pdf', blob: new Blob([(await pdf.save()) as BlobPart]) };
+    const out = await PDFDocument.load(await exportPdf({ pages: [pdfPage(0)] }, new Map([['f1', src]]), fakeRaster()));
+    const annots = out.getPages()[0].node.lookup(PDFName.of('Annots'));
+    expect(annots instanceof PDFArray ? annots.size() : 0).toBe(0);
+    expect(out.getPageCount()).toBe(1);
   });
 
   it('keeps order and deletions', async () => {
@@ -226,6 +273,46 @@ describe('exportPdf', () => {
     const scan = pdfPage(0, { source: { kind: 'pdf', fileId: 'f1', pageIndex: 0, baseRotation: 0, hasTextLayer: false } });
     await exportPdf({ pages: [scan] }, new Map([['f1', src]]), r, undefined, { ocr });
     expect(r).toHaveBeenCalledTimes(1);
+    expect(ocr.textLayer).toHaveBeenCalledTimes(1);
+  });
+
+  it('a page whose recognition never ends: Anuluj (the signal) stops the export at once', async () => {
+    const src = await makePdf([[100, 100]]);
+    const ocr = { textLayer: vi.fn(() => new Promise<Uint8Array>(() => {})), text: vi.fn(async () => ''), dispose: vi.fn(async () => {}) };
+    const scan = pdfPage(0, { source: { kind: 'pdf', fileId: 'f1', pageIndex: 0, baseRotation: 0, hasTextLayer: false } });
+    const ctrl = new AbortController();
+    const run = exportPdf({ pages: [scan] }, new Map([['f1', src]]), fakeRaster(), undefined, { ocr, signal: ctrl.signal });
+    await vi.waitFor(() => expect(ocr.textLayer).toHaveBeenCalled());
+    ctrl.abort();
+    await expect(run).rejects.toMatchObject({ name: 'AbortError' });
+  });
+
+  it('recognition that fails (or takes too long): the page is saved without its text, the others are not tried, and it is said', async () => {
+    const src = await makePdf([
+      [100, 100],
+      [100, 100],
+    ]);
+    const ocr = {
+      textLayer: vi.fn(async () => {
+        throw new Error('no model');
+      }),
+      text: vi.fn(async () => ''),
+      dispose: vi.fn(async () => {}),
+    };
+    const scan = (i: number) => pdfPage(i, { source: { kind: 'pdf', fileId: 'f1', pageIndex: i, baseRotation: 0, hasTextLayer: false } });
+    const onOcrMissing = vi.fn();
+    const out = await PDFDocument.load(
+      await exportPdf({ pages: [scan(0), scan(1)] }, new Map([['f1', src]]), fakeRaster(), undefined, { ocr, onOcrMissing }),
+    );
+    expect(out.getPageCount()).toBe(2);
+    expect(ocr.textLayer).toHaveBeenCalledTimes(1);
+    expect(onOcrMissing).toHaveBeenCalled();
+  });
+
+  it('a smaller file ("Do urzędu") with searchable text: a PDF page with its own text, made a picture, is recognized again', async () => {
+    const src = await makePdf([[100, 100]]);
+    const ocr = { textLayer: vi.fn(async () => textOnlyPdf()), text: vi.fn(async () => ''), dispose: vi.fn(async () => {}) };
+    await exportPdf({ pages: [pdfPage(0)] }, new Map([['f1', src]]), fakeRaster(), undefined, { ocr, compress: 2 });
     expect(ocr.textLayer).toHaveBeenCalledTimes(1);
   });
 

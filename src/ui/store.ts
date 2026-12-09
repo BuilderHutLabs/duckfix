@@ -47,7 +47,11 @@ import { createTesseractDetector, tesseractPaths } from '../orientation/tesserac
 import type { OrientationDetector } from '../orientation/detector';
 import { DEFAULT_THRESHOLDS } from '../orientation/policy';
 import { LockedPdfError, exportFileName, exportPdf } from '../export/exportPdf';
-import { MAX_LEVEL, browserOverlay, browserRasterizer } from '../export/rasterize';
+import { guard, isAbort } from '../export/guard';
+
+/** Longest wait for OCR to start before saving without searchable text. */
+const OCR_START_MS = 60_000;
+import { MAX_LEVEL, browserOverlay, browserRasterizer, pageShape } from '../export/rasterize';
 import { canShareFiles, downloadFile, pdfFile, prefersShareSheet, shareOrDownload } from '../export/share';
 import { createMetrics } from '../diagnostics/metrics';
 import { withFooter, type FooterWords } from '../edit/footer';
@@ -197,7 +201,7 @@ export interface StoreDeps {
     sources: Map<string, SourceFile>,
     onProgress: (done: number, total: number) => void,
     /** `compress`: quality level, 0 = full quality. */
-    opts: { compress: number; ocr: OcrEngine | null; signal: AbortSignal; watermark?: WatermarkSpec },
+    opts: { compress: number; ocr: OcrEngine | null; signal: AbortSignal; watermark?: WatermarkSpec; onOcrMissing?: () => void },
   ): Promise<Uint8Array>;
   /** "JPG": every page as a JPEG picture. */
   exportImages(
@@ -212,6 +216,8 @@ export interface StoreDeps {
   pageLines(page: Page, source: SourceFile, ocr: () => Promise<OcrEngine>): Promise<OcrLine[]>;
   /** A PDF page's own words, boxes as fractions of the whole page (null: none, read the picture instead). */
   pdfWords?(page: Page, source: SourceFile): Promise<OcrLine[] | null>;
+  /** A page's shape as seen (width / height), so a stamp copied onto it keeps its own shape. */
+  pageAspect?(page: Page, source: SourceFile): Promise<number>;
   copyText(text: string): Promise<void>;
   /** OCR engine for "Tekst do wyszukiwania" in the given language (may download deu/spa data). */
   createOcr(lang: Lang): Promise<OcrEngine>;
@@ -250,6 +256,7 @@ function browserDeps(): StoreDeps {
         compress: opts.compress,
         ocr: opts.ocr ?? undefined,
         signal: opts.signal,
+        onOcrMissing: opts.onOcrMissing,
         watermark: opts.watermark
           ? {
               ...(await watermarkPng(opts.watermark.line, opts.watermark.color)),
@@ -263,6 +270,7 @@ function browserDeps(): StoreDeps {
     pageText: (page, source, ocr) => pageText(page, source, browserRasterizer, ocr),
     pageLines: (page, source, ocr) => pageLines(page, source, browserRasterizer, ocr),
     pdfWords,
+    pageAspect: pageShape,
     copyText: (text) => navigator.clipboard.writeText(text),
     createOcr: (lang) => createOcrEngine(lang, tesseractPaths(import.meta.env.BASE_URL)),
     share: shareOrDownload,
@@ -1118,9 +1126,24 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
     },
 
     /** Copies a signature of one page onto every other page, same place (one undo step). */
-    stampOnAllPages(pageId: string, stamp: Stamp) {
-      const others = history.present.pages.filter((p) => p.id !== pageId).map((p) => p.id);
-      if (others.length) commit(copyStampToPages(history.present, stamp, others, () => crypto.randomUUID()));
+    /** `fromAspect`: the shape of the page it was put on; on pages of another shape (landscape) it is not stretched. */
+    async stampOnAllPages(pageId: string, stamp: Stamp, fromAspect?: number) {
+      const others = history.present.pages.filter((p) => p.id !== pageId);
+      if (!others.length) return;
+      let shapes: { fromAspect: number; aspects: Map<string, number> } | undefined;
+      if (fromAspect && deps.pageAspect) {
+        const aspects = new Map<string, number>();
+        await Promise.all(
+          others.map(async (p) => {
+            const src = state.sources.get(p.source.fileId);
+            const a = src ? await deps.pageAspect!(p, src).catch(() => undefined) : undefined;
+            if (a) aspects.set(p.id, a);
+          }),
+        );
+        shapes = { fromAspect, aspects };
+      }
+      const ids = others.map((p) => p.id).filter((id) => history.present.pages.some((p) => p.id === id));
+      if (ids.length) commit(copyStampToPages(history.present, stamp, ids, () => crypto.randomUUID(), shapes));
     },
 
     /** "Kadruj" on the given pages (undefined = whole page). */
@@ -1307,6 +1330,16 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
       return history.position;
     },
 
+    /**
+     * ✕ in Edytuj: the document goes back to `before` (as it was when editing started), also when
+     * Cofnij there went further back than that. One step: Cofnij brings the edits back.
+     */
+    restoreDoc(before: Doc) {
+      if (history.present === before) return;
+      history.push(before);
+      set({});
+    },
+
     /** Every change since `mark` is taken back (they can still be redone). */
     undoTo(mark: number) {
       while (history.position > mark && history.canUndo) history.undo();
@@ -1476,8 +1509,11 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
         let ocrFailed = false;
         if (opts.ocr) {
           try {
-            engine = await getOcr();
-          } catch {
+            // its language files may never load (offline, blocked): Anuluj works, and after a while it saves without
+            engine = await guard(getOcr(), ctrl.signal, OCR_START_MS);
+          } catch (e) {
+            if (isAbort(e)) throw e;
+            if ((e as { name?: string })?.name === 'TimeoutError') disposeOcr(); // a stuck start: the next export tries anew
             ocrFailed = true; // save without the text layer and say so
           }
         }
@@ -1497,7 +1533,7 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
               part,
               state.sources,
               (done) => progress({ done: before + done, total, ocr: engine !== null }),
-              { compress: level, ocr: engine, signal: ctrl.signal, watermark },
+              { compress: level, ocr: engine, signal: ctrl.signal, watermark, onOcrMissing: () => (ocrFailed = true) },
             );
             if (own !== session) return;
             if (extra.password) bytes = await deps.encryptPdf(bytes, extra.password);

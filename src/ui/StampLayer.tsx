@@ -171,7 +171,8 @@ export function StampLayer({
               style={opacity !== undefined && opacity < 1 ? { opacity } : undefined}
             />
             {editing && s.locked && <LockBadge />}
-            {!editing && (
+            {/* "Zablokuj": a locked one cannot be removed until it is unlocked (in Edytuj) */}
+            {!editing && !s.locked && (
               <button
                 type="button"
                 className="stamp-remove"

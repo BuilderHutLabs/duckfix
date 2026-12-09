@@ -27,3 +27,40 @@ describe('page marks and crop', () => {
     expect(doc.pages[2].crop).toBeUndefined();
   });
 });
+
+describe('a replacement ("Popraw tekst") goes as a whole', () => {
+  it('removing the new text also removes the cover it put over the old words', async () => {
+    const { addMarks, removeMark } = await import('../../src/model/document');
+    const { docWithFlags } = await import('../ui/fixtures');
+    let doc = addMarks(docWithFlags(1), 'p1', [
+      { id: 'c', kind: 'cover', color: 'white', x: 0.1, y: 0.1, w: 0.2, h: 0.03 },
+      { id: 't', kind: 'text', text: 'Nowak', color: 'black', size: 2, covers: 'c', x: 0.1, y: 0.1, w: 0.2, h: 0.03 },
+      { id: 'other', kind: 'cover', color: 'black', x: 0.5, y: 0.5, w: 0.1, h: 0.1 },
+    ]);
+    doc = removeMark(doc, 'p1', 't');
+    expect((doc.pages[0].marks ?? []).map((m) => m.id)).toEqual(['other']);
+  });
+});
+
+describe('"Na wszystkie strony": a stamp keeps its shape on pages of another shape', () => {
+  it('copied from a portrait page to a landscape one, it is not stretched sideways', async () => {
+    const { copyStampToPages } = await import('../../src/model/document');
+    const { docWithFlags } = await import('../ui/fixtures');
+    const stamp = { id: 's', src: 'data:x', x: 0.6, y: 0.8, w: 0.3, h: 0.1 };
+    const fromAspect = 0.707;
+    let n = 0;
+    const doc = copyStampToPages(docWithFlags(2), stamp, ['p2'], () => `c${++n}`, { fromAspect, aspects: new Map([['p2', 1.414]]) });
+    const c = doc.pages[1].stamps![0];
+    // shown shape (width px / height px) is the same on both pages
+    expect((c.w * 1.414) / c.h).toBeCloseTo((stamp.w * fromAspect) / stamp.h);
+    expect(c.y + c.h).toBeLessThanOrEqual(1);
+  });
+
+  it('without the shapes known it is copied as it is (as before)', async () => {
+    const { copyStampToPages } = await import('../../src/model/document');
+    const { docWithFlags } = await import('../ui/fixtures');
+    const stamp = { id: 's', src: 'data:x', x: 0.6, y: 0.8, w: 0.3, h: 0.1 };
+    const doc = copyStampToPages(docWithFlags(2), stamp, ['p2'], () => 'c');
+    expect(doc.pages[1].stamps![0]).toMatchObject({ x: 0.6, y: 0.8, w: 0.3, h: 0.1, id: 'c' });
+  });
+});

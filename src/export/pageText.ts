@@ -49,6 +49,12 @@ export async function pageText(page: Page, source: SourceFile, rasterize: Raster
       if (!('str' in item)) continue;
       out += item.str + (item.hasEOL ? '\n' : ' ');
     }
+    // what was written on it in Edytuj is on the saved page too (top to bottom, after the page's own text)
+    const written = (page.marks ?? [])
+      .flatMap((m) => (m.kind === 'text' && m.text.trim() ? [m] : []))
+      .sort((a, b) => a.y - b.y || a.x - b.x)
+      .map((m) => m.text);
+    if (written.length) out = `${out.trimEnd()}\n${written.join('\n')}\n`;
     return out.replace(/[ \t]+\n/g, '\n');
   }
   const r = await rasterize(page, source, { compress: 0 });

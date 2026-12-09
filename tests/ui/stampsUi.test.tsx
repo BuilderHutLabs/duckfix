@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within, waitFor } from '@testing-library/react';
 import { App } from '../../src/ui/App';
 import { AppStoreProvider, createAppStore } from '../../src/ui/store';
 import { PagePreview } from '../../src/ui/PagePreview';
@@ -64,11 +64,11 @@ describe('Pieczątka', () => {
     expect(screen.getByRole('button', { name: strings.stampInkBlue }).getAttribute('aria-pressed')).toBe('true');
   });
 
-  it('"Na wszystkie strony" puts the stamp on every page', () => {
+  it('"Na wszystkie strony" puts the stamp on every page', async () => {
     const store = openStamps(3);
     fireEvent.click(screen.getByRole('checkbox', { name: strings.stampAllPages }));
     fireEvent.click(screen.getByRole('button', { name: strings.stampFiled }));
-    expect(store.getState().doc.pages.map((p) => p.stamps?.length ?? 0)).toEqual([1, 1, 1]);
+    await waitFor(() => expect(store.getState().doc.pages.map((p) => p.stamps?.length ?? 0)).toEqual([1, 1, 1]));
   });
 
   it('one page: no "Na wszystkie strony"', () => {

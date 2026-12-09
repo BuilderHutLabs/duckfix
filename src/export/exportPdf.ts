@@ -15,6 +15,11 @@ import { effectiveRotation, type Doc, type Page } from '../model/document';
 import type { SourceFile } from '../import/importFiles';
 import { DICTS, strings } from '../i18n';
 import type { OcrEngine } from './ocr';
+import { guard, isAbort } from './guard';
+import { copyOutlines, fixLinks, markLinks, type PageMap } from './links';
+
+/** Longest wait for the text of one page (OCR that cannot load its language files never answers). */
+export const OCR_PAGE_MS = 60_000;
 
 export type Rasterizer = (
   page: Page,
@@ -136,8 +141,12 @@ export class LockedPdfError extends Error {
   }
 }
 
-/** A PDF page copied as is keeps its own text; anything else has none until OCR adds it. */
-function hasOwnText(page: Page, overlay: boolean): boolean {
+/**
+ * A PDF page copied as is keeps its own text; anything else has none until OCR adds it. A smaller
+ * file (`compress`) makes every page a picture: its own text is gone, so it is recognized again.
+ */
+function hasOwnText(page: Page, overlay: boolean, compress: number): boolean {
+  if (compress > 0) return false;
   return page.source.kind === 'pdf' && page.source.hasTextLayer && (!needsRaster(page) || (overlay && overlayable(page)));
 }
 
@@ -147,9 +156,18 @@ export async function exportPdf(
   rasterize: Rasterizer,
   /** Called after each page with (pages done, total pages). */
   onProgress?: (done: number, total: number) => void,
-  opts: { compress?: number; ocr?: OcrEngine; signal?: AbortSignal; watermark?: WatermarkImage; overlay?: OverlayPainter } = {},
+  opts: {
+    compress?: number;
+    ocr?: OcrEngine;
+    signal?: AbortSignal;
+    watermark?: WatermarkImage;
+    overlay?: OverlayPainter;
+    /** OCR failed or took too long: the pages are saved without their searchable text. */
+    onOcrMissing?: () => void;
+  } = {},
 ): Promise<Uint8Array> {
   const compress = opts.compress ?? 0;
+  let ocr = opts.ocr;
   opts.signal?.throwIfAborted();
   const out = await PDFDocument.create();
   const mark = opts.watermark;
@@ -159,11 +177,17 @@ export async function exportPdf(
     let p = loaded.get(fileId);
     if (!p) {
       p = source.blob.arrayBuffer().then((buf) =>
-        PDFDocument.load(buf).catch((e: unknown) => {
-          // (the class may come from another copy of the library: its message tells it too)
-          const locked = e instanceof EncryptedPDFError || /is encrypted/.test((e as Error)?.message ?? '');
-          throw locked ? new LockedPdfError(source.name) : e;
-        }),
+        PDFDocument.load(buf).then(
+          (d) => {
+            markLinks(d); // links remember their target pages as numbers (see links.ts)
+            return d;
+          },
+          (e: unknown) => {
+            // (the class may come from another copy of the library: its message tells it too)
+            const locked = e instanceof EncryptedPDFError || /is encrypted/.test((e as Error)?.message ?? '');
+            throw locked ? new LockedPdfError(source.name) : e;
+          },
+        ),
       );
       loaded.set(fileId, p);
     }
@@ -172,23 +196,40 @@ export async function exportPdf(
 
   const total = doc.pages.length;
   let done = 0;
+  /** Where each source page went (links and bookmarks lead there), and the file of each copied page. */
+  const pageMap: PageMap = new Map();
+  const fileOf = new Map<string, string>();
+  const placed = (page: Page, ref: PDFPage['ref']) => {
+    if (page.source.kind !== 'pdf') return;
+    const key = `${page.source.fileId}:${page.source.pageIndex}`;
+    if (!pageMap.has(key)) pageMap.set(key, ref);
+  };
   for (const page of doc.pages) {
     const source = sources.get(page.source.fileId);
     if (!source) throw new Error(`Missing source file ${page.source.fileId}`);
 
     // with OCR, a scanned PDF page without text is rasterized too, so it can be recognized
-    const ocrThis = opts.ocr && !hasOwnText(page, !!opts.overlay);
+    const ocrThis = ocr && !hasOwnText(page, !!opts.overlay, compress);
     const onTop = !!opts.overlay && compress === 0 && !ocrThis && overlayable(page);
     if (compress > 0 || (needsRaster(page) && !onTop) || ocrThis) {
       const r = await rasterize(page, source, { compress });
       const image = r.format === 'png' ? await out.embedPng(r.bytes) : await out.embedJpg(r.bytes);
       const outPage = out.addPage([r.widthPt, r.heightPt]);
+      placed(page, outPage.ref);
       outPage.drawImage(image, { x: 0, y: 0, width: r.widthPt, height: r.heightPt });
-      if (ocrThis && opts.ocr) {
+      if (ocrThis && ocr) {
         // a page that originally had text and is now an image (compress/skew) also gets recognized
-        const layer = await opts.ocr.textLayer(new Blob([r.bytes as BlobPart], { type: `image/${r.format === 'png' ? 'png' : 'jpeg'}` }));
-        const [text] = await out.embedPdf(layer);
-        outPage.drawPage(text, { x: 0, y: 0, width: r.widthPt, height: r.heightPt });
+        try {
+          const image = new Blob([r.bytes as BlobPart], { type: `image/${r.format === 'png' ? 'png' : 'jpeg'}` });
+          const layer = await guard(ocr.textLayer(image), opts.signal, OCR_PAGE_MS);
+          const [text] = await out.embedPdf(layer);
+          outPage.drawPage(text, { x: 0, y: 0, width: r.widthPt, height: r.heightPt });
+        } catch (e) {
+          if (isAbort(e)) throw e;
+          // no text for this page, and none tried for the rest (it would wait as long again)
+          ocr = undefined;
+          opts.onOcrMissing?.();
+        }
       }
       if (mark && markImage) drawWatermark(outPage, markImage, mark, 0);
     } else if (page.source.kind === 'pdf') {
@@ -197,6 +238,8 @@ export async function exportPdf(
       // copyPages keeps the source /Rotate; set the absolute effective value.
       copied.setRotation(degrees(effectiveRotation(page)));
       out.addPage(copied);
+      placed(page, copied.ref);
+      fileOf.set(copied.ref.toString(), page.source.fileId);
       if (onTop && opts.overlay) {
         const { png } = await opts.overlay(page, source);
         const at = overlayPlacement(copied.getCropBox(), effectiveRotation(page));
@@ -207,6 +250,16 @@ export async function exportPdf(
     onProgress?.(++done, total);
     opts.signal?.throwIfAborted();
   }
+  fixLinks(out, fileOf, pageMap);
+  // bookmarks of each PDF, in the order its pages first come
+  const files: Array<{ fileId: string; src: PDFDocument }> = [];
+  for (const page of doc.pages) {
+    if (page.source.kind !== 'pdf' || files.some((f) => f.fileId === page.source.fileId)) continue;
+    const source = sources.get(page.source.fileId);
+    const src = source ? await loadSource(page.source.fileId, source).catch(() => null) : null;
+    if (src) files.push({ fileId: page.source.fileId, src });
+  }
+  copyOutlines(out, files, pageMap);
   await keepForm(out, loaded);
   return out.save();
 }

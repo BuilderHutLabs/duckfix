@@ -100,6 +100,14 @@ describe('save sheet', () => {
     expect(vi.mocked(deps.download)).toHaveBeenCalledTimes(1);
   });
 
+  it('after saving pictures (JPG), "Zapisz PDF" opens with PDF chosen again', async () => {
+    const { store } = setup();
+    await act(() => store.export({ size: 'best', ocr: false, format: 'jpg' }));
+    fireEvent.click(saveButton());
+    const format = screen.getByRole('group', { name: strings.format });
+    expect(within(format).getByRole('button', { name: 'PDF' }).getAttribute('aria-pressed')).toBe('true');
+  });
+
   it('the sheet closes without saving', () => {
     const { deps } = setup();
     fireEvent.click(saveButton());
@@ -166,6 +174,36 @@ describe('searchable text', () => {
     expect(deps.download).toHaveBeenCalledTimes(1);
     expect(vi.mocked(deps.exportPdf).mock.calls[0][3]).toMatchObject({ ocr: null });
     expect(store.getState().notice).toContain(strings.ocrUnavailable);
+  });
+});
+
+describe('OCR that never answers', () => {
+  it('OCR that never starts: Anuluj stops the saving at once (nothing saved, no error, the app usable)', async () => {
+    const { store, deps } = setup({ createOcr: vi.fn(() => new Promise<never>(() => {})) });
+    let done = false;
+    const run = store.export({ size: 'best', ocr: true, format: 'pdf' }).then(() => (done = true));
+    await waitFor(() => expect(store.getState().busy).not.toBeNull());
+    act(() => store.cancelExport());
+    await act(() => run);
+    expect(done).toBe(true);
+    expect(store.getState().busy).toBeNull();
+    expect(store.getState().error).toBeNull();
+    expect(deps.download).not.toHaveBeenCalled();
+  });
+
+  it('OCR that never starts: after a while the file is saved without the text, and the user is told', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      const { store, deps } = setup({ createOcr: vi.fn(() => new Promise<never>(() => {})) });
+      const run = store.export({ size: 'best', ocr: true, format: 'pdf' });
+      await act(async () => void (await vi.advanceTimersByTimeAsync(61_000)));
+      await act(() => run);
+      expect(deps.download).toHaveBeenCalledTimes(1);
+      expect(vi.mocked(deps.exportPdf).mock.calls[0][3]).toMatchObject({ ocr: null });
+      expect(store.getState().notice).toContain(strings.ocrUnavailable);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 

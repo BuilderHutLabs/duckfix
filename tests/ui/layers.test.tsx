@@ -255,6 +255,22 @@ describe('Powiększanie: gestures only; a small level chip while zoomed', () => 
   });
 });
 
+describe('Keys while typing', () => {
+  it('→ / ← / Escape in the text field move the cursor (or close the field), never change the page or lose the draft', () => {
+    const store = openPreview(docWithFlags(2));
+    fireEvent.click(screen.getByRole('button', { name: strings.edit }));
+    fireEvent.click(screen.getByRole('button', { name: strings.toolWrite }));
+    tap(layer(), 100, 140);
+    const field = screen.getByRole('textbox', { name: strings.writeTitle });
+    fireEvent.change(field, { target: { value: 'Jan' } });
+    for (const key of ['ArrowRight', 'ArrowLeft']) fireEvent.keyDown(field, { key });
+    expect(store.getState().previewId).toBe('p1');
+    expect((screen.getByRole('textbox', { name: strings.writeTitle }) as HTMLInputElement).value).toBe('Jan');
+    fireEvent.keyDown(field, { key: 'Escape' });
+    expect(store.getState().previewId).toBe('p1');
+  });
+});
+
 describe('Pisanie na kropkach', () => {
   const write = (store: ReturnType<typeof createAppStore>, x: number, y: number, words: string) => {
     tap(layer(), x, y);

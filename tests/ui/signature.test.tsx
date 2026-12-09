@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within, waitFor } from '@testing-library/react';
 import { App } from '../../src/ui/App';
 import { createAppStore } from '../../src/ui/store';
 import { strings } from '../../src/ui/strings';
@@ -161,11 +161,11 @@ describe('signature', () => {
     expect(st.y + st.h).toBeGreaterThan(0.9);
   });
 
-  it('"Parafuj wszystkie strony" puts the initials on every page', () => {
+  it('"Parafuj wszystkie strony" puts the initials on every page', async () => {
     addSignature({ src: 'data:image/png;base64,CCCC', aspect: 1.5 }, 'initials');
     const store = openSign(3);
     fireEvent.click(screen.getByRole('button', { name: strings.initialsAllPages }));
-    expect(store.getState().doc.pages.map((p) => p.stamps?.length ?? 0)).toEqual([1, 1, 1]);
+    await waitFor(() => expect(store.getState().doc.pages.map((p) => p.stamps?.length ?? 0)).toEqual([1, 1, 1]));
     expect(store.getState().doc.pages[2].stamps![0].src).toBe('data:image/png;base64,CCCC');
   });
 

@@ -83,6 +83,13 @@ async function rawDimensions(
   return { w: v.width, h: v.height, desiredMaxSide: Math.max(v.width, v.height) * (dpi / 72) };
 }
 
+/** A page's shape as it is seen (turned and straightened): width / height of its whole box. */
+export async function pageShape(page: Parameters<Rasterizer>[0], source: Parameters<Rasterizer>[1]): Promise<number> {
+  const dims = await rawDimensions(page, source, 0);
+  const box = rotatedBox(dims.w, dims.h, effectiveRotation(page) + page.skewDeg);
+  return box.w / box.h;
+}
+
 export const browserRasterizer: Rasterizer = async (page, source, opts) => {
   const compress = opts?.compress ?? 0;
   const dims = await rawDimensions(page, source, compress);

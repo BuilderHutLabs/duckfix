@@ -55,7 +55,8 @@ export function SaveSheet() {
       return { ...o, format: [...s.sources.values()].every((f) => f.type === 'pdf') ? ('jpg' as const) : ('pdf' as const) };
     // "Kompresuj" never starts with no compressing
     if (tool === 'compress' && o.size === 'best') return { ...o, format: 'pdf' as const, size: 'mail' as const };
-    return tool ? { ...o, format: 'pdf' as const } : o;
+    // "Zapisz PDF" starts as a PDF every time: pictures (JPG) are chosen for that one save
+    return { ...o, format: 'pdf' as const };
   });
   // "Podziel": the parts are "Nazwa 1.pdf", "Nazwa 2.pdf"…, so the name has no "(poprawiony)"
   const [name, setName] = useState(() => s.defaultFileName(tool === 'split'));
