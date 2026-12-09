@@ -234,6 +234,48 @@ describe('Szybko wstaw', () => {
     fireEvent.click(screen.getByRole('button', { name: strings.edit }));
   };
 
+  it('pulling the open card down with a finger never moves the tool row under it', () => {
+    openPreview();
+    editPage();
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(strings.quickTitle) }));
+    const tile = within(screen.getByRole('group', { name: strings.quickTitle })).getByRole('button', { name: `${strings.quickMark}: ✓` });
+    const tools = document.querySelector('.edit-tools') as HTMLElement;
+    fireEvent.touchStart(tile, { touches: [{ clientX: 100, clientY: 500 }] });
+    fireEvent.touchMove(tile, { touches: [{ clientX: 100, clientY: 650 }] });
+    expect(tools.style.transform).toBe('');
+    fireEvent.touchEnd(tile, { touches: [] });
+    expect(tools.className).not.toMatch(/folded/);
+  });
+
+  it('the card folds when pulled down anywhere on it (it follows the finger), and stays when let go early', () => {
+    vi.useFakeTimers();
+    try {
+      openPreview();
+      editPage();
+      fireEvent.click(screen.getByRole('button', { name: new RegExp(strings.quickTitle) }));
+      const card = screen.getByRole('group', { name: strings.quickTitle });
+      const tile = within(card).getByRole('button', { name: `${strings.quickMark}: ✓` });
+      // a short pull: it comes back
+      fireEvent.pointerDown(tile, { clientY: 500, pointerId: 1 });
+      fireEvent.pointerMove(window, { clientY: 520, pointerId: 1 });
+      expect(card.style.transform).toBe('translateY(20px)');
+      act(() => void fireEvent.pointerUp(window, { clientY: 520, pointerId: 1 }));
+      act(() => void vi.advanceTimersByTime(400));
+      expect(screen.getByRole('group', { name: strings.quickTitle })).toBe(card);
+      expect(card.style.transform).toBe('');
+      // pulled far (from a tile, not only the grabber): it goes, and nothing is put on the page
+      vi.advanceTimersByTime(1000); // a slow pull, not a flick
+      fireEvent.pointerDown(tile, { clientY: 500, pointerId: 2 });
+      fireEvent.pointerMove(window, { clientY: 600, pointerId: 2 });
+      act(() => void fireEvent.pointerUp(window, { clientY: 600, pointerId: 2 }));
+      fireEvent.click(tile);
+      act(() => void vi.advanceTimersByTime(400));
+      expect(screen.queryByRole('group', { name: strings.quickTitle })).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('folded to a pill over the tool row; a tap opens the card; a tile puts it on the page and folds the card', () => {
     const { store } = openPreview();
     editPage();

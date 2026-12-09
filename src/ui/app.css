@@ -9502,6 +9502,8 @@ img.thumb-frame {
     0 18px 44px rgba(0, 0, 0, 0.24),
     0 0 0 1px rgba(0, 0, 0, 0.04);
   color: var(--pv-text);
+  /* the whole card is pulled down by the finger (no page scroll or zoom from it) */
+  touch-action: none;
   animation: quick-up 0.3s cubic-bezier(0.25, 1.2, 0.5, 1);
 }
 .quick-grab {

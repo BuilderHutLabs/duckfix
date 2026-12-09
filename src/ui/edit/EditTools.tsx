@@ -59,7 +59,8 @@ const GROUPS: Array<{ id: ToolGroup; icon: IconName; label: () => string; tools:
   { id: 'hide', icon: 'hide', label: () => strings.groupHide, tools: ['cover', 'crop'] },
 ];
 /** Where a swipe on the tool panel never starts: colours, sizes and kinds are tapped. */
-const SWIPE_NO = '.ink-swatch, .size-steps, .edit-kinds, input, textarea, [role="slider"]';
+// "Szybko wstaw" has its own pull: a finger on it never moves the tool row
+const SWIPE_NO = '.ink-swatch, .size-steps, .edit-kinds, .quick-host, input, textarea, [role="slider"]';
 const SWIPE_SLOP = 10;
 /** Groups under "Więcej" (tiles), so the row keeps five roomy buttons. */
 const MORE: ToolGroup[] = ['highlight', 'shapes', 'hide'];
