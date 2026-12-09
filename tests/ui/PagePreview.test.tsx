@@ -150,6 +150,34 @@ describe('page preview', () => {
     expect(dialog(1)).not.toBeNull();
   });
 
+  it('the arrows slide to the next page like a swipe (not a sudden swap), and back with the keyboard', () => {
+    vi.useFakeTimers();
+    vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {} }));
+    const store = setup(docWithFlags(3));
+    render(
+      <AppStoreProvider store={store}>
+        <PagePreview pageIds={['p1', 'p2', 'p3']} />
+      </AppStoreProvider>,
+    );
+    act(() => store.openPreview('p1'));
+    const slide = () => document.querySelector('.preview-slide') as HTMLElement;
+    act(() => vi.advanceTimersByTime(600)); // past the guard against a tap meant for what was there before
+    fireEvent.click(screen.getByRole('button', { name: strings.nextPage }));
+    act(() => vi.advanceTimersByTime(40)); // two frames: laid out beside it, then gliding
+    expect(slide().style.transform).toMatch(/^translateX\(-\d+px\)$/);
+    expect(document.querySelectorAll('.preview-neighbour').length).toBeGreaterThan(0);
+    expect(dialog(1)).not.toBeNull(); // still on its way
+    act(() => vi.advanceTimersByTime(300));
+    expect(dialog(2)).not.toBeNull();
+    expect(slide().style.transform).toBe('');
+    fireEvent.keyDown(document, { key: 'ArrowLeft' });
+    act(() => vi.advanceTimersByTime(40));
+    expect(slide().style.transform).toMatch(/^translateX\(\d+px\)$/);
+    act(() => vi.advanceTimersByTime(300));
+    expect(dialog(1)).not.toBeNull();
+    vi.useRealTimers();
+  });
+
   it('the preview image uses the thumbnail angle', async () => {
     const doc: Doc = {
       pages: [page('p1', { rotation: 90, source: { kind: 'pdf', fileId: 'f1', pageIndex: 0, baseRotation: 90, hasTextLayer: false } })],

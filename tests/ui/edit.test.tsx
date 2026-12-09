@@ -66,6 +66,27 @@ describe('Edytuj', () => {
     expect(within(preview).queryByRole('button', { name: strings.cover })).toBeNull();
   });
 
+  it('Gotowe after a change: the page gives a short soft press (none when nothing was changed)', () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {} }));
+    vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => (cb(0), 0));
+    const animate = vi.fn();
+    (Element.prototype as unknown as { animate: unknown }).animate = animate;
+    try {
+      const store = openPreview();
+      fireEvent.click(screen.getByRole('button', { name: strings.edit }));
+      const pressed = () => animate.mock.contexts.filter((el) => (el as Element).classList.contains('preview-clip')).length;
+      fireEvent.click(screen.getByRole('button', { name: strings.editDone }));
+      expect(pressed()).toBe(0);
+      fireEvent.click(screen.getByRole('button', { name: strings.edit }));
+      act(() => store.addMark('p1', { id: 'c1', kind: 'cover', color: 'black', x: 0.1, y: 0.1, w: 0.3, h: 0.1 }));
+      fireEvent.click(screen.getByRole('button', { name: strings.editDone }));
+      expect(pressed()).toBe(1);
+    } finally {
+      delete (Element.prototype as unknown as { animate?: unknown }).animate;
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('Zasłoń: dragging over the page adds a black cover there (one undo step)', () => {
     const store = openPreview();
     fireEvent.click(screen.getByRole('button', { name: strings.edit }));

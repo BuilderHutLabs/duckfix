@@ -1,13 +1,22 @@
 /**
- * Small helpers for the app's animations. Nothing moves when the phone asks for less motion, nor
+ * Small helpers for the app's animations. Nothing moves when the phone asks for less motion (or
+ * "Ogranicz ruch" is on in the settings), nor
  * where the browser cannot animate (then the change simply happens at once).
  */
 export function motionOk(): boolean {
   return (
     typeof window !== 'undefined' &&
+    document.documentElement.getAttribute('data-motion') !== 'reduced' &&
     typeof window.matchMedia === 'function' &&
     !window.matchMedia('(prefers-reduced-motion: reduce)').matches
   );
+}
+
+/** Less motion asked for (by the phone or by "Ogranicz ruch"); a browser that cannot say is not asking. */
+export function motionReduced(): boolean {
+  if (typeof window === 'undefined') return false;
+  if (document.documentElement.getAttribute('data-motion') === 'reduced') return true;
+  return typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
 export function canAnimate(el: Element | null | undefined): el is Element & { animate: Element['animate'] } {

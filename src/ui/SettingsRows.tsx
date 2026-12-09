@@ -15,6 +15,9 @@ const GLYPH = {
   shield: 'M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z',
   save: 'M12 4v11M7 10l5 5 5-5M5 20h14',
   load: 'M12 15V4M7 9l5-5 5 5M5 20h14',
+  textSize: 'M3 19l5-13 5 13M4.8 15h6.4M14 19l3.5-9 3.5 9M15.2 16h4.6',
+  grid: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',
+  motion: 'M4 12h3M10 7c3 0 4 10 7 10h3M10 17c1.5 0 2.3-2 3-4',
 } as const;
 export type Glyph = keyof typeof GLYPH;
 

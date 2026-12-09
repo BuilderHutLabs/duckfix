@@ -8,7 +8,17 @@ import { Check, Chevron, RowIcon, SettingsGroup, privacyHref, type Glyph } from 
 import { revealChange } from './motion';
 import { useAppStore } from './store';
 import { strings } from './strings';
-import { usePalette, useTheme, type PaletteChoice, type ThemeChoice } from './theme';
+import {
+  gridSize,
+  motionPref,
+  textSize,
+  usePalette,
+  useTheme,
+  type GridSize,
+  type PaletteChoice,
+  type TextSize,
+  type ThemeChoice,
+} from './theme';
 
 /** A row that opens something: picture, name, the current value in grey and ›. */
 function NavRow({ glyph, label, value, onClick }: { glyph: Glyph; label: string; value?: ReactNode; onClick(): void }) {
@@ -60,6 +70,16 @@ const paletteOptions = (): [PaletteChoice, string][] => [
   ['mint', strings.paletteMint],
   ['lavender', strings.paletteLavender],
 ];
+const textSizeOptions = (): [TextSize, string][] => [
+  ['small', strings.textSmall],
+  ['normal', strings.textNormal],
+  ['large', strings.textLarge],
+];
+const gridOptions = (): [GridSize, string, string][] => [
+  ['2', strings.gridLarge, strings.gridPerRow(2)],
+  ['3', strings.gridMedium, strings.gridPerRow(3)],
+  ['4', strings.gridSmall, strings.gridPerRow(4)],
+];
 
 /** Where a tap was (a keyboard press has no place: the middle of the button). */
 const pointOf = (e: MouseEvent<HTMLElement>) => {
@@ -68,14 +88,22 @@ const pointOf = (e: MouseEvent<HTMLElement>) => {
   return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
 };
 
-type Page = 'main' | 'theme' | 'palette' | 'language';
+type Page = 'main' | 'theme' | 'palette' | 'textSize' | 'grid' | 'language';
 
 /** One of the choices (Motyw, Kolor, Język): a list with a ✓ by the chosen one, ‹ back to the rest. */
 function ChoicePage({ page, onBack }: { page: Exclude<Page, 'main'>; onBack(): void }) {
   const [theme, setTheme] = useTheme();
   const [palette, setPalette] = usePalette();
   const [lang, setLang] = useLanguage();
-  const title = page === 'theme' ? strings.themeRow : page === 'palette' ? strings.palette : strings.language;
+  const [size, setSize] = textSize.use();
+  const [grid, setGrid] = gridSize.use();
+  const title = {
+    theme: strings.themeRow,
+    palette: strings.palette,
+    textSize: strings.textSize,
+    grid: strings.gridRow,
+    language: strings.language,
+  }[page];
   return (
     <div className="ios-settings ios-sub">
       <div className="ios-sub-head">
@@ -115,6 +143,41 @@ function ChoicePage({ page, onBack }: { page: Exclude<Page, 'main'>; onBack(): v
               {palette === value && <Check />}
             </button>
           ))}
+        {page === 'textSize' &&
+          textSizeOptions().map(([value, label]) => (
+            <button
+              key={value}
+              type="button"
+              className="ios-row ios-choice"
+              aria-pressed={size === value}
+              onClick={(e) => revealChange(() => flushSync(() => setSize(value)), pointOf(e))}
+            >
+              {/* each name in its own size: how the app will read */}
+              <span className={`ios-label text-sample-${value}`}>{label}</span>
+              {size === value && <Check />}
+            </button>
+          ))}
+        {page === 'grid' &&
+          gridOptions().map(([value, label, hint]) => (
+            <button
+              key={value}
+              type="button"
+              className="ios-row ios-choice ios-row-two"
+              aria-pressed={grid === value}
+              onClick={() => setGrid(value)}
+            >
+              <span className={`grid-sample cols-${value}`} aria-hidden="true">
+                {Array.from({ length: Number(value) * 2 }, (_, i) => (
+                  <i key={i} />
+                ))}
+              </span>
+              <span className="ios-label">
+                {label}
+                <span className="ios-sub">{hint}</span>
+              </span>
+              {grid === value && <Check />}
+            </button>
+          ))}
         {page === 'language' &&
           LANGS.map((l) => (
             <button key={l} type="button" lang={l} className="ios-row ios-choice" aria-pressed={lang === l} onClick={() => setLang(l)}>
@@ -151,6 +214,9 @@ export function SettingsBody({ onDone }: { onDone(): void }) {
   const [theme] = useTheme();
   const [palette] = usePalette();
   const [lang] = useLanguage();
+  const [size] = textSize.use();
+  const [grid] = gridSize.use();
+  const [motion, setMotion] = motionPref.use();
   const [page, setPage] = useState<Page>('main');
   if (page !== 'main') return <ChoicePage page={page} onBack={() => setPage('main')} />;
 
@@ -170,6 +236,20 @@ export function SettingsBody({ onDone }: { onDone(): void }) {
             </>
           }
           onClick={() => setPage('palette')}
+        />
+        <NavRow
+          glyph="textSize"
+          label={strings.textSize}
+          value={textSizeOptions().find(([v]) => v === size)?.[1]}
+          onClick={() => setPage('textSize')}
+        />
+        <NavRow glyph="grid" label={strings.gridRow} value={gridOptions().find(([v]) => v === grid)?.[1]} onClick={() => setPage('grid')} />
+        <SwitchRow
+          glyph="motion"
+          label={strings.reduceMotion}
+          hint={strings.reduceMotionHint}
+          checked={motion === 'reduced'}
+          onChange={(on) => setMotion(on ? 'reduced' : 'auto')}
         />
         <NavRow glyph="globe" label={strings.language} value={LANG_NAMES[lang]} onClick={() => setPage('language')} />
       </SettingsGroup>

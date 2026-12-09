@@ -50,6 +50,9 @@ export function useTheme(): [ThemeChoice, (c: ThemeChoice) => void] {
 export function initTheme(): void {
   applyTheme(loadTheme());
   applyPalette(loadPalette());
+  textSize.apply(textSize.load());
+  gridSize.apply(gridSize.load());
+  motionPref.apply(motionPref.load());
   if (typeof matchMedia !== 'function') return;
   matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => applyTheme(loadTheme()));
 }
@@ -94,3 +97,56 @@ export function usePalette(): [PaletteChoice, (c: PaletteChoice) => void] {
     },
   ];
 }
+
+/* ---------- Rozmiar tekstu, Miniatury stron, Ogranicz ruch: one attribute on <html> each ---------- */
+
+/**
+ * A choice kept on this phone and shown as `attr` on <html> (none for the default, so the page looks
+ * exactly as before until something else is picked).
+ */
+function htmlChoice<T extends string>(name: string, attr: string, values: readonly T[], def: T) {
+  const key = storageKey(name);
+  const load = (): T => {
+    try {
+      const v = localStorage.getItem(key) as T | null;
+      return v && values.includes(v) ? v : def;
+    } catch {
+      return def;
+    }
+  };
+  const apply = (choice: T, save = false): void => {
+    const root = document.documentElement;
+    if (choice === def) root.removeAttribute(attr);
+    else root.setAttribute(attr, choice);
+    if (!save) return;
+    try {
+      if (choice === def) localStorage.removeItem(key);
+      else localStorage.setItem(key, choice);
+    } catch {
+      // private mode: the choice lasts for this visit only
+    }
+  };
+  const use = (): [T, (c: T) => void] => {
+    const [v, setV] = useState(load);
+    return [
+      v,
+      (c) => {
+        apply(c, true);
+        setV(c);
+      },
+    ];
+  };
+  return { key, load, apply, use };
+}
+
+export type TextSize = 'small' | 'normal' | 'large';
+/** "Rozmiar tekstu": every font size in the app is multiplied (Mały 0.92, Duży 1.12). */
+export const textSize = htmlChoice<TextSize>('duckfix-text-size', 'data-text', ['small', 'normal', 'large'], 'normal');
+
+export type GridSize = '2' | '3' | '4';
+/** "Miniatury stron": how many pages in a row on a phone (bigger or smaller thumbnails elsewhere). */
+export const gridSize = htmlChoice<GridSize>('duckfix-grid', 'data-grid', ['2', '3', '4'], '3');
+
+export type MotionChoice = 'auto' | 'reduced';
+/** "Ogranicz ruch": nothing slides or springs, whatever the phone says (auto = as the phone asks). */
+export const motionPref = htmlChoice<MotionChoice>('duckfix-motion', 'data-motion', ['auto', 'reduced'], 'auto');

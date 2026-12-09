@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { DuckArt } from './DuckLogo';
+import { motionReduced } from './motion';
 
 /** The duck rests in the middle, then flies to its place on the home screen while the backdrop fades. */
 export const SPLASH_HOLD_MS = 600;
@@ -37,7 +38,7 @@ export function Splash({ onDone }: { onDone(): void }) {
     const fly = setTimeout(() => {
       const el = duck.current;
       const target = document.querySelector('.home .duck');
-      const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const reduced = motionReduced();
       if (el && target && typeof el.animate === 'function' && !reduced) {
         const from = el.getBoundingClientRect();
         const to = target.getBoundingClientRect();

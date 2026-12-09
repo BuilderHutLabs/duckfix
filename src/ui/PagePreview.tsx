@@ -9,7 +9,7 @@ import {
   type PointerEvent as ReactPointerEvent,
   type CSSProperties,
 } from 'react';
-import { canAnimate, motionOk, thumbOf } from './motion';
+import { buzz, canAnimate, motionOk, motionReduced, thumbOf } from './motion';
 import { effectiveRotation } from '../model/document';
 import { releaseCanvas, renderNow, renderPage } from '../imaging/render';
 import { applyCanvasFilter } from '../imaging/filter';
@@ -208,6 +208,8 @@ export function PagePreview({ pageIds, render = renderNow, cache }: Props) {
   const [drop, setDrop] = useState<{ dy: number; back: boolean }>({ dy: 0, back: false });
   /** The page moved sideways with the finger, and whether it is gliding on its own (after the finger lifts). */
   const [slide, setSlide] = useState({ dx: 0, gliding: false });
+  /** The arrows' glide to a page beside (set below, where it can see the page box): for the keyboard too. */
+  const slideToRef = useRef<(to: string | null, side: -1 | 1) => void>(() => {});
   const [zoom, setZoom] = useState<Zoom>(NO_ZOOM);
   /** Fingers on the page in Edytuj, and the pinch they make once there are two. */
   const fingers = useRef(new Map<number, { x: number; y: number; target: EventTarget | null }>());
@@ -462,8 +464,8 @@ export function PagePreview({ pageIds, render = renderNow, cache }: Props) {
       const t = e.target as HTMLElement | null;
       if (e.defaultPrevented || (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)))) return;
       if (e.key === 'Escape') closeToThumb();
-      else if (e.key === 'ArrowLeft' && prevId) openPreview(prevId);
-      else if (e.key === 'ArrowRight' && nextId) openPreview(nextId);
+      else if (e.key === 'ArrowLeft' && prevId) slideToRef.current(prevId, -1);
+      else if (e.key === 'ArrowRight' && nextId) slideToRef.current(nextId, 1);
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
@@ -807,6 +809,27 @@ export function PagePreview({ pageIds, render = renderNow, cache }: Props) {
       setSlide({ dx: 0, gliding: false });
     }, SLIDE_MS);
   };
+  /**
+   * The arrows (on the screen or the keyboard): the page slides out and the next one in, like a
+   * swipe, instead of simply being swapped (at once when nothing should move).
+   */
+  const slideTo = (to: string | null, side: -1 | 1) => {
+    if (!to || slide.gliding || slide.dx) return;
+    if (!motionOk() || zoom.z !== 1) return openPreview(to);
+    const width = stageRef.current?.clientWidth || window.innerWidth;
+    // first the neighbours are laid out beside it, then (next frame) everything glides over
+    setSlide({ dx: 0, gliding: true });
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        setSlide({ dx: -side * (width + SLIDE_GAP), gliding: true });
+        window.setTimeout(() => {
+          openPreview(to);
+          setSlide({ dx: 0, gliding: false });
+        }, SLIDE_MS);
+      }),
+    );
+  };
+  slideToRef.current = slideTo;
   /** A page beside the shown one (its thumbnail), turned the way it is saved. */
   const neighbour = (id: string | null, side: -1 | 1) => {
     if (!id || (!slide.dx && !slide.gliding)) return null;
@@ -977,7 +1000,7 @@ export function PagePreview({ pageIds, render = renderNow, cache }: Props) {
   const glideTo = (to: number) => {
     stopGlide();
     const from = straight ?? 0;
-    const still = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const still = motionReduced();
     if (still || from === to) return setStraight(to);
     glideGoal.current = to;
     const t0 = performance.now();
@@ -1000,10 +1023,32 @@ export function PagePreview({ pageIds, render = renderNow, cache }: Props) {
   };
 
   const leaveEdit = () => {
+    const changed = editStart.current !== null && editStart.current !== doc;
     setZoom(NO_ZOOM);
     setEditing(false);
     setTool(null);
     setSelectedId(null);
+    if (changed) settle();
+  };
+  /**
+   * Gotowe after a change: the page gives a short soft press, as if what was added were printed on
+   * it; it is part of the page now, no longer something lying on top.
+   */
+  const settle = () => {
+    requestAnimationFrame(() => {
+      const clip = stageRef.current?.querySelector('.preview-clip');
+      if (!canAnimate(clip)) return;
+      buzz(8);
+      clip.animate(
+        [
+          { transform: 'scale(1)', filter: 'brightness(1)' },
+          { transform: 'scale(0.982)', filter: 'brightness(0.97)', offset: 0.35 },
+          { transform: 'scale(1.004)', filter: 'brightness(1.01)', offset: 0.7 },
+          { transform: 'scale(1)', filter: 'brightness(1)' },
+        ],
+        { duration: 460, easing: 'cubic-bezier(0.3, 0.7, 0.4, 1)' },
+      );
+    });
   };
   const startEdit = () => {
     editStart.current = doc;
@@ -1516,7 +1561,7 @@ export function PagePreview({ pageIds, render = renderNow, cache }: Props) {
             className="btn btn-icon preview-nav preview-prev"
             aria-label={strings.previousPage}
             disabled={!prevId}
-            onClick={guarded(() => prevId && openPreview(prevId))}
+            onClick={guarded(() => slideTo(prevId, -1))}
           >
             <IconChevronLeft />
           </button>
@@ -1525,7 +1570,7 @@ export function PagePreview({ pageIds, render = renderNow, cache }: Props) {
             className="btn btn-icon preview-nav preview-next"
             aria-label={strings.nextPage}
             disabled={!nextId}
-            onClick={guarded(() => nextId && openPreview(nextId))}
+            onClick={guarded(() => slideTo(nextId, 1))}
           >
             <IconChevronRight />
           </button>

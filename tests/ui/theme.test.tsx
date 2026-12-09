@@ -50,6 +50,27 @@ describe('theme choice', () => {
     expect(localStorage.getItem(THEME_KEY)).toBeNull();
   });
 
+  it('Rozmiar tekstu, Miniatury stron and Ogranicz ruch apply at once and are remembered', () => {
+    render(<App store={createAppStore(fakeDeps())} />);
+    openChoice(strings.settings, strings.textSize);
+    fireEvent.click(screen.getByRole('button', { name: strings.textLarge }));
+    expect(document.documentElement.getAttribute('data-text')).toBe('large');
+    expect(screen.getByRole('button', { name: strings.textLarge }).getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(screen.getByRole('button', { name: strings.back }));
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${strings.gridRow}`) }));
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${strings.gridSmall}`) }));
+    expect(document.documentElement.getAttribute('data-grid')).toBe('4');
+    fireEvent.click(screen.getByRole('button', { name: strings.back }));
+    fireEvent.click(screen.getByRole('checkbox', { name: strings.reduceMotion }));
+    expect(document.documentElement.getAttribute('data-motion')).toBe('reduced');
+    for (const a of ['data-text', 'data-grid', 'data-motion']) document.documentElement.removeAttribute(a);
+    initTheme();
+    expect(document.documentElement.getAttribute('data-text')).toBe('large');
+    expect(document.documentElement.getAttribute('data-grid')).toBe('4');
+    expect(document.documentElement.getAttribute('data-motion')).toBe('reduced');
+    for (const a of ['data-text', 'data-grid', 'data-motion']) document.documentElement.removeAttribute(a);
+  });
+
   it('applyTheme survives storage that throws (private mode)', () => {
     const spy = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
       throw new Error('blocked');
