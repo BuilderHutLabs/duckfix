@@ -1,0 +1,473 @@
+:root {
+  /* "Rozmiar tekstu" in the settings: every font size is multiplied by this */
+  --ts: 1;
+  /* "Ciepła marka z kaczką": cream paper, warm ink, the duck's yellow on the main button */
+  --bg: #f7f1e6;
+  --card: #fffcf6;
+  --accent: #b85c00;
+  /* the main button ("Zapisz PDF", "Gotowe"): the duck's yellow with dark text, no gradient */
+  --primary-bg: #ffb81c;
+  --primary-text: #2b1d0e;
+  --accent-grad: var(--primary-bg);
+  --tool-bg: rgba(255, 184, 28, 0.22);
+  --tool-ink: #9a5600;
+  --flag: #ff9f0a;
+  --danger: #ff3b30;
+  --text: #2b2118;
+  --text-2: #7c6a55;
+  --sep: #eadfcb;
+  --shadow: 0 1px 3px rgba(90, 60, 20, 0.07), 0 4px 14px rgba(90, 60, 20, 0.06);
+  --shadow-float: 0 8px 28px rgba(90, 60, 20, 0.14);
+  --fill: rgba(140, 100, 40, 0.09);
+  --bar: rgba(255, 252, 246, 0.82);
+  /* page preview and Edytuj: bars follow the theme; behind the page stays darker so its edges show */
+  --pv-stage: #e8dfcd;
+  --pv-bar: #fffcf6;
+  --pv-float: #fffcf6;
+  --pv-text: #2b2118;
+  --pv-text-2: #7c6a55;
+  --pv-line: rgba(90, 60, 20, 0.09);
+  --pv-chip: rgba(140, 100, 40, 0.12);
+  --pv-grip: rgba(90, 60, 20, 0.22);
+  --danger-text: #c4261d;
+  --ok-text: #1d7a37;
+  --flag-text: #a85a00;
+  --col-gap: 28px;
+  --row-gap: 14px;
+  font-family:
+    'IBM Plex Sans',
+    -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    Roboto,
+    sans-serif;
+  color: var(--text);
+  -webkit-text-size-adjust: 100%;
+  color-scheme: light;
+}
+
+/* dark: the system setting (unless "Jasny" is chosen) or an explicit "Ciemny"; warm, not blue-black */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --bg: #15110c;
+    --card: #231c15;
+    --accent: #ffb547;
+    --primary-bg: #ffb81c;
+    --primary-text: #2b1d0e;
+    --tool-bg: rgba(255, 184, 28, 0.16);
+    --tool-ink: #ffc861;
+    --flag: #ff9f0a;
+    --danger: #ff453a;
+    --text: #f5ede1;
+    --text-2: #b5a48e;
+    --sep: #3b3026;
+    --fill: rgba(214, 170, 110, 0.14);
+    --bar: rgba(35, 28, 21, 0.82);
+    --pv-stage: #0e0b08;
+    --pv-bar: #1a140f;
+    --pv-float: #271f17;
+    --pv-text: #fbf5ec;
+    --pv-text-2: rgba(251, 245, 236, 0.7);
+    --pv-line: rgba(255, 240, 220, 0.08);
+    --pv-chip: rgba(255, 235, 205, 0.12);
+    --pv-grip: rgba(255, 240, 220, 0.35);
+    --danger-text: #ff6961;
+    --ok-text: #4cd964;
+    --flag-text: #ffb340;
+    --shadow: 0 1px 3px rgba(0, 0, 0, 0.5), 0 4px 14px rgba(0, 0, 0, 0.35);
+    --shadow-float: 0 8px 28px rgba(0, 0, 0, 0.6);
+    color-scheme: dark;
+  }
+}
+:root[data-theme='dark'] {
+  --bg: #15110c;
+  --card: #231c15;
+  --accent: #ffb547;
+  --primary-bg: #ffb81c;
+  --primary-text: #2b1d0e;
+  --tool-bg: rgba(255, 184, 28, 0.16);
+  --tool-ink: #ffc861;
+  --flag: #ff9f0a;
+  --danger: #ff453a;
+  --text: #f5ede1;
+  --text-2: #b5a48e;
+  --sep: #3b3026;
+  --fill: rgba(214, 170, 110, 0.14);
+  --bar: rgba(35, 28, 21, 0.82);
+  --pv-stage: #0e0b08;
+  --pv-bar: #1a140f;
+  --pv-float: #271f17;
+  --pv-text: #fbf5ec;
+  --pv-text-2: rgba(251, 245, 236, 0.7);
+  --pv-line: rgba(255, 240, 220, 0.08);
+  --pv-chip: rgba(255, 235, 205, 0.12);
+  --pv-grip: rgba(255, 240, 220, 0.35);
+  --danger-text: #ff6961;
+  --ok-text: #4cd964;
+  --flag-text: #ffb340;
+  --shadow: 0 1px 3px rgba(0, 0, 0, 0.5), 0 4px 14px rgba(0, 0, 0, 0.35);
+  --shadow-float: 0 8px 28px rgba(0, 0, 0, 0.6);
+  color-scheme: dark;
+}
+
+input,
+textarea,
+select {
+  font-family: inherit;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  background: var(--bg);
+  overflow-x: hidden;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.visually-hidden {
+  position: absolute;
+  top: 0; /* not below the page: no 1 px of scrolling */
+  left: 0;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* ---------- buttons (touch targets >= 44 px) ---------- */
+
+.btn {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--fill);
+  color: var(--text);
+  font-size: calc(16px * var(--ts));
+  cursor: pointer;
+}
+.btn:active:not(:disabled) {
+  opacity: 0.85;
+}
+.btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.btn-primary {
+  background: var(--primary-bg);
+  color: var(--primary-text);
+  font-weight: 600;
+}
+.btn-plain {
+  background: transparent;
+  color: var(--accent);
+}
+.btn-danger {
+  background: rgba(255, 59, 48, 0.12);
+  color: var(--danger);
+}
+.btn-icon {
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  min-height: 36px;
+  padding: 0;
+  border-radius: 12px;
+  font-size: calc(20px * var(--ts));
+  line-height: 1;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+/* visually 36 px, but the tap area is 44 px */
+.btn-icon::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+}
+.btn-huge {
+  min-height: 60px;
+  width: min(100%, 320px);
+  padding: 0 32px;
+  font-size: calc(20px * var(--ts));
+  border-radius: 16px;
+}
+
+/* ---------- home ---------- */
+
+.home {
+  min-height: 100vh;
+  min-height: 100dvh;
+  /* what the screen really shows (see viewport.ts): 100dvh may include the system bars */
+  min-height: var(--app-h, 100dvh);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom))
+    max(16px, env(safe-area-inset-left));
+  text-align: center;
+  position: relative;
+}
+.home-top {
+  position: absolute;
+  top: max(16px, env(safe-area-inset-top));
+  right: max(16px, env(safe-area-inset-right));
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.home-docs {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 40px;
+  padding: 0 14px 0 11px;
+  border: 1px solid var(--sep);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--card) 70%, transparent);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  color: var(--text);
+  font: inherit;
+  font-size: calc(14px * var(--ts));
+  font-weight: 650;
+  cursor: pointer;
+}
+.home-docs-count {
+  min-width: 22px;
+  padding: 1px 7px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  color: var(--accent);
+  font-size: calc(12px * var(--ts));
+  font-weight: 700;
+  text-align: center;
+}
+.home-docs svg {
+  width: 18px;
+  height: 18px;
+  color: var(--accent);
+}
+.duck {
+  position: relative;
+  width: 96px;
+  height: 96px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.duck-svg {
+  display: block;
+  border-radius: 24px;
+  box-shadow: var(--shadow);
+}
+/* each half of the beak turns around its hinge (the end nearest the head) */
+.duck-beak-lower,
+.duck-beak-upper {
+  transform-box: fill-box;
+  transform-origin: left center;
+}
+.duck.quacking .duck-svg {
+  animation: duck-pop 0.45s cubic-bezier(0.34, 1.5, 0.64, 1) both;
+}
+.duck.quacking .duck-beak-lower {
+  animation: beak-lower 0.9s ease-in-out 0.35s both;
+}
+.duck.quacking .duck-beak-upper {
+  animation: beak-upper 0.9s ease-in-out 0.35s both;
+}
+/* speech bubble coming out of the beak */
+.duck-bubble {
+  position: absolute;
+  left: 86px;
+  top: 2px;
+  padding: 5px 10px;
+  border-radius: 16px;
+  /* always a white bubble, also in dark mode (a dark one vanishes on the black background) */
+  background: #fff;
+  color: #1c1c1e;
+  font-size: calc(14px * var(--ts));
+  font-weight: 700;
+  white-space: nowrap;
+  box-shadow: var(--shadow-float);
+  transform-origin: 0 100%;
+  pointer-events: none;
+  animation: bubble 2.2s ease-out 0.38s both;
+}
+.duck-bubble::after {
+  content: '';
+  position: absolute;
+  left: 4px;
+  bottom: -6px;
+  border: 7px solid transparent;
+  border-top-color: #fff;
+  border-bottom: 0;
+  border-left: 0;
+}
+@keyframes duck-pop {
+  from {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+}
+@keyframes beak-lower {
+  0%,
+  30%,
+  60%,
+  100% {
+    transform: rotate(0deg);
+  }
+  15%,
+  45% {
+    transform: rotate(24deg);
+  }
+}
+@keyframes beak-upper {
+  0%,
+  30%,
+  60%,
+  100% {
+    transform: rotate(0deg);
+  }
+  15%,
+  45% {
+    transform: rotate(-10deg);
+  }
+}
+@keyframes bubble {
+  0% {
+    transform: scale(0) rotate(-12deg);
+    opacity: 0;
+  }
+  12% {
+    transform: scale(1.12) rotate(3deg);
+    opacity: 1;
+  }
+  20% {
+    transform: scale(1) rotate(0deg);
+  }
+  80% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-8px) scale(0.96);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .duck.quacking .duck-svg,
+  .duck.quacking .duck-beak-lower,
+  .duck.quacking .duck-beak-upper {
+    animation: none;
+  }
+  .duck-bubble {
+    animation-name: bubble-fade;
+  }
+}
+@keyframes bubble-fade {
+  0%,
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+.home-title {
+  margin: 6px 0 0;
+  font-size: calc(34px * var(--ts));
+  font-weight: 700;
+  letter-spacing: -0.5px;
+}
+.home-subtitle {
+  max-width: 320px;
+  margin: 0 0 18px;
+  color: var(--text-2);
+  font-size: calc(17px * var(--ts));
+  line-height: 1.35;
+}
+.home-steps {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.home-steps li {
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: var(--fill);
+  color: var(--text-2);
+  font-size: calc(13px * var(--ts));
+}
+
+/* ---------- banners: rounded cards under the bar ---------- */
+
+.error-banner,
+.notice-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px max(12px, env(safe-area-inset-right)) 8px max(12px, env(safe-area-inset-left));
+  padding: 10px 8px 10px 14px;
+  border-radius: 16px;
+  font-size: calc(15px * var(--ts));
+  overflow-wrap: anywhere;
+}
+.error-banner {
+  background: rgba(255, 59, 48, 0.12);
+  color: var(--danger-text);
+}
+.notice-banner {
+  background: rgba(52, 199, 89, 0.14);
+  color: var(--ok-text);
+}
+/* on Home the banner is the first thing on screen: keep it below the iOS status bar */
+#root > .error-banner,
+#root > .notice-banner {
+  margin-top: max(8px, env(safe-area-inset-top));
+}
+.error-banner span,
+.notice-banner span {
+  flex: 1;
+  min-width: 0;
+}
+.error-banner .btn,
+.notice-banner .btn {
+  min-height: 44px;
+  padding: 0 10px;
+  color: inherit;
+  font-weight: 600;
+  flex: none;
+}
+/* ✕ that closes any message */
+.note-close {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  padding: 0;
+}
+.error-banner,
+.notice-banner {
+  padding-top: 2px;
+  padding-bottom: 2px;
+}
+

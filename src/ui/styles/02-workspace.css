@@ -1,0 +1,738 @@
+/* ---------- toolbar ---------- */
+
+/* toolbar, progress and error banner stick together; the banner sits below the toolbar */
+.review-top {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 4px;
+  padding: 6px max(12px, env(safe-area-inset-right)) 6px max(12px, env(safe-area-inset-left));
+  padding-top: max(6px, env(safe-area-inset-top));
+  background: var(--card);
+  border-bottom: 1px solid var(--sep);
+}
+.toolbar > * {
+  flex: none;
+}
+.toolbar-text {
+  font-size: calc(16px * var(--ts));
+  font-weight: 600;
+}
+.toolbar-spacer {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.capsule {
+  flex: 0 1 auto;
+  min-width: 0;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--fill);
+  color: var(--text-2);
+  font-size: calc(14px * var(--ts));
+  font-weight: 600;
+  white-space: nowrap;
+}
+.toolbar > .capsule {
+  flex: 0 1 auto;
+}
+.capsule.flag {
+  background: rgba(255, 159, 10, 0.16);
+  color: var(--flag-text);
+}
+button.capsule {
+  cursor: pointer;
+}
+.capsule-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.capsule svg {
+  flex: none;
+}
+/* visually 36 px, tap area 44 px */
+button.capsule::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+}
+button.capsule.on {
+  background: var(--flag);
+  color: #fff;
+}
+
+.settings,
+.more-menu {
+  position: relative;
+}
+.settings-panel,
+.menu-panel {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 30;
+  width: min(300px, calc(100vw - 24px));
+  padding: 6px 16px;
+  background: var(--card);
+  border: 0;
+  border-radius: 16px;
+  box-shadow: var(--shadow-float);
+  text-align: left;
+}
+.menu-panel {
+  padding: 4px 16px;
+}
+.menu-section {
+  margin: 10px 2px 8px;
+  color: var(--text);
+  font-size: calc(14px * var(--ts));
+  font-weight: 700;
+}
+.menu-panel .tool-grid {
+  margin-bottom: 10px;
+}
+.menu-panel .tool-tile {
+  min-height: 70px;
+  font-size: calc(10.5px * var(--ts));
+}
+/* ⋯: the document's things as rows with an icon, in one rounded block */
+.menu-rows {
+  margin: 0 0 10px;
+  overflow: hidden;
+  border-radius: 16px;
+  background: var(--fill);
+}
+.menu-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 0 12px;
+  border: 0;
+  border-top: 1px solid color-mix(in srgb, var(--text) 8%, transparent);
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: calc(16px * var(--ts));
+  text-align: left;
+  cursor: pointer;
+}
+.menu-row:first-child {
+  border-top: 0;
+}
+.menu-row span:not(.menu-row-icon) {
+  flex: 1;
+}
+.menu-row-icon {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--accent);
+}
+.menu-row-chev {
+  color: var(--text-2);
+  opacity: 0.6;
+}
+.menu-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0 6px;
+  font-size: calc(17px * var(--ts));
+  font-weight: 700;
+}
+.menu-back {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--fill);
+  color: var(--text);
+  cursor: pointer;
+}
+.menu-panel.menu-floating {
+  position: fixed;
+  z-index: 60;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.menu-item {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font-size: calc(17px * var(--ts));
+  text-align: left;
+  cursor: pointer;
+}
+.menu-item:active {
+  opacity: 0.6;
+}
+.menu-sep {
+  height: 1px;
+  margin: 0 -16px;
+  background: var(--sep);
+}
+.switch-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  font-size: calc(17px * var(--ts));
+  cursor: pointer;
+}
+.switch-row input {
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+.settings-hint {
+  margin: 0 0 8px;
+  color: var(--text-2);
+  font-size: calc(13px * var(--ts));
+}
+
+/* ---------- progress: a thin bar under the toolbar and a pill counting the pages, over the pages ---------- */
+
+.progress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  z-index: 2;
+  height: 0;
+  pointer-events: none;
+}
+.progress-track {
+  height: 3px;
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  overflow: hidden;
+}
+.progress-fill {
+  position: relative;
+  height: 100%;
+  border-radius: 0 3px 3px 0;
+  background: var(--accent);
+  transition: width 0.35s cubic-bezier(0.2, 0.9, 0.3, 1);
+  overflow: hidden;
+}
+.progress-pill {
+  position: absolute;
+  left: 50%;
+  top: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: calc(100vw - 32px);
+  padding: 6px 14px 6px 8px;
+  border-radius: 999px;
+  background: var(--card);
+  box-shadow: var(--shadow-float);
+  color: var(--text);
+  font-size: calc(13px * var(--ts));
+  font-weight: 600;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  animation: progress-pill-in 0.32s cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+.progress-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
+}
+.progress-spin {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border: 2px solid color-mix(in srgb, var(--accent) 22%, transparent);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: progress-spin 0.8s linear infinite;
+}
+.progress-ok {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #34c759;
+  color: #fff;
+  animation: thumb-done-pop 0.36s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+.progress.done .progress-fill {
+  background: #34c759;
+}
+.progress.done .progress-fill::after {
+  animation: none;
+}
+/* when done, it stays a moment and then fades */
+.progress.done {
+  animation: progress-out 0.35s ease-in 1.6s forwards;
+}
+@keyframes progress-gleam {
+  to {
+    transform: translateX(100%);
+  }
+}
+@keyframes progress-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes progress-pill-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -8px) scale(0.92);
+  }
+}
+@keyframes progress-out {
+  to {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+/* each checked page: a small green ✓ that pops in */
+.thumb-done {
+  position: absolute;
+  right: 8px;
+  top: 8px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #34c759;
+  color: #fff;
+  box-shadow: 0 2px 6px rgba(90, 60, 20, 0.135);
+  animation: thumb-done-pop 0.36s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+@keyframes thumb-done-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .progress-fill::after,
+  .progress-pill,
+  .progress-ok,
+  .thumb-done {
+    animation: none;
+  }
+  .progress-spin {
+    animation-duration: 2.4s;
+  }
+}
+
+/* ---------- bottom action bar ---------- */
+
+.action-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 10;
+  display: flex;
+  gap: 10px;
+  padding: 10px max(16px, env(safe-area-inset-right)) 10px max(16px, env(safe-area-inset-left));
+  padding-bottom: max(10px, env(safe-area-inset-bottom));
+  background: var(--card);
+  border-top: 1px solid var(--sep);
+}
+.action-bar .btn {
+  flex: 1;
+  min-height: 50px;
+  font-size: calc(17px * var(--ts));
+}
+
+/* ---------- grid ---------- */
+
+.grid-wrap {
+  /* left padding holds the "+" before the first column */
+  padding: 14px max(12px, env(safe-area-inset-right)) calc(88px + env(safe-area-inset-bottom))
+    max(var(--col-gap), calc(env(safe-area-inset-left) + 12px));
+}
+.grid-note {
+  text-align: center;
+  color: var(--text-2);
+  font-size: calc(17px * var(--ts));
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(var(--grid-min, 130px), 1fr));
+  column-gap: var(--col-gap);
+  row-gap: var(--row-gap);
+}
+@media (max-width: 499px) {
+  .grid {
+    grid-template-columns: repeat(var(--grid-cols, 3), 1fr);
+  }
+}
+
+.cell {
+  position: relative;
+  min-width: 0;
+}
+
+/* the thumb is a white card; the page miniature sits inside it */
+.thumb {
+  position: relative;
+  display: block;
+  width: 100%;
+  padding: 6px;
+  border: 2px solid transparent;
+  border-radius: 12px;
+  background: var(--card);
+  box-shadow: var(--shadow);
+  cursor: pointer;
+  /* long press must start a drag, not text selection or the iOS callout */
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.thumb.flagged {
+  border-color: var(--flag);
+}
+.thumb.selected {
+  outline: 3px solid var(--accent);
+  outline-offset: 1px;
+}
+.thumb.dragging {
+  z-index: 5;
+}
+/* "Kolejność stron": the page held by the finger is lifted (bigger, a deep shadow, a slight tilt) */
+.cell:has(.thumb.dragging) {
+  z-index: 5;
+}
+.thumb.dragging .thumb-box {
+  transform: scale(1.08) rotate(-2deg);
+  /* the shadow follows the page, not its square box */
+  filter: drop-shadow(0 14px 16px rgba(0, 0, 0, 0.35));
+  transition:
+    transform 0.18s cubic-bezier(0.3, 1.4, 0.5, 1),
+    filter 0.18s ease;
+}
+.thumb .thumb-box {
+  transition:
+    transform 0.22s ease,
+    filter 0.22s ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  .thumb.dragging .thumb-box {
+    transform: none;
+  }
+}
+
+.thumb-box {
+  aspect-ratio: 1 / 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+/* max 88%: a portrait page rotated 90° (plus a few degrees of skew) still fits the square */
+.thumb-frame {
+  max-width: 88%;
+  max-height: 88%;
+  /* a slightly springy quarter turn, so a tap visibly turns the page */
+  transition: transform 0.38s cubic-bezier(0.34, 1.32, 0.64, 1);
+  pointer-events: none;
+}
+img.thumb-frame {
+  display: block;
+  box-shadow:
+    0 0 0 1px rgba(90, 60, 20, 0.06),
+    0 1px 3px rgba(90, 60, 20, 0.135);
+}
+.thumb-pending {
+  width: 62%;
+  height: 88%;
+  border-radius: 3px;
+  /* the empty page while its picture is made: a calm fill that slowly breathes (no light sweeping) */
+  background: var(--sep);
+  animation: thumb-breathe 1.6s ease-in-out infinite alternate;
+}
+@keyframes thumb-breathe {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.55;
+  }
+}
+@keyframes thumb-shimmer {
+  from {
+    background-position: 120% 0;
+  }
+  to {
+    background-position: -20% 0;
+  }
+}
+/* the finished picture fades in instead of popping */
+img.thumb-frame {
+  animation: thumb-in 0.35s ease-out;
+}
+@keyframes thumb-in {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .thumb-pending,
+  img.thumb-frame {
+    animation: none;
+  }
+}
+.thumb-error {
+  padding: 8px;
+  color: var(--danger);
+  font-size: calc(13px * var(--ts));
+  text-align: center;
+}
+
+.thumb-number {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  min-width: 22px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(28, 28, 30, 0.7);
+  color: #fff;
+  font-size: calc(12px * var(--ts));
+  font-weight: 600;
+  line-height: 18px;
+  text-align: center;
+}
+.flag-label {
+  position: absolute;
+  left: 50%;
+  top: -11px;
+  transform: translateX(-50%);
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--flag);
+  color: #fff;
+  font-size: calc(11px * var(--ts));
+  font-weight: 700;
+  line-height: 18px;
+  white-space: nowrap;
+}
+.auto-icon {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #fff;
+}
+.check {
+  position: absolute;
+  right: 8px;
+  top: 8px;
+  width: 26px;
+  height: 26px;
+  line-height: 22px;
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+  background: var(--card);
+  color: #fff;
+  font-weight: 700;
+  text-align: center;
+}
+.check.on {
+  background: var(--accent);
+}
+
+/* "+" fills the column gap (or left padding) before each page: 28 px wide, 44 px tall tap area */
+.insert-btn {
+  position: absolute;
+  z-index: 2;
+  top: 50%;
+  left: calc(-1 * var(--col-gap));
+  width: var(--col-gap);
+  height: 44px;
+  margin-top: -22px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  font-size: calc(26px * var(--ts));
+  font-weight: 200;
+  line-height: 44px;
+  text-align: center;
+  cursor: pointer;
+}
+
+.add-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 120px;
+  border: 2px dashed var(--sep);
+  border-radius: 12px;
+  background: transparent;
+  color: var(--accent);
+  font-size: calc(15px * var(--ts));
+  cursor: pointer;
+}
+.add-plus {
+  font-size: calc(32px * var(--ts));
+  font-weight: 200;
+  line-height: 1;
+}
+
+/* ---------- home: restore ---------- */
+
+.home-restore {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+/* ---------- diagnostics ---------- */
+
+.diag {
+  min-height: 100vh;
+  min-height: 100dvh;
+  min-height: var(--app-h, 100dvh);
+  display: flex;
+  flex-direction: column;
+}
+.diag-bar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+.diag-bar {
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+.diag-title {
+  flex: 1 1 0;
+  min-width: 0;
+  margin: 0;
+  font-size: calc(20px * var(--ts));
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* Kopiuj / Udostępnij sit on their own row so Zamknij is always reachable */
+.diag-actions {
+  flex: 1 0 100%;
+  display: flex;
+  gap: 8px;
+}
+.diag-report {
+  flex: 1;
+  margin: 12px;
+  padding: 14px;
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+  border-radius: 16px;
+  background: var(--card);
+  box-shadow: var(--shadow);
+  font-size: calc(13px * var(--ts));
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+/* floating card above the safe area */
+.update-prompt {
+  position: fixed;
+  left: 50%;
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  padding: 6px 6px 6px 16px;
+  border-radius: 16px;
+  background: var(--card);
+  color: var(--text);
+  font-size: calc(15px * var(--ts));
+  box-shadow: var(--shadow-float);
+}
+.update-prompt .btn {
+  min-height: 44px;
+  font-weight: 600;
+}
+/* keep the prompt above the bottom action bar on the review screen */
+body:has(.action-bar) .update-prompt {
+  bottom: calc(84px + env(safe-area-inset-bottom));
+}
+
+/* built-in browser of Messenger/Facebook/Instagram: downloads don't work there */
+.inapp-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 8px max(12px, env(safe-area-inset-right)) 8px max(12px, env(safe-area-inset-left));
+  padding: 10px 12px 10px 14px;
+  border-radius: 16px;
+  background: rgba(255, 159, 10, 0.16);
+  color: var(--flag-text);
+  font-size: calc(15px * var(--ts));
+  overflow-wrap: anywhere;
+}
+#root > .inapp-banner {
+  margin-top: max(8px, env(safe-area-inset-top));
+}
+.inapp-text {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+.inapp-text p {
+  margin: 0;
+}
+.inapp-text p + p {
+  margin-top: 4px;
+  font-weight: 600;
+}
+.inapp-banner .btn {
+  min-height: 44px;
+  flex: none;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+}
+

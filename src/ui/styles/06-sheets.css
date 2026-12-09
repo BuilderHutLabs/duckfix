@@ -1,0 +1,1256 @@
+/* ---------- "Twoje podpisy" ---------- */
+.sig-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 10px;
+  margin: 4px 0 12px;
+}
+.sig-tile {
+  position: relative;
+}
+.sig-pick {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 12px 8px 8px;
+  border: 1px solid var(--sep);
+  border-radius: 16px;
+  background: #fff;
+  color: #1c1c1e;
+  font: inherit;
+  font-size: calc(13px * var(--ts));
+  font-weight: 600;
+  cursor: pointer;
+}
+.sig-pick img {
+  width: 100%;
+  height: 56px;
+  object-fit: contain;
+}
+.sig-remove {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--fill);
+  color: var(--text);
+  box-shadow: 0 1px 4px rgba(90, 60, 20, 0.15);
+  cursor: pointer;
+}
+.sig-all {
+  width: 100%;
+  margin-bottom: 4px;
+}
+.sig-local {
+  margin-top: 8px;
+  text-align: center;
+}
+
+/* a photo still being written: a small spinner over its picture */
+.live-camera-thumb.saving::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 18px;
+  height: 18px;
+  border: 2px solid rgba(255, 255, 255, 0.5);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: live-camera-spin 0.8s linear infinite;
+}
+@keyframes live-camera-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.live-camera-done:disabled {
+  opacity: 0.75;
+}
+
+/* ---------- "Moje dokumenty" ---------- */
+.docs-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin: 2px 2px 12px;
+  text-align: left;
+}
+.docs-head-text {
+  flex: 1;
+  min-width: 0;
+}
+/* list / grid: two small icon buttons, the chosen one white with the accent */
+.docs-view {
+  flex: none;
+  margin-top: 2px;
+}
+.docs-view button {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  min-height: 32px;
+  color: var(--text-2);
+}
+.docs-view button[aria-pressed='true'] {
+  color: var(--accent);
+}
+.docs-title {
+  margin: 0;
+  font-size: calc(24px * var(--ts));
+  font-weight: 700;
+  letter-spacing: -0.3px;
+}
+.docs-summary {
+  margin: 2px 0 0;
+  color: var(--text-2);
+  font-size: calc(13px * var(--ts));
+}
+.docs-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 42px;
+  padding: 0 12px;
+  border-radius: 16px;
+  background: var(--fill);
+  color: var(--text-2);
+}
+.docs-search input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: calc(15px * var(--ts));
+  outline: none;
+}
+.docs-sort {
+  display: flex;
+  gap: 6px;
+  margin: 10px 0 2px;
+}
+.docs-sort button {
+  height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--fill);
+  color: var(--text);
+  font: inherit;
+  font-size: calc(13px * var(--ts));
+  font-weight: 600;
+  cursor: pointer;
+}
+.docs-sort-dir {
+  margin-left: 4px;
+  font-weight: 700;
+}
+.docs-sort button[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  color: var(--accent);
+}
+.docs-group {
+  margin: 14px 2px 2px;
+  color: var(--text-2);
+  font-size: calc(12px * var(--ts));
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  text-align: left;
+  text-transform: uppercase;
+  list-style: none;
+}
+.docs-none {
+  margin-top: 18px;
+  text-align: center;
+}
+.docs-list {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+}
+.doc-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid color-mix(in srgb, var(--text) 10%, transparent);
+}
+.doc-row:last-child,
+.doc-row:has(+ .docs-group) {
+  border-bottom: 0;
+}
+.doc-open {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 2px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.doc-thumb {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 60px;
+  overflow: hidden;
+  border-radius: 12px;
+  background: #fff;
+  color: #888;
+  box-shadow: 0 1px 4px rgba(90, 60, 20, 0.188);
+}
+.doc-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+}
+.doc-text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.doc-pages {
+  position: absolute;
+  right: 3px;
+  bottom: 3px;
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: rgba(20, 20, 25, 0.78);
+  color: #fff;
+  font-size: calc(9.5px * var(--ts));
+  font-weight: 700;
+  line-height: 1.3;
+}
+/* a long name gets two lines before it is cut */
+.doc-text strong {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: calc(15px * var(--ts));
+  line-height: 1.25;
+  word-break: break-word;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+/* the grid: two columns of big thumbnails, the name and date under each */
+.docs-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 12px;
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+}
+.docs-grid .docs-group {
+  grid-column: 1 / -1;
+  margin: 6px 2px -4px;
+}
+.doc-card {
+  position: relative;
+  min-width: 0;
+}
+.doc-card-open {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.doc-card-thumb {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 170px;
+  margin-bottom: 5px;
+  overflow: hidden;
+  border-radius: 16px;
+  background: #fff;
+  color: #888;
+  box-shadow: 0 2px 10px rgba(90, 60, 20, 0.135);
+}
+.doc-card-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+}
+.doc-card-pages {
+  position: absolute;
+  right: 7px;
+  bottom: 7px;
+  padding: 2px 7px;
+  border-radius: 12px;
+  background: rgba(20, 20, 25, 0.78);
+  color: #fff;
+  font-size: calc(11.5px * var(--ts));
+  font-weight: 700;
+  line-height: 1.4;
+}
+.doc-card-name {
+  overflow: hidden;
+  padding: 0 2px;
+  font-size: calc(14px * var(--ts));
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.doc-card-meta {
+  padding: 0 2px;
+  color: var(--text-2);
+  font-size: calc(12px * var(--ts));
+}
+/* ⋯ on the thumbnail's top right corner */
+.doc-card .doc-more {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 32px;
+  height: 32px;
+  background: rgba(255, 255, 255, 0.92);
+  color: #333;
+  box-shadow: 0 1px 4px rgba(90, 60, 20, 0.188);
+}
+/* 44 px tap target */
+.doc-card .doc-more::after {
+  content: '';
+  position: absolute;
+  inset: -6px;
+}
+.doc-card .doc-more[aria-expanded='true'] {
+  background: #fff;
+}
+
+/* ⋯ of a document: its actions in a sheet */
+.doc-actions-backdrop {
+  z-index: 70;
+}
+.doc-actions {
+  text-align: left;
+}
+.doc-actions-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 2px 14px;
+  border-bottom: 1px solid var(--sep);
+}
+.doc-quick {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(68px, 1fr));
+  gap: 8px;
+  margin: 12px 0 6px;
+}
+.doc-quick button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 12px 2px 10px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--fill);
+  color: var(--text);
+  font: inherit;
+  font-size: calc(11.5px * var(--ts));
+  font-weight: 600;
+  cursor: pointer;
+}
+.doc-quick button svg {
+  color: var(--accent);
+}
+.doc-more-list button {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 13px 6px;
+  border: 0;
+  border-top: 1px solid var(--sep);
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: calc(16px * var(--ts));
+  text-align: left;
+  cursor: pointer;
+}
+.doc-more-list button:first-child {
+  border-top: 0;
+}
+/* "Przenieś do folderu": the folder it is in is marked; "Nowy folder" in the accent */
+.doc-more-list button.on,
+.doc-more-list button.on svg,
+.doc-more-list button.accent,
+.doc-more-list button.accent svg {
+  color: var(--accent);
+}
+.doc-more-list button.on,
+.doc-more-list button.accent {
+  font-weight: 700;
+}
+.doc-move-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.folder-sheet-head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 0 2px 10px;
+  border-bottom: 1px solid var(--sep);
+  text-align: left;
+}
+.folder-sheet-head h3 {
+  margin: 0;
+  font-size: calc(18px * var(--ts));
+}
+.folder-sheet-head span {
+  overflow: hidden;
+  color: var(--text-2);
+  font-size: calc(13px * var(--ts));
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* folders on the "Moje dokumenty" list: rows like the documents', a folder tile in place of the page */
+.docs-folders {
+  margin-bottom: 6px;
+}
+.folder-tile {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--accent) 13%, transparent);
+  color: var(--accent);
+}
+.folder-row .doc-open {
+  padding: 8px 2px;
+}
+.folder-row .doc-text {
+  flex: 1;
+}
+.folder-chevron {
+  flex: none;
+  display: grid;
+  margin-right: 8px;
+  color: var(--text-2);
+}
+.folders-more {
+  list-style: none;
+}
+.folders-link {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 2px;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-size: calc(14px * var(--ts));
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+.folders-more + .folders-more .folders-link {
+  border-top: 1px solid color-mix(in srgb, var(--text) 10%, transparent);
+}
+/* in a folder: "‹ Moje dokumenty" above its name, its ⋯ beside the view switch */
+.docs-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin: 0 0 2px -6px;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-size: calc(14px * var(--ts));
+  font-weight: 600;
+  cursor: pointer;
+}
+.docs-folder-more {
+  margin-top: 2px;
+}
+.doc-more-list button svg {
+  color: var(--text-2);
+}
+.doc-more-list button.danger,
+.doc-more-list button.danger svg {
+  color: var(--danger);
+}
+.doc-text span {
+  font-size: calc(12.5px * var(--ts));
+  color: var(--text-2);
+}
+.doc-more {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--text-2);
+  cursor: pointer;
+}
+.doc-more[aria-expanded='true'] {
+  background: color-mix(in srgb, var(--text) 10%, transparent);
+}
+.doc-menu {
+  position: absolute;
+  z-index: 3;
+  top: calc(100% - 8px);
+  right: 4px;
+  min-width: 190px;
+  padding: 6px 0;
+  border: 1px solid var(--sep);
+  border-radius: 16px;
+  background: var(--pv-float);
+  box-shadow: var(--shadow-float);
+}
+.doc-menu.up {
+  top: auto;
+  bottom: calc(100% - 8px);
+}
+.doc-menu button {
+  display: block;
+  width: 100%;
+  padding: 11px 16px;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: calc(15px * var(--ts));
+  text-align: left;
+  cursor: pointer;
+}
+.doc-menu button.danger {
+  color: var(--danger);
+}
+
+/* ---------- "Pieczątki" ---------- */
+.stamp-controls {
+  display: flex;
+  flex-wrap: wrap; /* the date goes under the inks when the phone is narrow */
+  align-items: stretch;
+  gap: 8px;
+  margin: 2px 0 12px;
+}
+.stamp-controls .stamp-inks {
+  flex: 1 1 240px;
+  margin: 0;
+}
+.stamp-controls .stamp-date {
+  flex: 1 1 170px;
+  justify-content: space-between;
+  min-height: 44px;
+}
+.stamp-date {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 10px;
+  border-radius: 16px;
+  background: var(--fill);
+  font-size: calc(13px * var(--ts));
+  color: var(--text-2);
+}
+.stamp-date input {
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: calc(14px * var(--ts));
+  font-weight: 600;
+  color-scheme: light dark;
+}
+.stamp-date-sheet .stamp-date {
+  justify-content: space-between;
+  min-height: 48px;
+  margin: 4px 0 8px;
+  font-size: calc(15px * var(--ts));
+}
+.stamp-section {
+  margin: 0 0 6px;
+  font-size: calc(12px * var(--ts));
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-2);
+}
+.stamp-own {
+  margin-bottom: 12px;
+}
+.stamp-own-row {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  padding: 8px 8px 2px 0;
+}
+.stamp-own-tile {
+  position: relative;
+  flex: none;
+  width: 130px;
+}
+.stamp-own-tile .stamp-pick {
+  width: 100%;
+}
+.stamp-own-tile .sig-remove {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+}
+.stamp-own-add {
+  width: 100%;
+  margin-top: 12px;
+}
+.stamp-inks {
+  display: flex;
+  gap: 6px;
+  margin: 2px 0 12px;
+  padding: 4px;
+  border-radius: 16px;
+  background: var(--fill);
+}
+.stamp-ink {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 8px 0;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: calc(14px * var(--ts));
+  font-weight: 600;
+  cursor: pointer;
+}
+.stamp-ink[aria-pressed='true'] {
+  background: var(--card);
+  box-shadow: var(--shadow);
+}
+.stamp-ink-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #c8102e;
+}
+.stamp-ink.blue .stamp-ink-dot {
+  background: #1f4aa8;
+}
+.stamp-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.stamp-pick {
+  display: grid;
+  place-items: center;
+  min-height: 86px;
+  padding: 10px;
+  border: 1px solid var(--sep);
+  border-radius: 16px;
+  background: #fff; /* stamps are seen on paper */
+  cursor: pointer;
+}
+.stamp-pick:first-child {
+  grid-column: 1 / -1;
+}
+.stamp-pick img {
+  max-width: 100%;
+  max-height: 74px;
+}
+.stamp-pick:first-child img {
+  max-height: 104px;
+}
+.stamp-all {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+  font-size: calc(15px * var(--ts));
+}
+.stamp-all input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--accent);
+}
+
+/* ---------- "Rozmiar pliku" ---------- */
+.size-options {
+  display: grid;
+  /* four sizes (with "Własny limit"): two rows of two */
+  grid-template-columns: repeat(2, 1fr);
+  gap: 4px;
+  padding: 4px;
+  border-radius: 16px;
+  background: var(--fill);
+}
+.size-options button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  min-height: 48px;
+  padding: 6px 4px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+/* "Własny limit": the MB field under the sizes */
+.size-custom {
+  margin-top: 8px;
+}
+.size-custom input {
+  width: 96px;
+}
+.size-options button strong {
+  font-size: calc(13.5px * var(--ts));
+  font-weight: 650;
+  line-height: 1.15;
+}
+.size-options button span {
+  font-size: calc(11.5px * var(--ts));
+  color: var(--text-2);
+}
+.size-options button[aria-pressed='true'] {
+  background: var(--card);
+  box-shadow: var(--shadow);
+}
+.size-options button[aria-pressed='true'] strong {
+  color: var(--accent);
+}
+.size-hint {
+  display: block;
+  margin-top: 6px;
+}
+
+/* a tool is chosen: the other items let the finger through (a tick inside a big square) */
+.mark-item.through,
+.stamp.passive {
+  pointer-events: none;
+}
+
+/* "Więcej opcji" in the save window */
+.save-more {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 46px;
+  margin-top: 4px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--fill);
+  color: var(--text);
+  font: inherit;
+  font-size: calc(15px * var(--ts));
+  font-weight: 600;
+  cursor: pointer;
+}
+.save-more-chev {
+  color: var(--text-2);
+  transition: transform 0.2s ease;
+}
+.save-more[aria-expanded='true'] .save-more-chev {
+  transform: rotate(180deg);
+}
+.save-more-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  animation: save-more-in 0.18s ease-out;
+}
+@keyframes save-more-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+/* "Strony" → Zakres: od [ ] do [ ]; Wpisz: numbers */
+.pages-span {
+  display: flex;
+  gap: 10px;
+  margin-top: 8px;
+}
+.pages-span label {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: calc(14px * var(--ts));
+  color: var(--text-2);
+}
+.pages-span input {
+  width: 100%;
+  min-width: 0;
+  text-align: center;
+}
+.pages-typed {
+  margin-top: 8px;
+}
+
+/* "Więcej": the rarer tools as tiles over the row */
+/* "Więcej": a card floating over the page above the tool row (like "Szybko wstaw"), so the page keeps its size */
+.more-host {
+  position: absolute;
+  left: max(12px, env(safe-area-inset-left));
+  right: max(12px, env(safe-area-inset-right));
+  bottom: calc(100% + 12px);
+  z-index: 5;
+}
+.edit-more {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  padding: 12px;
+  border-radius: 24px;
+  background: var(--pv-float);
+  box-shadow:
+    0 18px 44px rgba(90, 60, 20, 0.18),
+    0 0 0 1px rgba(90, 60, 20, 0.05);
+  touch-action: none;
+  transform-origin: 85% 100%;
+  animation: more-pop 0.26s cubic-bezier(0.25, 1.25, 0.5, 1);
+}
+@keyframes more-pop {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.94);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .edit-more {
+    animation: none;
+  }
+}
+.edit-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 62px;
+  padding: 8px 4px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--pv-chip);
+  color: var(--pv-text);
+  font: inherit;
+  font-size: calc(12px * var(--ts));
+  cursor: pointer;
+}
+.edit-tile[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  color: var(--accent);
+  font-weight: 700;
+}
+
+/* "Kod QR" */
+.qr-sheet .segmented {
+  margin-bottom: 4px;
+}
+.qr-row {
+  display: flex;
+  gap: 8px;
+}
+.qr-row .sheet-field {
+  flex: 1;
+  min-width: 0;
+}
+.qr-preview {
+  display: grid;
+  place-items: center;
+  min-height: 150px;
+  margin: 6px 0 2px;
+  border-radius: 16px;
+  background: var(--fill);
+}
+.qr-preview img {
+  width: 140px;
+  height: 140px;
+  image-rendering: pixelated;
+  border-radius: 12px;
+}
+
+/* the tool panel is swiped down (put away) or up (unfold) with a finger */
+.edit-tools .edit-grip {
+  touch-action: none;
+}
+
+/* camera: the photos of the series (a tap on the counter) */
+button.live-camera-thumb {
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.shots-review {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  padding: max(12px, env(safe-area-inset-top)) 14px max(14px, env(safe-area-inset-bottom));
+  background: rgba(0, 0, 0, 0.92);
+  color: #fff;
+  animation: preview-fade 0.18s ease-out;
+}
+.shots-review-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.shots-review-top h2 {
+  margin: 0;
+  font-size: calc(18px * var(--ts));
+}
+.shots-review-back {
+  font-size: calc(26px * var(--ts));
+  line-height: 1;
+}
+.shots-grid {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  align-content: start;
+  gap: 10px;
+  overflow-y: auto;
+}
+.shot-tile {
+  position: relative;
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  border-radius: 12px;
+  background: #222;
+}
+.shot-tile img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.shot-no {
+  position: absolute;
+  left: 6px;
+  bottom: 6px;
+  min-width: 22px;
+  padding: 1px 6px;
+  border-radius: 16px;
+  background: rgba(0, 0, 0, 0.6);
+  font-size: calc(12px * var(--ts));
+  font-weight: 700;
+  text-align: center;
+}
+.shot-remove {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.65);
+  color: #fff;
+  font-size: calc(15px * var(--ts));
+  cursor: pointer;
+}
+.shots-hint {
+  margin: 10px 0 0;
+  font-size: calc(13px * var(--ts));
+  opacity: 0.75;
+  text-align: center;
+}
+
+/* ---------- camera, look A: the app's colours (light or dark theme), a glass panel at the bottom ---------- */
+.live-camera {
+  --cam-panel: color-mix(in srgb, var(--card) 86%, transparent);
+  --cam-text: var(--text);
+  --cam-text-2: var(--text-2);
+  --cam-chip: var(--fill);
+}
+.live-camera-top {
+  align-items: flex-start;
+  gap: 8px;
+  padding: calc(10px + env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 0 max(12px, env(safe-area-inset-left));
+}
+.live-camera-btn {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  background: var(--cam-panel);
+  color: var(--cam-text);
+  font-size: calc(17px * var(--ts));
+  box-shadow: 0 2px 10px rgba(90, 60, 20, 0.225);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+.live-camera-btn[aria-pressed='true'] {
+  background: var(--accent);
+  color: #fff;
+}
+.live-camera-hint {
+  position: static;
+  transform: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin: 3px auto 0;
+  max-width: calc(100% - 110px);
+  padding: 8px 13px;
+  border-radius: 24px;
+  background: var(--cam-panel);
+  color: var(--cam-text);
+  font-size: calc(13px * var(--ts));
+  font-weight: 600;
+  line-height: 1.25;
+  box-shadow: 0 2px 10px rgba(90, 60, 20, 0.225);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+.live-camera-hint-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--cam-text-2);
+}
+.live-camera-hint.counting .live-camera-hint-dot {
+  background: var(--accent);
+  animation: cam-pulse 0.9s ease-in-out infinite;
+}
+@keyframes cam-pulse {
+  50% {
+    transform: scale(1.5);
+    opacity: 0.6;
+  }
+}
+.live-camera-step {
+  top: calc(64px + env(safe-area-inset-top));
+  background: var(--cam-panel);
+  color: var(--cam-text);
+  box-shadow: 0 2px 10px rgba(90, 60, 20, 0.225);
+}
+/* the found sheet: a faint shape and four corner marks in the app's colour */
+.live-camera-outline polygon {
+  fill: color-mix(in srgb, var(--accent) 10%, transparent);
+  stroke: color-mix(in srgb, var(--accent) 45%, transparent);
+  stroke-width: 1.5;
+}
+.live-camera-outline.hold polygon,
+.live-camera-outline.ready polygon {
+  fill: color-mix(in srgb, var(--accent) 22%, transparent);
+}
+.live-camera-outline .live-camera-corner {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.45));
+}
+/* one glass panel: the modes over the row (picture, shutter, Gotowe) */
+.live-camera-panel {
+  position: absolute;
+  left: max(10px, env(safe-area-inset-left));
+  right: max(10px, env(safe-area-inset-right));
+  bottom: calc(12px + env(safe-area-inset-bottom));
+  padding: 8px 10px 12px;
+  border-radius: 24px;
+  background: var(--cam-panel);
+  color: var(--cam-text);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.38);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+}
+.live-camera-panel .live-camera-modes {
+  position: static;
+  display: flex;
+  gap: 2px;
+  margin: 0 0 10px;
+  padding: 3px;
+  border-radius: 16px;
+  background: var(--cam-chip);
+  transform: none;
+}
+.live-camera-panel .live-camera-modes button {
+  flex: 1;
+  min-width: 0;
+  padding: 7px 2px;
+  border: 0;
+  border-radius: 16px;
+  background: none;
+  color: var(--cam-text-2);
+  font: inherit;
+  font-size: calc(12.5px * var(--ts));
+  font-weight: 600;
+  text-shadow: none;
+  cursor: pointer;
+}
+.live-camera-panel .live-camera-modes button[aria-pressed='true'] {
+  background: var(--card);
+  color: var(--accent);
+  box-shadow: 0 1px 4px rgba(90, 60, 20, 0.135);
+}
+.live-camera-panel .live-camera-bottom {
+  position: static;
+  padding: 0 4px;
+  background: none;
+}
+.live-camera-panel .live-camera-shutter {
+  position: relative;
+  width: 70px;
+  height: 70px;
+  border: 0;
+  background: var(--cam-chip);
+  box-shadow: none;
+}
+.live-camera-panel .live-camera-shutter::after {
+  content: '';
+  position: absolute;
+  inset: 6px;
+  border-radius: 50%;
+  background: #fff; /* white in both themes, like a camera's shutter */
+  box-shadow: 0 1px 6px rgba(90, 60, 20, 0.188);
+}
+.live-camera-panel .live-camera-shutter .live-camera-progress {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: conic-gradient(var(--accent) calc(var(--p, 0) * 1turn), transparent 0);
+}
+.live-camera-panel .live-camera-thumb {
+  width: 46px;
+  height: 58px;
+  border: 2px solid var(--card);
+  border-radius: 12px;
+  box-shadow:
+    4px -4px 0 -1px var(--cam-panel),
+    4px -4px 0 1px color-mix(in srgb, var(--text) 18%, transparent);
+}
+.live-camera-panel .live-camera-thumb img {
+  border-radius: 12px;
+}
+.live-camera-panel .live-camera-count {
+  background: var(--accent);
+  color: #fff;
+}
+.live-camera-panel .live-camera-done {
+  justify-self: end;
+  padding: 11px 14px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--primary-bg);
+  color: var(--primary-text);
+  font: inherit;
+  font-size: calc(14px * var(--ts));
+  font-weight: 700;
+  box-shadow: 0 3px 10px color-mix(in srgb, var(--accent) 40%, transparent);
+}
+.live-camera-panel .live-camera-side {
+  background: var(--cam-chip);
+  color: var(--cam-text);
+  font-size: calc(12.5px * var(--ts));
+  font-weight: 600;
+}
+.live-camera-panel span.live-camera-side {
+  background: none;
+}
+.live-camera-panel .live-camera-done {
+  white-space: nowrap;
+}
+@media (max-width: 350px) {
+  .live-camera-panel .live-camera-done {
+    padding: 10px 10px;
+    font-size: calc(13px * var(--ts));
+  }
+  .live-camera-panel .live-camera-shutter {
+    width: 62px;
+    height: 62px;
+  }
+}
+
+/* the home panel follows a pulling finger and springs back (useSpringPull) */
+.home-panel {
+  translate: 0 var(--pull, 0px);
+  transition: translate 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+  touch-action: pan-x;
+}
+.home-panel.pulling {
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .home-panel {
+    transition: translate 0.2s ease-out;
+  }
+}
+
+/* ---------- camera, "Paragon" photo by photo: the bottom of the last part, see-through at the top ---------- */
+.receipt-ghost {
+  position: absolute;
+  overflow: hidden;
+  opacity: 0.45;
+  pointer-events: none;
+  border-bottom: 2px dashed var(--accent);
+}
+.receipt-ghost img {
+  position: absolute;
+  left: 0;
+  display: block;
+}
+.live-camera-hint.warn {
+  background: #ff922b;
+  color: #fff;
+}
+.live-camera-hint.warn .live-camera-hint-dot {
+  background: #fff;
+}
+

@@ -2,10 +2,8 @@ import type { ScanFilter } from '../scan/enhance';
 import { storageKey } from '../config';
 import { currentLanguage, formatSize, type Lang } from '../i18n';
 import type { OcrEngine } from '../export/ocr';
-import { exportImages } from '../export/images';
-import { pageLines, pageText, pdfWords } from '../export/pageText';
-import { WM_DEFAULTS, WM_OPACITY, watermarkLine, watermarkPng, type WatermarkOptions, type WatermarkSpec } from '../export/watermark';
-import { findPersonal, type OcrLine, type PersonalKind } from '../edit/personal';
+import { WM_DEFAULTS, watermarkLine, type WatermarkOptions, type WatermarkSpec } from '../export/watermark';
+import { findPersonal } from '../edit/personal';
 import { loadExportOptions, saveExportOptions, sizeLimit, sizeStart, type ExportOptions } from '../export/options';
 import { createContext, createElement, useContext, useMemo, useSyncExternalStore, type ReactNode } from 'react';
 import {
@@ -39,258 +37,31 @@ import {
 import { bringToFront, sendToBack, setLocked } from '../edit/layers';
 import { fixLines, type FixLine } from '../edit/fixText';
 import { createHistory, type History } from '../model/history';
-import { importFiles, type ImportOptions, type SourceFile } from '../import/importFiles';
+import type { SourceFile } from '../import/importFiles';
 import { ImportError } from '../import/errors';
-import { forgetPdf, releaseCanvas, renderPage } from '../imaging/render';
-import { ANALYSIS_MAX_SIDE, analyzePages, canvasToGrayImage, type PageAnalysis } from '../pipeline/analyze';
+import { releaseCanvas, renderPage } from '../imaging/render';
+import { ANALYSIS_MAX_SIDE, canvasToGrayImage, type PageAnalysis } from '../pipeline/analyze';
 import type { OrientationDetector } from '../orientation/detector';
 import { DEFAULT_THRESHOLDS } from '../orientation/policy';
 import { LockedPdfError, exportFileName } from '../export/fileName';
 import { BackupError, backupFileName, collectBackup, readBackup, restoreBackup, writeBackup } from '../storage/backup';
 import { STORAGE_NS } from '../config';
 import { guard, isAbort } from '../export/guard';
+import { MAX_LEVEL } from '../export/rasterize';
+import { pdfFile } from '../export/share';
+import { createMetrics } from '../diagnostics/metrics';
+import { withFooter, type FooterWords } from '../edit/footer';
+import { docNameFrom, sizeOf, type DocMeta } from '../storage/library';
+import { THUMB_VERSION } from '../storage/docThumb';
+import { strings } from './strings';
+import { SHEET_TOOLS, type AppState, type FoundPersonal, type Tool } from './storeTypes';
+import { browserDeps, type StoreDeps } from './storeDeps';
+
+export * from './storeTypes';
+export type { StoreDeps } from './storeDeps';
 
 /** Longest wait for OCR to start before saving without searchable text. */
 const OCR_START_MS = 60_000;
-import { MAX_LEVEL, browserOverlay, browserRasterizer, pageShape } from '../export/rasterize';
-import { canShareFiles, downloadFile, pdfFile, prefersShareSheet, shareOrDownload } from '../export/share';
-import { createMetrics } from '../diagnostics/metrics';
-import { withFooter, type FooterWords } from '../edit/footer';
-import { docNameFrom, indexedDbLibrary, sizeOf, type DocLibrary, type DocMeta, type Folder } from '../storage/library';
-import { docThumbnail, THUMB_VERSION } from '../storage/docThumb';
-import { strings } from './strings';
-
-export type Phase = 'home' | 'analyzing' | 'review';
-
-/** "Narzędzia PDF": what the user set out to do (a tile on the start screen, or ⋯ in the editor). */
-/** A note of the review screen: what it is (colour), a title, a line under it, the saved file. */
-/** "Zamaż dane": one piece of personal data found, where it is. */
-export interface FoundPersonal {
-  pageId: string;
-  kind: PersonalKind;
-  box: Box;
-}
-
-export interface NoticeCard {
-  notice: string;
-  kind: 'success' | 'info' | 'warn';
-  title: string;
-  detail?: string;
-  file?: File;
-  /** "Cofnij" on the note takes the change back (pages removed). */
-  undo?: boolean;
-}
-
-export type Tool =
-  | 'fix'
-  | 'compress'
-  | 'encrypt'
-  | 'merge'
-  | 'split'
-  | 'number'
-  | 'text'
-  | 'create'
-  | 'idcopy'
-  | 'fixtext'
-  | 'delete'
-  | 'reorder'
-  | 'convert'
-  | 'unlock'
-  | 'redact'
-  | 'sign';
-/** Tools shown as the save sheet with only their part of it. */
-export const SHEET_TOOLS: readonly Tool[] = ['compress', 'encrypt', 'split', 'convert'];
-
-export interface AppState {
-  phase: Phase;
-  doc: Doc;
-  sources: Map<string, SourceFile>;
-  progress: { done: number; total: number };
-  selection: Set<string>;
-  selecting: boolean;
-  /** "Obróć": a tap turns the page (with `selecting`: picked pages are turned together). */
-  rotating: boolean;
-  filterFlagged: boolean;
-  /** Page shown in the full-screen preview. */
-  previewId: string | null;
-  /** The preview opens straight in "Edytuj" with this tool ("Popraw tekst" from the start screen). */
-  previewTool: 'fixText' | 'sign' | 'cover' | null;
-  /** "Podpisz": after signing, the save sheet comes up as the preview closes. */
-  signFlow: boolean;
-  /** "Popraw tekst" on a document of many pages: the page is chosen first (a tap in the grid). */
-  fixPick: boolean;
-  /** When a file was last saved or shared (the main button ticks): a time, or 0. */
-  savedAt: number;
-  /** "Kompresuj": how big the file was and is, shown under its notice (counting down). */
-  sizeChange: { from: number; to: number; notice: string } | null;
-  /** How the current notice is shown: a title, a short line under it, its kind, and the file it is about. */
-  noticeCard: NoticeCard | null;
-  canUndo: boolean;
-  canRedo: boolean;
-  busy: 'opening' | 'exporting' | 'backup' | null;
-  /** What the last "Kopia zapasowa" did, shown in the settings (the start screen has no notes); its file to share. */
-  backupNote: { kind: 'success' | 'error'; title: string; detail?: string; file?: File } | null;
-  /** Pages written so far while exporting. */
-  /** `shrink`: the file came out too big and is being saved again smaller. */
-  exportProgress: { done: number; total: number; ocr: boolean; shrink?: boolean } | null;
-  /** Exported PDF waiting for the user's tap on "Udostępnij / Zapisz". */
-  exportReady: File | File[] | null;
-  /** The ready file came from "Wyślij" (the button says so); else from saving on iPhone/iPad. */
-  exportSend: boolean;
-  /** "Wyślij" is offered (the phone's share menu takes files). */
-  canShareFiles: boolean;
-  /** "Zapisz PDF" opened the save options sheet. */
-  saveSheetOpen: boolean;
-  /** The ⋯ menu is open (the duck's tips keep quiet meanwhile). */
-  menuOpen: boolean;
-  /** Pages the save sheet saves (select mode); null = the whole document. */
-  saveSheetIds: string[] | null;
-  /** "Podziel": the pages of each new file, chosen on the Podziel screen (the save sheet saves them). */
-  splitParts: string[][] | null;
-  /** Camera photo waiting on the crop screen. */
-  scanPhoto: File | null;
-  /** More camera photos waiting for the crop screen after this one (several pages in a row). */
-  scanQueue: File[];
-  /** How many photos this crop round has in all (for "Zdjęcie 2 z 3"). */
-  scanTotal: number;
-  /** Photos of the round that are the front and back of a card ("Dowód"): together they become one page. */
-  scanCardFiles: File[];
-  /** Pages the "Wygląd stron" sheet applies to (open while set). */
-  filterSheetIds: string[] | null;
-  /** Where the cropped photo goes: a page index, or null for the end / a new document. */
-  scanIndex: number | null;
-  /** Last choices in the save sheet (remembered). */
-  exportOptions: ExportOptions;
-  error: string | null;
-  /** Short confirmation, e.g. where the saved file went. */
-  notice: string | null;
-  /** What opening did by itself ("Obróciłem 3 strony i wyprostowałem 2"), with "Cofnij". */
-  autoFixed: { turned: number; straightened: number } | null;
-  deskew: boolean;
-  /** Turn pages found sideways or upside down (off: they keep the way they are in the file). */
-  autoRotate: boolean;
-  /** Mark blank pages ("Pusta?", one-tap removal); off: they are not looked for. */
-  detectBlank: boolean;
-  /** A document from an earlier visit is stored and can be restored (shown on Home). */
-  restorable: boolean;
-  /** "Moje dokumenty": every document kept on this phone, newest first. */
-  library: DocMeta[];
-  /** The folders the user made in "Moje dokumenty", in the order they were made. */
-  folders: Folder[];
-  /** "Numeracja i stopka" is open. */
-  footerSheetOpen: boolean;
-  /** "Tekst całego dokumentu" is open. */
-  docTextOpen: boolean;
-  /** The "Moje dokumenty" list is open. */
-  docsOpen: boolean;
-  diagnostics: boolean;
-  /** The text recognition is still getting ready (the first analysis waits for it). */
-  preparing: boolean;
-  /** The PDF tool in use. */
-  tool: Tool | null;
-  /** A locked PDF waits for its password: its name, and whether the last one typed was wrong. */
-  passwordAsk: { name: string; wrong: boolean } | null;
-}
-
-type StorageLike = Pick<Storage, 'getItem' | 'setItem'>;
-
-export interface StoreDeps {
-  importFiles(files: File[], opts?: ImportOptions): Promise<{ sources: SourceFile[]; pages: Page[]; skipped?: string[] }>;
-  analyzePages: typeof analyzePages;
-  createDetector(): Promise<OrientationDetector>;
-  exportPdf(
-    doc: Doc,
-    sources: Map<string, SourceFile>,
-    onProgress: (done: number, total: number) => void,
-    /** `compress`: quality level, 0 = full quality. */
-    opts: { compress: number; ocr: OcrEngine | null; signal: AbortSignal; watermark?: WatermarkSpec; onOcrMissing?: () => void },
-  ): Promise<Uint8Array>;
-  /** "JPG": every page as a JPEG picture. */
-  exportImages(
-    doc: Doc,
-    sources: Map<string, SourceFile>,
-    onProgress: (done: number, total: number) => void,
-    opts: { compress: number; signal: AbortSignal; watermark?: WatermarkSpec },
-  ): Promise<Blob[]>;
-  /** Text of one page (own text layer or OCR). */
-  pageText(page: Page, source: SourceFile, ocr: () => Promise<OcrEngine>): Promise<string>;
-  /** Lines of words of a page as saved, boxes as fractions of that picture ("Ukryj dane osobowe"). */
-  pageLines(page: Page, source: SourceFile, ocr: () => Promise<OcrEngine>): Promise<OcrLine[]>;
-  /** A PDF page's own words, boxes as fractions of the whole page (null: none, read the picture instead). */
-  pdfWords?(page: Page, source: SourceFile): Promise<OcrLine[] | null>;
-  /** A page's shape as seen (width / height), so a stamp copied onto it keeps its own shape. */
-  pageAspect?(page: Page, source: SourceFile): Promise<number>;
-  copyText(text: string): Promise<void>;
-  /** OCR engine for "Tekst do wyszukiwania" in the given language (may download deu/spa data). */
-  createOcr(lang: Lang): Promise<OcrEngine>;
-  share: typeof shareOrDownload;
-  /** Plain download of the exported file (Windows, Android, Mac). */
-  download(file: File): void;
-  /** iPhone/iPad: save through the share sheet on a separate tap instead of a download. */
-  shareFirst: boolean;
-  /** The phone's share menu takes files ("Wyślij" in the save sheet). */
-  canShareFiles: boolean;
-  /** Locks a finished PDF with a password. */
-  encryptPdf(bytes: Uint8Array, password: string): Promise<Uint8Array>;
-  forgetPdf(fileId: string): Promise<void>;
-  storage: StorageLike | null;
-  /** "Moje dokumenty": where documents are kept. */
-  library: DocLibrary | null;
-  /** Small picture of a page for the list. */
-  docThumb(page: Page, source: SourceFile): Promise<string | null>;
-}
-
-function browserStorage(): StorageLike | null {
-  try {
-    return window.localStorage;
-  } catch {
-    return null;
-  }
-}
-
-function browserDeps(): StoreDeps {
-  return {
-    importFiles,
-    analyzePages,
-    // the heavy parts (pdf-lib, text recognition) load on first use, not with the start screen
-    createDetector: () =>
-      import('../orientation/tesseract').then((m) => m.createTesseractDetector({ basePath: import.meta.env.BASE_URL, workers: 2 })),
-    exportPdf: async (doc, sources, onProgress, opts) =>
-      (await import('../export/exportPdf')).exportPdf(doc, sources, browserRasterizer, onProgress, {
-        compress: opts.compress,
-        ocr: opts.ocr ?? undefined,
-        signal: opts.signal,
-        onOcrMissing: opts.onOcrMissing,
-        watermark: opts.watermark
-          ? {
-              ...(await watermarkPng(opts.watermark.line, opts.watermark.color)),
-              style: opts.watermark.style,
-              opacity: WM_OPACITY[opts.watermark.strength],
-            }
-          : undefined,
-        overlay: browserOverlay,
-      }),
-    exportImages: (doc, sources, onProgress, opts) => exportImages(doc, sources, browserRasterizer, onProgress, opts),
-    pageText: (page, source, ocr) => pageText(page, source, browserRasterizer, ocr),
-    pageLines: (page, source, ocr) => pageLines(page, source, browserRasterizer, ocr),
-    pdfWords,
-    pageAspect: pageShape,
-    copyText: (text) => navigator.clipboard.writeText(text),
-    createOcr: async (lang) => {
-      const [{ createOcrEngine }, { tesseractPaths }] = await Promise.all([import('../export/ocr'), import('../orientation/tesseract')]);
-      return createOcrEngine(lang, tesseractPaths(import.meta.env.BASE_URL));
-    },
-    share: shareOrDownload,
-    download: downloadFile,
-    shareFirst: prefersShareSheet(),
-    canShareFiles: canShareFiles(),
-    encryptPdf: (bytes, password) => import('../export/encrypt').then((m) => m.encryptPdf(bytes, password)),
-    forgetPdf,
-    storage: browserStorage(),
-    library: indexedDbLibrary,
-    docThumb: docThumbnail,
-  };
-}
 
 const DESKEW_KEY = storageKey('wduck.deskew');
 const AUTO_ROTATE_KEY = storageKey('wduck.autoRotate');

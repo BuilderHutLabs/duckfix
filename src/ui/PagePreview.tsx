@@ -9,7 +9,7 @@ import {
   type PointerEvent as ReactPointerEvent,
   type CSSProperties,
 } from 'react';
-import { buzz, canAnimate, motionOk, motionReduced, thumbOf } from './motion';
+import { buzz, canAnimate, motionReduced, thumbOf } from './motion';
 import { effectiveRotation } from '../model/document';
 import { releaseCanvas, renderNow, renderPage } from '../imaging/render';
 import { applyCanvasFilter } from '../imaging/filter';
@@ -24,6 +24,7 @@ import { useContinuousAngle } from './angle';
 import { IconChevronLeft, IconChevronRight, IconClose, IconRedo, IconUndo } from './icons';
 import { StampLayer } from './StampLayer';
 import { usePageBox } from './edit/pageBox';
+import { usePageSwipe } from './edit/usePageSwipe';
 import { skewPage } from '../edit/turn';
 import { MarkLayer, TEXT_TOOLS, moved, type CoverColor, type EditTool, type TextTool } from './edit/MarkLayer';
 import { EditTools, type ToolGroup } from './edit/EditTools';
@@ -84,18 +85,8 @@ interface Props {
 /** A touch hold opens the preview under the finger; the click that follows the touchend must not hit it. */
 const GHOST_CLICK_MS = 400;
 const noSubscribe = () => () => {};
-/** A sideways finger move longer than this (px), and clearly more sideways than up/down, turns the page. */
-const SWIPE_PX = 60;
-/** The page sliding out and the next one in after a swipe (ms), and the gap between them (px). */
-const SLIDE_MS = 260;
-/** Pulled down this far (px) and let go, the preview closes. */
-const DROP_PX = 110;
-/** The page pulled down `dy` px: it follows the finger and gets smaller, like a photo on a phone. */
-const dropTransform = (dy: number) => `translate(0, ${dy}px) scale(${1 - Math.min(0.35, dy / 900)})`;
-const SLIDE_GAP = 16;
 /** Pinch zoom of the page in Edytuj. */
 const MAX_ZOOM = 4;
-/** One tap on "+" / "−". */
 /** How long "Ustawiony na linii · Cofnij" stays (ms). */
 const SNAP_NOTE_MS = 4000;
 /** Two taps this close in time are a double tap (ms); it zooms in this much. */
@@ -197,17 +188,11 @@ export function PagePreview({ pageIds, render = renderNow, cache }: Props) {
   const [pickPages, setPickPages] = useState<{ mark: Mark } | { stamp: Stamp } | null>(null);
   const imageInput = useRef<HTMLInputElement>(null);
   const [editing, setEditing] = useState(false);
-  /** Where the undo history was when editing began (✕ takes the changes back to it). */
   /** The document as it was when Edytuj started: ✕ brings it back. */
   const editStart = useRef<Doc | null>(null);
   const [tool, setTool] = useState<EditTool>(null);
   const [group, setGroup] = useState<ToolGroup>('text');
   const [folded, setFolded] = useState(false);
-  const swipe = useRef<{ x: number; y: number; id: number; t: number; sideways: boolean; down?: boolean } | null>(null);
-  /** Dragged down to close: how far (px); the page follows the finger and the background clears. */
-  const [drop, setDrop] = useState<{ dy: number; back: boolean }>({ dy: 0, back: false });
-  /** The page moved sideways with the finger, and whether it is gliding on its own (after the finger lifts). */
-  const [slide, setSlide] = useState({ dx: 0, gliding: false });
   /** The arrows' glide to a page beside (set below, where it can see the page box): for the keyboard too. */
   const slideToRef = useRef<(to: string | null, side: -1 | 1) => void>(() => {});
   const [zoom, setZoom] = useState<Zoom>(NO_ZOOM);
@@ -503,6 +488,22 @@ export function PagePreview({ pageIds, render = renderNow, cache }: Props) {
     el.addEventListener('wheel', wheel, { passive: false });
     return () => el.removeEventListener('wheel', wheel);
   }, [open]); // the page area is there only while the preview is open
+  // moving between pages: a swipe, the arrows, a pull down to close
+  const { drop, slideStyle, onSwipeStart, onSwipeMove, onSwipeEnd, onSwipeCancel, stopForPinch, slideTo, neighbour } = usePageSwipe({
+    blocked: editing || zoom.z > 1 || straight !== null,
+    zoomed: zoom.z !== 1,
+    stageRef,
+    imgRef,
+    prevId,
+    nextId,
+    openPreview,
+    closeFrom,
+    doc,
+    cache,
+    stage: rect,
+  });
+  slideToRef.current = slideTo;
+
   if (!open) return null;
 
   /**
@@ -746,112 +747,6 @@ export function PagePreview({ pageIds, render = renderNow, cache }: Props) {
     setSelectedId(id);
   };
 
-  /** A finger swipe sideways on the page (not while editing or zoomed in) shows the next / previous page. */
-  const onSwipeStart = (e: ReactPointerEvent<HTMLDivElement>) => {
-    if (editing || zoom.z > 1 || straight !== null || !e.isPrimary || (e.target !== e.currentTarget && e.target !== imgRef.current)) return;
-    swipe.current = { x: e.clientX, y: e.clientY, id: e.pointerId, t: Date.now(), sideways: false };
-  };
-  /** The page follows the finger sideways; the one beside it slides in with it (like a gallery). */
-  const onSwipeMove = (e: ReactPointerEvent<HTMLDivElement>) => {
-    const sw = swipe.current;
-    if (!sw || sw.id !== e.pointerId || slide.gliding) return;
-    const dx = e.clientX - sw.x;
-    const dy = e.clientY - sw.y;
-    if (sw.down) return setDrop({ dy: Math.max(0, dy), back: false });
-    if (!sw.sideways) {
-      // straight down: the page is being pulled away to close
-      if (dy > 12 && dy > Math.abs(dx) * 1.2 && motionOk()) {
-        sw.down = true;
-        return setDrop({ dy, back: false });
-      }
-      if (Math.abs(dx) < 10 || Math.abs(dx) < Math.abs(dy) * 1.2) return;
-      sw.sideways = true;
-    }
-    // no page that way: it gives only a little (rubber band)
-    const room = (dx > 0 && !prevId) || (dx < 0 && !nextId) ? 0.3 : 1;
-    setSlide({ dx: dx * room, gliding: false });
-  };
-  const onSwipeEnd = (e: ReactPointerEvent<HTMLDivElement>) => {
-    const sw = swipe.current;
-    swipe.current = null;
-    if (!sw || sw.id !== e.pointerId || (window.visualViewport?.scale ?? 1) > 1.01) return;
-    const dx = e.clientX - sw.x;
-    const dy = e.clientY - sw.y;
-    if (sw.down) {
-      const fast = dy / Math.max(1, Date.now() - sw.t) > 0.6;
-      if (dy > DROP_PX || (fast && dy > 30)) {
-        // let go far enough (or flicked): it goes back into its thumbnail from where the finger left it
-        setDrop({ dy: 0, back: false });
-        return closeFrom(dropTransform(dy));
-      }
-      setDrop({ dy: 0, back: true }); // not far enough: back up into place
-      window.setTimeout(() => setDrop((v) => (v.dy === 0 ? { dy: 0, back: false } : v)), SLIDE_MS);
-      return;
-    }
-    const width = stageRef.current?.clientWidth || window.innerWidth;
-    const fast = Math.abs(dx) / Math.max(1, Date.now() - sw.t) > 0.5;
-    const far = Math.abs(dx) >= SWIPE_PX && (fast || Math.abs(dx) > width * 0.22 || !sw.sideways);
-    const to = far && Math.abs(dx) >= Math.abs(dy) * 1.5 ? (dx < 0 ? nextId : prevId) : null;
-    if (!sw.sideways || !motionOk()) {
-      setSlide({ dx: 0, gliding: false });
-      if (to) openPreview(to);
-      return;
-    }
-    if (!to) {
-      setSlide({ dx: 0, gliding: true }); // not far enough: back into place
-      window.setTimeout(() => setSlide((v) => (v.dx === 0 ? { dx: 0, gliding: false } : v)), SLIDE_MS);
-      return;
-    }
-    // out it goes and the next one comes fully in; then that page is the one shown
-    setSlide({ dx: dx < 0 ? -width - SLIDE_GAP : width + SLIDE_GAP, gliding: true });
-    window.setTimeout(() => {
-      openPreview(to);
-      setSlide({ dx: 0, gliding: false });
-    }, SLIDE_MS);
-  };
-  /**
-   * The arrows (on the screen or the keyboard): the page slides out and the next one in, like a
-   * swipe, instead of simply being swapped (at once when nothing should move).
-   */
-  const slideTo = (to: string | null, side: -1 | 1) => {
-    if (!to || slide.gliding || slide.dx) return;
-    if (!motionOk() || zoom.z !== 1) return openPreview(to);
-    const width = stageRef.current?.clientWidth || window.innerWidth;
-    // first the neighbours are laid out beside it, then (next frame) everything glides over
-    setSlide({ dx: 0, gliding: true });
-    requestAnimationFrame(() =>
-      requestAnimationFrame(() => {
-        setSlide({ dx: -side * (width + SLIDE_GAP), gliding: true });
-        window.setTimeout(() => {
-          openPreview(to);
-          setSlide({ dx: 0, gliding: false });
-        }, SLIDE_MS);
-      }),
-    );
-  };
-  slideToRef.current = slideTo;
-  /** A page beside the shown one (its thumbnail), turned the way it is saved. */
-  const neighbour = (id: string | null, side: -1 | 1) => {
-    if (!id || (!slide.dx && !slide.gliding)) return null;
-    const p = doc.pages.find((x) => x.id === id);
-    const url = p && cache?.get(id);
-    const angle = p ? effectiveRotation(p) + p.skewDeg : 0;
-    const w = rect?.stageW ?? window.innerWidth;
-    const h = rect?.stageH ?? window.innerHeight;
-    const turned = Math.round(angle / 90) % 2 !== 0;
-    return (
-      <div className="preview-neighbour" style={{ left: side * (w + SLIDE_GAP) }} aria-hidden="true">
-        {url && url.status === 'ready' && (
-          <img
-            src={url.url}
-            alt=""
-            style={{ width: turned ? h : w, height: turned ? w : h, transform: `translate(-50%, -50%) rotate(${angle}deg)` }}
-          />
-        )}
-      </div>
-    );
-  };
-
   /** Two fingers zoom and move the page in Edytuj; one finger keeps drawing and placing. */
   const stagePoint = (e: { clientX: number; clientY: number }) => {
     const b = stageRef.current?.getBoundingClientRect();
@@ -870,8 +765,7 @@ export function PagePreview({ pageIds, render = renderNow, cache }: Props) {
       fingers.current.set(e.pointerId, { ...stagePoint(e), target: null });
       if (fingers.current.size === 2) {
         pan.current = null;
-        swipe.current = null; // two fingers: a zoom, not a swipe
-        setSlide({ dx: 0, gliding: false });
+        stopForPinch(); // two fingers: a zoom, not a swipe
         const p = pinchState();
         pinch.current = { d0: p.d || 1, mx: p.mx, my: p.my, from: zoom };
         pinchDone.current = true;
@@ -1127,33 +1021,14 @@ export function PagePreview({ pageIds, render = renderNow, cache }: Props) {
         onPointerDown={onSwipeStart}
         onPointerMove={onSwipeMove}
         onPointerUp={onSwipeEnd}
-        onPointerCancel={() => {
-          swipe.current = null;
-          setDrop({ dy: 0, back: true });
-          setSlide({ dx: 0, gliding: true });
-        }}
+        onPointerCancel={onSwipeCancel}
         onPointerDownCapture={onFingerDown}
         onDoubleClick={onDoubleClick}
         onPointerMoveCapture={onFingerMove}
         onPointerUpCapture={onFingerUp}
         onPointerCancelCapture={onFingerUp}
       >
-        <div
-          className="preview-slide"
-          style={
-            drop.dy || drop.back
-              ? {
-                  transform: dropTransform(drop.dy),
-                  transition: drop.back ? `transform ${SLIDE_MS}ms cubic-bezier(0.3, 1.2, 0.5, 1)` : 'none',
-                }
-              : slide.dx || slide.gliding
-                ? {
-                    transform: `translateX(${slide.dx}px)`,
-                    transition: slide.gliding ? `transform ${SLIDE_MS}ms cubic-bezier(0.2, 0.8, 0.3, 1)` : 'none',
-                  }
-                : undefined
-          }
-        >
+        <div className="preview-slide" style={slideStyle}>
           {/* the pages on either side, waiting to slide in with the finger */}
           {neighbour(prevId, -1)}
           {neighbour(nextId, 1)}
