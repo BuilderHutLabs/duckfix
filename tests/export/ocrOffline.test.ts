@@ -78,7 +78,6 @@ describe('getting text recognition ready in the background', () => {
         base: 'https://x.test/duckfix/',
         lang: 'pl' as const,
         online: true,
-        saveData: false,
         controlled: true,
         simd: async () => true,
         status: async (files: string[]) => ({ missing: files.slice(0, 2) }),
@@ -95,8 +94,8 @@ describe('getting text recognition ready in the background', () => {
     expect(files).toContain('https://x.test/duckfix/tessdata/pol.traineddata');
     expect(files.some((f) => f.endsWith('tesseract-core-simd-lstm.wasm.js'))).toBe(true);
   });
-  it('nothing without internet, with data saving on, or before the app works offline at all', async () => {
-    for (const over of [{ online: false }, { saveData: true }, { controlled: false }]) {
+  it('nothing without internet or before the app works offline at all', async () => {
+    for (const over of [{ online: false }, { controlled: false }]) {
       const e = env(over);
       expect(await prefetchOcr(e.opts)).toBe(false);
       expect(e.download).not.toHaveBeenCalled();

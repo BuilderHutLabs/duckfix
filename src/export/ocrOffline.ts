@@ -74,20 +74,19 @@ export const hasSimd = (): Promise<boolean> => wasmSimd().catch(() => false);
 
 /**
  * In the background, a while after the start: what recognition needs on this phone (in the app's
- * language) is kept, so it later works without internet. Not without internet, not with the
- * phone's data saving on, and not before the app itself works offline. True when it downloaded.
+ * language) is kept, so it later works without internet. Not without internet (tried again at
+ * the next start), and not before the app itself works offline. True when it downloaded.
  */
 export async function prefetchOcr(o: {
   base: string;
   lang: Lang;
   online: boolean;
-  saveData: boolean;
   controlled: boolean;
   simd?: () => Promise<boolean>;
   status?: (files: string[]) => Promise<{ missing: string[] }>;
   download?: (files: string[], onProgress: (done: number, total: number) => void) => Promise<void>;
 }): Promise<boolean> {
-  if (!o.online || o.saveData || !o.controlled) return false;
+  if (!o.online || !o.controlled) return false;
   try {
     const files = offlineFiles(o.base, o.lang, await (o.simd ?? hasSimd)());
     const { missing } = await (o.status ?? offlineStatus)(files);

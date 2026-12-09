@@ -34,7 +34,6 @@ window.addEventListener('load', () => {
         base: new URL(import.meta.env.BASE_URL, location.href).href,
         lang: currentLanguage(),
         online: navigator.onLine !== false,
-        saveData: !!(navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData,
         controlled: !!navigator.serviceWorker?.controller,
       });
     if ('requestIdleCallback' in window) window.requestIdleCallback(go, { timeout: 10_000 });
