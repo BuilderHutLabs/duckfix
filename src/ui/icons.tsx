@@ -208,11 +208,6 @@ export const IconPencil = (p: IconProps) => (
 );
 
 /** A sparkle: the app does it by itself. */
-export const IconSparkle = (p: IconProps) => (
-  <Svg {...p}>
-    <path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.7 1.8 1.8.7-1.8.7L19 21l-.7-1.8-1.8-.7 1.8-.7z" />
-  </Svg>
-);
 
 /** "Pokaż hasło": an open eye. */
 export const IconEye = (p: IconProps) => (

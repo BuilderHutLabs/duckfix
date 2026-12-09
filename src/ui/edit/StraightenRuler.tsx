@@ -13,7 +13,7 @@ const SNAP = 0.25;
 const round = (v: number) => Math.round(v * 10) / 10;
 const PATHS = {
   zero: 'M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5',
-  auto: 'M12 3l1.8 4.7 4.7 1.8-4.7 1.8L12 16l-1.8-4.7-4.7-1.8 4.7-1.8zM19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z',
+  auto: 'M3 17L21 7M3 12h18',
   less: 'M15 6l-6 6 6 6',
   more: 'M9 6l6 6-6 6',
 };
@@ -130,9 +130,6 @@ export function StraightenRuler({
           >
             <span key={sparks} className="ruler-auto-icon" aria-hidden="true">
               <Line d={PATHS.auto} />
-              <i className="auto-spark a" />
-              <i className="auto-spark b" />
-              <i className="auto-spark c" />
             </span>
             Auto
           </button>

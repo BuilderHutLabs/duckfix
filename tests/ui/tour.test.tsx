@@ -15,7 +15,8 @@ describe('duck welcome on first start', () => {
     expect(card()).not.toBeNull();
     expect(screen.getByText(strings.welcomeTitle)).toBeTruthy();
     for (const p of strings.welcomePoints) expect(screen.getByText(p)).toBeTruthy();
-    expect(document.querySelectorAll('.welcome-icon .sparkle-fx')).toHaveLength(1); // "Wyprostuję i obrócę…" twinkles
+    expect(document.querySelectorAll('.welcome-icon svg')).toHaveLength(3); // plain icons, no sparkle
+    expect(document.querySelector('.welcome-icon .sparkle-fx')).toBeNull();
     expect(screen.getByText(strings.welcomeFoot)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: strings.welcomeStart }));
     expect(card()).toBeNull();

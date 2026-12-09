@@ -11,7 +11,6 @@ import { isFlagged } from './store';
 import { strings } from './strings';
 import { useContinuousAngle } from './angle';
 import { IconRotate } from './icons';
-import { SparkleFx } from './SparkleFx';
 
 interface Props {
   page: Page;
@@ -180,7 +179,7 @@ export const PageThumb = memo(function PageThumb({
         )}
         {autoRotated && (
           <span className="auto-icon" aria-hidden="true" title={strings.autoRotated}>
-            <SparkleFx size={13} delay={300 + Math.min(index, 8) * 120} />
+            <IconRotate size={12} />
           </span>
         )}
         {analyzing && page.analyzed && !selecting && (

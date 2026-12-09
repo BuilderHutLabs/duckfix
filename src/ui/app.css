@@ -485,9 +485,7 @@ button {
   gap: 4px;
   padding: 6px max(12px, env(safe-area-inset-right)) 6px max(12px, env(safe-area-inset-left));
   padding-top: max(6px, env(safe-area-inset-top));
-  background: var(--bar);
-  -webkit-backdrop-filter: blur(20px);
-  backdrop-filter: blur(20px);
+  background: var(--card);
   border-bottom: 1px solid var(--sep);
 }
 .toolbar > * {
@@ -710,18 +708,9 @@ button.capsule.on {
   position: relative;
   height: 100%;
   border-radius: 0 3px 3px 0;
-  background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 55%, #fff), var(--accent));
+  background: var(--accent);
   transition: width 0.35s cubic-bezier(0.2, 0.9, 0.3, 1);
   overflow: hidden;
-}
-/* a gleam running along the bar while it works */
-.progress-fill::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.55), transparent);
-  transform: translateX(-100%);
-  animation: progress-gleam 1.4s ease-in-out infinite;
 }
 .progress-pill {
   position: absolute;
@@ -844,9 +833,7 @@ button.capsule.on {
   gap: 10px;
   padding: 10px max(16px, env(safe-area-inset-right)) 10px max(16px, env(safe-area-inset-left));
   padding-bottom: max(10px, env(safe-area-inset-bottom));
-  background: var(--bar);
-  -webkit-backdrop-filter: blur(20px);
-  backdrop-filter: blur(20px);
+  background: var(--card);
   border-top: 1px solid var(--sep);
 }
 .action-bar .btn {
@@ -958,10 +945,17 @@ img.thumb-frame {
   width: 62%;
   height: 88%;
   border-radius: 3px;
-  /* a soft light sweeping over the empty page while its picture is made (skeleton) */
-  background: linear-gradient(100deg, var(--sep) 30%, color-mix(in srgb, var(--sep) 40%, var(--card)) 50%, var(--sep) 70%) var(--sep);
-  background-size: 250% 100%;
-  animation: thumb-shimmer 1.3s ease-in-out infinite;
+  /* the empty page while its picture is made: a calm fill that slowly breathes (no light sweeping) */
+  background: var(--sep);
+  animation: thumb-breathe 1.6s ease-in-out infinite alternate;
+}
+@keyframes thumb-breathe {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.55;
+  }
 }
 @keyframes thumb-shimmer {
   from {
@@ -1744,16 +1738,16 @@ body.splashing .home .duck {
   transform: scale(1.06);
 }
 .swatch-warm {
-  background: linear-gradient(135deg, #ffb15c, #e04e1b);
+  background: #ffb81c;
 }
 .swatch-blue {
-  background: linear-gradient(135deg, #8ec5ff, #0061d6);
+  background: #0a6fe0;
 }
 .swatch-mint {
-  background: linear-gradient(135deg, #7fe0c0, #0b7d62);
+  background: #0b7d62;
 }
 .swatch-lavender {
-  background: linear-gradient(135deg, #c9b3ff, #6a3bd0);
+  background: #6d3fd1;
 }
 .palette-label,
 .theme-label-gap {
@@ -6100,9 +6094,7 @@ button.live-camera-thumb {
   align-items: stretch;
   padding: 4px;
   border-radius: 24px;
-  background: color-mix(in srgb, var(--card) 92%, transparent);
-  -webkit-backdrop-filter: blur(14px);
-  backdrop-filter: blur(14px);
+  background: var(--card);
   box-shadow: 0 8px 26px color-mix(in srgb, var(--accent) 24%, rgba(90, 60, 20, 0.09));
 }
 .quick-item {
@@ -6498,7 +6490,7 @@ button.live-camera-thumb {
   justify-content: center;
   margin: 10px -16px 0;
   padding: 14px 0 12px;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 8%, transparent), transparent);
+  background: color-mix(in srgb, var(--accent) 6%, transparent);
 }
 .footer-page {
   position: relative;
@@ -7445,7 +7437,7 @@ button.live-camera-thumb {
   border-top: 7px solid var(--accent);
 }
 
-/* Auto in Prostuj: a light sweeps over it once when the screen opens; a tap spins its stars and sends sparks out */
+/* Auto in Prostuj: a tap gives it a small push (no light sweeping, no sparks) */
 .ruler-chip.auto {
   position: relative;
   overflow: hidden;
@@ -7456,7 +7448,7 @@ button.live-camera-thumb {
   inset: 0;
   background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, 0.75) 50%, transparent 70%);
   transform: translateX(-120%);
-  animation: auto-sweep 1.1s ease-out 0.45s 1;
+  display: none;
   pointer-events: none;
 }
 .ruler-chip.auto.play::after {
@@ -7994,9 +7986,7 @@ button.live-camera-thumb {
   position: fixed;
   inset: 0;
   z-index: 70;
-  background: rgba(0, 0, 0, 0.22);
-  -webkit-backdrop-filter: blur(10px) saturate(1.2);
-  backdrop-filter: blur(10px) saturate(1.2);
+  background: rgba(40, 28, 14, 0.38);
   animation: preview-fade 0.2s ease-out;
 }
 .page-menu-page {
@@ -8018,9 +8008,7 @@ button.live-camera-thumb {
   width: 220px;
   padding: 6px;
   border-radius: 16px;
-  background: color-mix(in srgb, var(--card) 92%, transparent);
-  -webkit-backdrop-filter: blur(20px);
-  backdrop-filter: blur(20px);
+  background: var(--card);
   box-shadow: 0 16px 40px rgba(90, 60, 20, 0.188);
   transform-origin: top left;
 }
@@ -8464,9 +8452,8 @@ button.live-camera-thumb {
   display: block;
   width: min(240px, 60vw);
   aspect-ratio: 1 / 1.41;
-  background: linear-gradient(110deg, var(--fill) 30%, color-mix(in srgb, var(--fill) 40%, transparent) 50%, var(--fill) 70%);
-  background-size: 200% 100%;
-  animation: thumb-shimmer 1.2s linear infinite;
+  background: var(--fill);
+  animation: thumb-breathe 1.6s ease-in-out infinite alternate;
 }
 .look-compare-line {
   position: absolute;
@@ -8497,13 +8484,11 @@ button.live-camera-thumb {
   top: 8px;
   padding: 3px 9px;
   border-radius: 999px;
-  background: rgba(0, 0, 0, 0.55);
+  background: rgba(0, 0, 0, 0.66);
   color: #fff;
   font-size: 12px;
   font-weight: 600;
   pointer-events: none;
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
 }
 .look-compare-tag.left {
   left: 8px;
