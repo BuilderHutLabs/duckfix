@@ -13,9 +13,11 @@ import {
 } from 'pdf-lib';
 import { effectiveRotation, type Doc, type Page } from '../model/document';
 import type { SourceFile } from '../import/importFiles';
-import { DICTS, strings } from '../i18n';
 import type { OcrEngine } from './ocr';
 import { guard, isAbort } from './guard';
+import { LockedPdfError } from './fileName';
+// also from here for older imports (the start screen takes them from ./fileName, without pdf-lib)
+export { LockedPdfError, exportFileName } from './fileName';
 import { copyOutlines, fixLinks, markLinks, type PageMap } from './links';
 
 /** Longest wait for the text of one page (OCR that cannot load its language files never answers). */
@@ -33,14 +35,6 @@ export type Rasterizer = (
  * the page as seen, so they can go on top of the original PDF page.
  */
 export type OverlayPainter = (page: Page, source: SourceFile) => Promise<{ png: Uint8Array }>;
-
-const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-/** The "(poprawiony)" suffix of any language, plus " (1)" that Android may add. */
-const ANY_SUFFIX = new RegExp(
-  `(${Object.values(DICTS)
-    .map((d) => escapeRe(d.exportSuffix))
-    .join('|')})( \\(\\d+\\))?$`,
-);
 
 /** The "Kopia dla…" text as a picture (PNG with transparency) and its size in pixels. */
 export interface WatermarkImage {
@@ -82,12 +76,6 @@ function drawWatermark(page: PDFPage, image: PDFImage, mark: WatermarkImage, rot
     const y = cy - (sin * L) / 2 - (cos * h) / 2;
     page.drawImage(image, { x, y, width: L, height: h, rotate: degrees((phi * 180) / Math.PI), opacity: mark.opacity ?? 0.2 });
   }
-}
-
-export function exportFileName(original: string, suffix: string = strings.exportSuffix): string {
-  // a corrected file opened again keeps one suffix
-  const base = original.replace(/\.[^./\\]*$/, '').replace(ANY_SUFFIX, '');
-  return `${base}${suffix}.pdf`;
 }
 
 function needsRaster(page: Page): boolean {
@@ -134,12 +122,6 @@ export function overlayPlacement(
 }
 
 /** A source PDF still locked by a password: saving it needs it opened again with "Odblokuj". */
-export class LockedPdfError extends Error {
-  constructor(readonly fileName: string) {
-    super(`${fileName}: locked`);
-    this.name = 'LockedPdfError';
-  }
-}
 
 /**
  * A PDF page copied as is keeps its own text; anything else has none until OCR adds it. A smaller

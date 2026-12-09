@@ -1,7 +1,7 @@
 import type { ScanFilter } from '../scan/enhance';
 import { storageKey } from '../config';
 import { currentLanguage, formatSize, type Lang } from '../i18n';
-import { createOcrEngine, type OcrEngine } from '../export/ocr';
+import type { OcrEngine } from '../export/ocr';
 import { exportImages } from '../export/images';
 import { pageLines, pageText, pdfWords } from '../export/pageText';
 import { WM_DEFAULTS, WM_OPACITY, watermarkLine, watermarkPng, type WatermarkOptions, type WatermarkSpec } from '../export/watermark';
@@ -43,10 +43,9 @@ import { importFiles, type ImportOptions, type SourceFile } from '../import/impo
 import { ImportError } from '../import/errors';
 import { forgetPdf, releaseCanvas, renderPage } from '../imaging/render';
 import { ANALYSIS_MAX_SIDE, analyzePages, canvasToGrayImage, type PageAnalysis } from '../pipeline/analyze';
-import { createTesseractDetector, tesseractPaths } from '../orientation/tesseract';
 import type { OrientationDetector } from '../orientation/detector';
 import { DEFAULT_THRESHOLDS } from '../orientation/policy';
-import { LockedPdfError, exportFileName, exportPdf } from '../export/exportPdf';
+import { LockedPdfError, exportFileName } from '../export/fileName';
 import { BackupError, backupFileName, collectBackup, readBackup, restoreBackup, writeBackup } from '../storage/backup';
 import { STORAGE_NS } from '../config';
 import { guard, isAbort } from '../export/guard';
@@ -57,7 +56,6 @@ import { MAX_LEVEL, browserOverlay, browserRasterizer, pageShape } from '../expo
 import { canShareFiles, downloadFile, pdfFile, prefersShareSheet, shareOrDownload } from '../export/share';
 import { createMetrics } from '../diagnostics/metrics';
 import { withFooter, type FooterWords } from '../edit/footer';
-import { blankPageFile } from '../import/blankPage';
 import { docNameFrom, indexedDbLibrary, sizeOf, type DocLibrary, type DocMeta, type Folder } from '../storage/library';
 import { docThumbnail, THUMB_VERSION } from '../storage/docThumb';
 import { strings } from './strings';
@@ -254,9 +252,11 @@ function browserDeps(): StoreDeps {
   return {
     importFiles,
     analyzePages,
-    createDetector: () => createTesseractDetector({ basePath: import.meta.env.BASE_URL, workers: 2 }),
+    // the heavy parts (pdf-lib, text recognition) load on first use, not with the start screen
+    createDetector: () =>
+      import('../orientation/tesseract').then((m) => m.createTesseractDetector({ basePath: import.meta.env.BASE_URL, workers: 2 })),
     exportPdf: async (doc, sources, onProgress, opts) =>
-      exportPdf(doc, sources, browserRasterizer, onProgress, {
+      (await import('../export/exportPdf')).exportPdf(doc, sources, browserRasterizer, onProgress, {
         compress: opts.compress,
         ocr: opts.ocr ?? undefined,
         signal: opts.signal,
@@ -276,7 +276,10 @@ function browserDeps(): StoreDeps {
     pdfWords,
     pageAspect: pageShape,
     copyText: (text) => navigator.clipboard.writeText(text),
-    createOcr: (lang) => createOcrEngine(lang, tesseractPaths(import.meta.env.BASE_URL)),
+    createOcr: async (lang) => {
+      const [{ createOcrEngine }, { tesseractPaths }] = await Promise.all([import('../export/ocr'), import('../orientation/tesseract')]);
+      return createOcrEngine(lang, tesseractPaths(import.meta.env.BASE_URL));
+    },
     share: shareOrDownload,
     download: downloadFile,
     shareFirst: prefersShareSheet(),
@@ -1257,7 +1260,7 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
       set({ busy: 'opening', error: null, docsOpen: false });
       try {
         const count = Math.max(1, pageMarks.length);
-        const { sources, pages } = await deps.importFiles([await blankPageFile(name, count)]);
+        const { sources, pages } = await deps.importFiles([await (await import('../import/blankPage')).blankPageFile(name, count)]);
         // made here, meant as they are: nothing to analyse, nothing to offer as "Pusta?"
         const made = pages.map((p, i) => ({
           ...p,
@@ -1283,7 +1286,7 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
       const own = session;
       set({ busy: 'opening', error: null });
       try {
-        const { sources, pages } = await deps.importFiles([await blankPageFile(strings.blankPage)]);
+        const { sources, pages } = await deps.importFiles([await (await import('../import/blankPage')).blankPageFile(strings.blankPage)]);
         if (own !== session) return;
         const at = Math.max(0, Math.min(Math.trunc(index) || 0, history.present.pages.length));
         const all = new Map(state.sources);
