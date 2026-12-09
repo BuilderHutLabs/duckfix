@@ -13,6 +13,8 @@ const GLYPH = {
   pulse: 'M3 12h4l2-6 4 12 2-6h6',
   blank: 'M7 3h7l4 4v14H7zM14 3v4h4',
   shield: 'M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z',
+  save: 'M12 4v11M7 10l5 5 5-5M5 20h14',
+  load: 'M12 15V4M7 9l5-5 5 5M5 20h14',
 } as const;
 export type Glyph = keyof typeof GLYPH;
 

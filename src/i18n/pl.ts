@@ -743,6 +743,21 @@ export const pl = {
   deskewOnHint: 'Lekko krzywe skany wyprostuję.',
   detectBlank: 'Wykrywaj puste strony',
   detectBlankHint: 'Oznaczę puste kartki, żeby dało się je usunąć jednym dotknięciem.',
+  backupTitle: 'Kopia zapasowa',
+  backupSave: 'Zapisz kopię',
+  backupLoad: 'Wczytaj kopię',
+  backupNote:
+    'Dokumenty, foldery, podpisy, pieczątki i ustawienia w jednym pliku. Wczytanie dokłada to, czego brakuje — niczego nie usuwa.',
+  backupSavedTitle: 'Kopia zapisana',
+  backupSaved: (n: number, size: string) =>
+    `${n} ${plural(n, 'dokument', 'dokumenty', 'dokumentów')} · ${size}. Trzymaj plik w bezpiecznym miejscu.`,
+  backupLoadedTitle: 'Kopia wczytana',
+  backupLoaded: (added: number, skipped: number) =>
+    `Dodano ${added} ${plural(added, 'dokument', 'dokumenty', 'dokumentów')}${skipped ? `, ${skipped} już tu ${plural(skipped, 'był', 'były', 'było')}` : ''}.`,
+  backupNotOne: 'To nie jest plik kopii DuckFix (.duckfix).',
+  backupNewer: 'Ta kopia pochodzi z nowszej wersji DuckFix. Zaktualizuj aplikację i spróbuj jeszcze raz.',
+  backupFailed: 'Nie udało się zapisać ani wczytać kopii. Spróbuj ponownie.',
+  backupBusy: 'Przygotowuję kopię…',
   privacyPolicy: 'Polityka prywatności',
   deskewHint: 'Zmiana działa przy następnym otwarciu pliku.',
   autoRotate: 'Obracaj strony automatycznie',

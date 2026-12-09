@@ -47,6 +47,8 @@ import { createTesseractDetector, tesseractPaths } from '../orientation/tesserac
 import type { OrientationDetector } from '../orientation/detector';
 import { DEFAULT_THRESHOLDS } from '../orientation/policy';
 import { LockedPdfError, exportFileName, exportPdf } from '../export/exportPdf';
+import { BackupError, backupFileName, collectBackup, readBackup, restoreBackup, writeBackup } from '../storage/backup';
+import { STORAGE_NS } from '../config';
 import { guard, isAbort } from '../export/guard';
 
 /** Longest wait for OCR to start before saving without searchable text. */
@@ -127,7 +129,9 @@ export interface AppState {
   noticeCard: NoticeCard | null;
   canUndo: boolean;
   canRedo: boolean;
-  busy: 'opening' | 'exporting' | null;
+  busy: 'opening' | 'exporting' | 'backup' | null;
+  /** What the last "Kopia zapasowa" did, shown in the settings (the start screen has no notes); its file to share. */
+  backupNote: { kind: 'success' | 'error'; title: string; detail?: string; file?: File } | null;
   /** Pages written so far while exporting. */
   /** `shrink`: the file came out too big and is being saved again smaller. */
   exportProgress: { done: number; total: number; ocr: boolean; shrink?: boolean } | null;
@@ -404,6 +408,7 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
     canUndo: false,
     canRedo: false,
     busy: null,
+    backupNote: null,
     exportProgress: null,
     exportReady: null,
     exportSend: false,
@@ -1801,6 +1806,57 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
         // private mode / blocked storage: keep the in-memory value only
       }
       set({ deskew });
+    },
+
+    /**
+     * "Zapisz kopię": everything kept on this phone in one .duckfix file, downloaded (iPhone: the
+     * note's button shares it, as the share menu needs a fresh tap).
+     */
+    async saveBackup() {
+      if (!deps.library || state.busy) return;
+      if (saveTimer !== null) saveDocNow(); // the open document with its newest change
+      set({ busy: 'backup', backupNote: null });
+      try {
+        const data = await collectBackup(deps.library, deps.storage ?? { getItem: () => null, setItem: () => {} }, STORAGE_NS);
+        const file = new File([writeBackup(data)], backupFileName(), { type: 'application/octet-stream' });
+        if (!deps.shareFirst) deps.download(file);
+        set({
+          busy: null,
+          backupNote: {
+            kind: 'success',
+            title: strings.backupSavedTitle,
+            detail: strings.backupSaved(data.docs.length, formatSize(file.size)),
+            file,
+          },
+        });
+      } catch {
+        set({ busy: null, backupNote: { kind: 'error', title: strings.backupFailed } });
+      }
+    },
+
+    /** "Wczytaj kopię": adds what the backup has and this phone does not (nothing here is removed). */
+    async loadBackup(file: File) {
+      if (!deps.library || state.busy) return;
+      set({ busy: 'backup', backupNote: null });
+      try {
+        const data = await readBackup(file);
+        const { added, skipped } = await restoreBackup(
+          data,
+          deps.library,
+          deps.storage ?? { getItem: () => null, setItem: () => {} },
+          STORAGE_NS,
+        );
+        libraryChanges++;
+        await refreshLibrary();
+        set({
+          busy: null,
+          backupNote: { kind: 'success', title: strings.backupLoadedTitle, detail: strings.backupLoaded(added, skipped) },
+        });
+      } catch (e) {
+        const code = e instanceof BackupError ? e.code : null;
+        const title = code === 'notBackup' ? strings.backupNotOne : code === 'newer' ? strings.backupNewer : strings.backupFailed;
+        set({ busy: null, backupNote: { kind: 'error', title } });
+      }
     },
 
     dismissError() {

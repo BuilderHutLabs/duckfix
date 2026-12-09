@@ -133,7 +133,21 @@ function ChoicePage({ page, onBack }: { page: Exclude<Page, 'main'>; onBack(): v
  * (three switches, each with a line of what it does), Rozpoznawanie tekstu (offline download) and Pomoc.
  */
 export function SettingsBody({ onDone }: { onDone(): void }) {
-  const { deskew, setDeskew, autoRotate, setAutoRotate, detectBlank, setDetectBlank, openDiagnostics } = useAppStore();
+  const {
+    deskew,
+    setDeskew,
+    autoRotate,
+    setAutoRotate,
+    detectBlank,
+    setDetectBlank,
+    openDiagnostics,
+    saveBackup,
+    loadBackup,
+    busy,
+    backupNote,
+    openSaved,
+    canShareFiles,
+  } = useAppStore();
   const [theme] = useTheme();
   const [palette] = usePalette();
   const [lang] = useLanguage();
@@ -170,6 +184,46 @@ export function SettingsBody({ onDone }: { onDone(): void }) {
           checked={detectBlank}
           onChange={setDetectBlank}
         />
+      </SettingsGroup>
+      {/* everything kept on this phone in one file, to move to another phone or keep safe */}
+      <SettingsGroup
+        title={strings.backupTitle}
+        note={
+          <>
+            {backupNote && (
+              <div className={`backup-result ${backupNote.kind}`} role="status" aria-label={strings.backupTitle}>
+                <strong>{backupNote.title}</strong>
+                {backupNote.detail && <span>{backupNote.detail}</span>}
+                {backupNote.file && canShareFiles && (
+                  <button type="button" className="btn backup-share" onClick={() => void openSaved(backupNote.file!)}>
+                    {strings.noteShare}
+                  </button>
+                )}
+              </div>
+            )}
+            {strings.backupNote}
+          </>
+        }
+      >
+        <button type="button" className="ios-row" disabled={busy !== null} onClick={() => void saveBackup()}>
+          <RowIcon glyph="save" />
+          <span className="ios-label">{busy === 'backup' ? strings.backupBusy : strings.backupSave}</span>
+        </button>
+        <label className={busy !== null ? 'ios-row disabled' : 'ios-row'}>
+          <RowIcon glyph="load" />
+          <span className="ios-label">{strings.backupLoad}</span>
+          <input
+            type="file"
+            className="visually-hidden"
+            aria-label={strings.backupLoad}
+            disabled={busy !== null}
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              e.target.value = '';
+              if (f) void loadBackup(f);
+            }}
+          />
+        </label>
       </SettingsGroup>
       <OfflineOcrRow />
       <SettingsGroup title={strings.settingsHelp}>

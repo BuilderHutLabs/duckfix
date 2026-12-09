@@ -9634,3 +9634,29 @@ a.ios-row {
   color: inherit;
   text-decoration: none;
 }
+.ios-row.disabled,
+button.ios-row:disabled {
+  opacity: 0.5;
+}
+
+/* what the last backup did, right under its two rows */
+.backup-result {
+  display: grid;
+  gap: 2px;
+  margin: 0 0 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--tool-bg);
+  color: var(--text);
+}
+.backup-result.error {
+  background: color-mix(in srgb, var(--danger) 12%, transparent);
+}
+.backup-result span {
+  color: var(--text-2);
+}
+.backup-share {
+  justify-self: start;
+  min-height: 36px;
+  margin-top: 6px;
+}
