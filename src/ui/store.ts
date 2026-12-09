@@ -162,7 +162,7 @@ export interface AppState {
   error: string | null;
   /** Short confirmation, e.g. where the saved file went. */
   notice: string | null;
-  /** What opening did by itself ("Obróciłam 3 strony i wyprostowałam 2"), with "Cofnij". */
+  /** What opening did by itself ("Obróciłem 3 strony i wyprostowałem 2"), with "Cofnij". */
   autoFixed: { turned: number; straightened: number } | null;
   deskew: boolean;
   /** Turn pages found sideways or upside down (off: they keep the way they are in the file). */
