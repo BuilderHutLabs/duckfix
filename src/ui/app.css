@@ -3470,8 +3470,9 @@ span.live-camera-side {
 }
 /* "Popraw skan": the app's own colour (it is what DuckFix does) */
 .tint-0 {
-  background: var(--accent);
-  color: #fff;
+  /* the same soft look as the other tools, in the app's own colour */
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  color: var(--accent);
 }
 .tint-1 {
   background: rgba(255, 159, 64, 0.18);
