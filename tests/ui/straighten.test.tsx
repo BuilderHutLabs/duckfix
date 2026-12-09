@@ -3,6 +3,8 @@ import { App } from '../../src/ui/App';
 import { createAppStore } from '../../src/ui/store';
 import { strings } from '../../src/ui/strings';
 import { markTip } from '../../src/ui/Tips';
+import { estimateSkew } from '../../src/imaging/deskew';
+import { addMark } from '../../src/model/document';
 import { docWithFlags, fakeDeps, source } from './fixtures';
 
 vi.mock('../../src/imaging/render', () => ({
@@ -101,6 +103,57 @@ describe('Prostuj: the scale', () => {
     expect(angle()).toBe('0,0°');
     fireEvent.click(screen.getByRole('button', { name: strings.editDone }));
     expect(page(store).skewDeg).toBe(0);
+  });
+
+  it('0° and Gotowe at once (the glide still on its way): 0° is kept, the panel closes and stays closed', async () => {
+    const store = straighten(15);
+    fireEvent.click(screen.getByRole('button', { name: strings.straightenZero }));
+    fireEvent.click(screen.getByRole('button', { name: strings.editDone }));
+    expect(page(store).skewDeg).toBe(0);
+    await new Promise((r) => setTimeout(r, 600)); // past the glide
+    expect(document.querySelector('.straighten-bar')).toBeNull();
+    expect(page(store).skewDeg).toBe(0);
+  });
+
+  it('0° and Anuluj at once: the old angle stays, the panel closes and stays closed', async () => {
+    const store = straighten(15);
+    fireEvent.click(screen.getByRole('button', { name: strings.straightenZero }));
+    fireEvent.click(screen.getByRole('button', { name: strings.cancel }));
+    await new Promise((r) => setTimeout(r, 600));
+    expect(document.querySelector('.straighten-bar')).toBeNull();
+    expect(page(store).skewDeg).toBe(15);
+  });
+
+  it('Auto on a page made in the app (text on a blank sheet): back to 0°; already straight says so in the panel', async () => {
+    vi.mocked(estimateSkew).mockReturnValue({ angleDeg: 0, score: 0 } as never);
+    const doc = addMark(docWithFlags(1), 'p1', {
+      id: 't',
+      kind: 'text',
+      text: 'UPOWAŻNIENIE',
+      color: 'black',
+      size: 2,
+      x: 0.3,
+      y: 0.1,
+      w: 0.4,
+      h: 0.03,
+    });
+    doc.pages[0] = { ...doc.pages[0], skewDeg: 6 };
+    openPreview(doc);
+    fireEvent.click(screen.getByRole('button', { name: strings.straighten }));
+    fireEvent.click(screen.getByRole('button', { name: strings.straightenAuto }));
+    const zero = screen.getByRole('button', { name: strings.straightenZero }) as HTMLButtonElement;
+    await waitFor(() => expect(zero.disabled).toBe(true)); // there: exactly 0°
+    fireEvent.click(screen.getByRole('button', { name: strings.straightenAuto }));
+    expect(document.querySelector('.straighten-hint')!.textContent).toBe(strings.straightenAlready);
+    vi.mocked(estimateSkew).mockReturnValue({ angleDeg: -1.73, score: 3 } as never);
+  });
+
+  it('Auto that cannot read a scan says so in the Prostuj panel (not under the preview)', () => {
+    vi.mocked(estimateSkew).mockReturnValue({ angleDeg: 0, score: 0 } as never);
+    straighten();
+    fireEvent.click(screen.getByRole('button', { name: strings.straightenAuto }));
+    expect(document.querySelector('.straighten-hint')!.textContent).toBe(strings.straightenNoAuto);
+    vi.mocked(estimateSkew).mockReturnValue({ angleDeg: -1.73, score: 3 } as never);
   });
 
   it('from 0° the arrows step out of it (only a finger on the scale stops at 0°)', () => {

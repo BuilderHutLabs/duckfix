@@ -76,3 +76,92 @@ export function turnPage(p: Page, t: Turn, aspect: number): Page {
   if (p.crop) out.crop = turnBox(p.crop, t);
   return out;
 }
+
+/** Width and height of the box around a page `aspect` wide (height 1) turned by `deg` degrees. */
+function around(aspect: number, deg: number): { w: number; h: number } {
+  const a = (deg * Math.PI) / 180;
+  const c = Math.abs(Math.cos(a));
+  const s = Math.abs(Math.sin(a));
+  return { w: aspect * c + s, h: aspect * s + c };
+}
+
+/**
+ * "Prostuj": the page is turned from `from` to `to` degrees of tilt. Everything placed on it (covers,
+ * text, ticks, drawings, signatures, the crop) is kept in the box around the turned page, so it
+ * turns with the page: each item's middle follows the page, its real size stays, and it lies at the
+ * new angle (a cover keeps hiding exactly what it hid). `aspect` = width / height of the page as it
+ * is before any turn (the raw page).
+ */
+export function skewPage(p: Page, from: number, to: number, aspect: number): Page {
+  const d = to - from;
+  if (!d) return p;
+  const base = effectiveRotationOf(p);
+  const b0 = around(aspect, base + from);
+  const b1 = around(aspect, base + to);
+  const r = (d * Math.PI) / 180;
+  const cos = Math.cos(r);
+  const sin = Math.sin(r);
+  /** A point of the page (fractions of the old box) in the new box. */
+  const pt = (x: number, y: number): [number, number] => {
+    const X = (x - 0.5) * b0.w;
+    const Y = (y - 0.5) * b0.h;
+    return [(X * cos - Y * sin) / b1.w + 0.5, (X * sin + Y * cos) / b1.h + 0.5];
+  };
+  const kx = b0.w / b1.w;
+  const ky = b0.h / b1.h;
+  const addRot = (rot: number | undefined) => {
+    const v = ((((rot ?? 0) + d) % 360) + 360) % 360;
+    return Math.abs(v) < 1e-9 || Math.abs(v - 360) < 1e-9 ? undefined : Math.round(v * 1000) / 1000;
+  };
+  /** A box turned about its middle: same real size, the middle moved, the angle added. */
+  const boxAlong = <T extends Box & { rot?: number }>(b: T): T => {
+    const [cx, cy] = pt(b.x + b.w / 2, b.y + b.h / 2);
+    const w = b.w * kx;
+    const h = b.h * ky;
+    const out = { ...b, x: cx - w / 2, y: cy - h / 2, w, h };
+    const rot = addRot(b.rot);
+    if (rot === undefined) delete out.rot;
+    else out.rot = rot;
+    return out;
+  };
+  const marks = p.marks?.map((m): Mark => {
+    switch (m.kind) {
+      case 'pen':
+      case 'highlight': {
+        const points: number[] = [];
+        for (let i = 0; i + 1 < m.points.length; i += 2) points.push(...pt(m.points[i], m.points[i + 1]));
+        return m.kind === 'highlight' && m.thick ? { ...m, points, thick: m.thick * kx } : { ...m, points };
+      }
+      case 'arrow': {
+        const [x, y] = pt(m.x, m.y);
+        const [ex, ey] = pt(m.x + m.w, m.y + m.h);
+        return { ...m, x, y, w: ex - x, h: ey - y };
+      }
+      default:
+        return boxAlong(m);
+    }
+  });
+  const stamps = p.stamps?.map((s) => boxAlong(s));
+  // the crop stays a straight rectangle: the one around the turned crop (it keeps everything it showed)
+  let crop = p.crop;
+  if (crop) {
+    const cs = [pt(crop.x, crop.y), pt(crop.x + crop.w, crop.y), pt(crop.x, crop.y + crop.h), pt(crop.x + crop.w, crop.y + crop.h)];
+    const x0 = Math.max(0, Math.min(...cs.map((c) => c[0])));
+    const y0 = Math.max(0, Math.min(...cs.map((c) => c[1])));
+    const x1 = Math.min(1, Math.max(...cs.map((c) => c[0])));
+    const y1 = Math.min(1, Math.max(...cs.map((c) => c[1])));
+    crop = { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+  }
+  return {
+    ...p,
+    ...(marks ? { marks } : {}),
+    ...(stamps ? { stamps } : {}),
+    ...(crop ? { crop } : {}),
+  };
+}
+
+/** The page's quarter turns (as document.ts effectiveRotation, without importing it back). */
+function effectiveRotationOf(p: Page): number {
+  const base = p.source.kind === 'pdf' ? p.source.baseRotation : 0;
+  return (((base + p.rotation) % 360) + 360) % 360;
+}

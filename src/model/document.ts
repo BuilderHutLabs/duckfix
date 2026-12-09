@@ -1,4 +1,4 @@
-import { turnPage } from '../edit/turn';
+import { skewPage, turnPage } from '../edit/turn';
 import type { ScanFilter } from '../scan/enhance';
 
 export type Rotation = 0 | 90 | 180 | 270;
@@ -41,8 +41,9 @@ export type HighlightColor = (typeof HIGHLIGHT_COLORS)[number];
 /** An item on the page in "Edytuj"; same frame as signatures. "Zablokuj": `locked` keeps it in place. */
 export type Mark =
   /** fill: "Popraw tekst" covers in the colour of the paper (missing: the colour itself) */
+  /** rot: clockwise degrees around the middle (the page was straightened with it on) */
   (
-    | ({ id: string; kind: 'cover'; color: 'white' | 'black'; fill?: string } & Box)
+    | ({ id: string; kind: 'cover'; color: 'white' | 'black'; fill?: string; rot?: number } & Box)
     | ({
         id: string;
         kind: 'text';
@@ -64,7 +65,7 @@ export type Mark =
       } & Box)
     | ({ id: string; kind: 'check' | 'cross'; color: InkColor; rot?: number } & Box)
     /** arrow: from (x, y) to (x + w, y + h); w and h may be negative */
-    | ({ id: string; kind: 'rect' | 'ellipse' | 'arrow'; color: InkColor } & Box)
+    | ({ id: string; kind: 'rect' | 'ellipse' | 'arrow'; color: InkColor; rot?: number } & Box)
     /** points: flat [x0, y0, x1, y1, …] */
     /** width: line thickness step (1 thin, 2 normal, 3 thick); missing = 1 */
     | { id: string; kind: 'pen'; color: InkColor; points: number[]; width?: 1 | 2 | 3 }
@@ -232,9 +233,13 @@ export function addMarks(doc: Doc, pageId: string, marks: Mark[]): Doc {
 export const MAX_SKEW = 15;
 
 /** "Prostuj": the page's tilt by hand (degrees, clockwise), within ±MAX_SKEW. */
-export function setSkew(doc: Doc, pageId: string, deg: number): Doc {
+/**
+ * "Prostuj": the page's tilt. What is placed on the page turns with it (covers keep covering, text
+ * keeps its place on the sheet); `aspect` = width / height of the raw page (A4 standing up if unknown).
+ */
+export function setSkew(doc: Doc, pageId: string, deg: number, aspect = Math.SQRT1_2): Doc {
   const skewDeg = Math.round(Math.min(MAX_SKEW, Math.max(-MAX_SKEW, deg)) * 10) / 10;
-  return mapPages(doc, [pageId], (p) => ({ ...p, skewDeg }));
+  return mapPages(doc, [pageId], (p) => ({ ...skewPage(p, p.skewDeg, skewDeg, aspect), skewDeg }));
 }
 
 export function copyMarkToPages(doc: Doc, mark: Mark, pageIds: string[], newId: () => string): Doc {

@@ -23,6 +23,7 @@ import { useContinuousAngle } from './angle';
 import { IconChevronLeft, IconChevronRight, IconClose, IconRedo, IconUndo } from './icons';
 import { StampLayer } from './StampLayer';
 import { usePageBox } from './edit/pageBox';
+import { skewPage } from '../edit/turn';
 import { MarkLayer, TEXT_TOOLS, moved, type CoverColor, type EditTool, type TextTool } from './edit/MarkLayer';
 import { EditTools, type ToolGroup } from './edit/EditTools';
 import { MarkBubble, SnapNote, StampBubble } from './edit/MarkBubble';
@@ -214,6 +215,28 @@ export function PagePreview({ pageIds, render = renderPage, cache }: Props) {
   const lastTap = useRef<{ x: number; y: number; t: number } | null>(null);
   /** The frame of the angle gliding after "Auto" in Prostuj. */
   const glide = useRef(0);
+  /** Where a glide of the angle is going (null: none under way). */
+  const glideGoal = useRef<number | null>(null);
+  /** Stops a glide at once; gives where it was going (so Gotowe keeps that, not a frame on the way). */
+  const stopGlide = () => {
+    cancelAnimationFrame(glide.current);
+    const goal = glideGoal.current;
+    glideGoal.current = null;
+    return goal;
+  };
+  /** "Auto" could not read the page: said in the Prostuj panel itself (not under the preview). */
+  const [autoNote, setAutoNote] = useState<string | null>(null);
+  useEffect(() => {
+    if (!autoNote) return;
+    const t = window.setTimeout(() => setAutoNote(null), 3500);
+    return () => window.clearTimeout(t);
+  }, [autoNote]);
+  /** Prostuj closes (Gotowe, Anuluj, Back): no late frame of a glide opens it again. */
+  const endStraight = () => {
+    stopGlide();
+    setAutoNote(null);
+    setStraight(null);
+  };
   const pinch = useRef<{ d0: number; mx: number; my: number; from: Zoom } | null>(null);
   const pinchDone = useRef(false);
   const callingOff = useRef(false);
@@ -290,6 +313,7 @@ export function PagePreview({ pageIds, render = renderPage, cache }: Props) {
     setWriting(null);
     setFolded(false);
     setZoom(NO_ZOOM);
+    stopGlide();
     setStraight(null);
     setPickPages(null);
   }, [pageId]);
@@ -309,8 +333,16 @@ export function PagePreview({ pageIds, render = renderPage, cache }: Props) {
     } else if (open) sign();
     // sign() reads the saved signatures as it is called
   }, [previewTool, page, takePreviewTool, historyMark]); // eslint-disable-line react-hooks/exhaustive-deps
-  useBackLayer(straight !== null, () => setStraight(null)); // the phone's Back: Anuluj
+  useBackLayer(straight !== null, () => endStraight()); // the phone's Back: Anuluj
   const angleNow = page ? effectiveRotation(page) + (straight ?? page.skewDeg) : 0;
+  /** Width / height of the raw page (before any turn): what is on it turns with it exactly. */
+  const rawAspect = () => {
+    const img = imgRef.current;
+    return img && img.naturalWidth && img.naturalHeight ? img.naturalWidth / img.naturalHeight : undefined;
+  };
+  // while the slider moves, what is on the page turns with it (shown; kept on Gotowe)
+  const shownPage =
+    page && straight !== null && straight !== page.skewDeg ? skewPage(page, page.skewDeg, straight, rawAspect() ?? Math.SQRT1_2) : page;
   // turned one quarter at a time, forward (animated); another page starts at its own angle
   const shownAngle = useContinuousAngle(angleNow, page?.id);
   // measured again when the picture changes (miniature → sharp) and when the tool strip takes room
@@ -896,22 +928,32 @@ export function PagePreview({ pageIds, render = renderPage, cache }: Props) {
   const autoStraight = () => {
     const img = pageImage(imgRef.current, effectiveRotation(page));
     const est = img ? estimateSkew(toGray(img.data as Uint8ClampedArray, img.width, img.height), { maxDeg: MAX_SKEW }) : null;
-    if (!est || est.score < MIN_SKEW_SCORE) return showError(strings.straightenNoAuto);
+    if (!est || est.score < MIN_SKEW_SCORE) {
+      // a page made in the app (its text is placed on a blank sheet): straight means 0°
+      if (page.marks?.some((m) => m.kind === 'text')) {
+        if ((straight ?? 0) !== 0) return glideTo(0);
+        return setAutoNote(strings.straightenAlready);
+      }
+      return setAutoNote(strings.straightenNoAuto);
+    }
     glideTo(Math.round(est.angleDeg * 10) / 10);
   };
   /** The angle (and with it the page and the scale) glides to `to` instead of jumping there. */
   const glideTo = (to: number) => {
-    cancelAnimationFrame(glide.current);
+    stopGlide();
     const from = straight ?? 0;
     const still = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (still || from === to) return setStraight(to);
+    glideGoal.current = to;
     const t0 = performance.now();
     const step = () => {
+      if (glideGoal.current !== to) return; // stopped (Gotowe, Anuluj) or another glide took over
       // the time read here, not the frame's own stamp (it may count from another start)
       const k = Math.min(1, Math.max(0, (performance.now() - t0) / AUTO_GLIDE_MS));
       const ease = 1 - Math.pow(1 - k, 3);
       setStraight(k < 1 ? from + (to - from) * ease : to);
       if (k < 1) glide.current = requestAnimationFrame(step);
+      else glideGoal.current = null;
     };
     glide.current = requestAnimationFrame(step);
   };
@@ -1040,7 +1082,11 @@ export function PagePreview({ pageIds, render = renderPage, cache }: Props) {
             {/* the crop cuts the page and what is on it, not the bubble over a selected item */}
             <div
               className="preview-clip"
-              style={page.crop && rect && tool !== 'crop' ? { clipPath: cropClip(page.crop, rect, rect.stageW, rect.stageH) } : undefined}
+              style={
+                (shownPage ?? page).crop && rect && tool !== 'crop'
+                  ? { clipPath: cropClip((shownPage ?? page).crop!, rect, rect.stageW, rect.stageH) }
+                  : undefined
+              }
             >
               {src && (
                 <img
@@ -1054,7 +1100,7 @@ export function PagePreview({ pageIds, render = renderPage, cache }: Props) {
               )}
               {rect && (
                 <MarkLayer
-                  page={page}
+                  page={shownPage ?? page}
                   rect={rect}
                   extra={previewFooter(doc, page)}
                   editing={editing && tool !== 'crop'}
@@ -1118,7 +1164,7 @@ export function PagePreview({ pageIds, render = renderPage, cache }: Props) {
                 />
               )}
               <StampLayer
-                page={page}
+                page={shownPage ?? page}
                 rect={rect}
                 zoom={zoom.z}
                 bubbleHost={bubbleHost}
@@ -1369,26 +1415,33 @@ export function PagePreview({ pageIds, render = renderPage, cache }: Props) {
       )}
       {!editing && straight !== null && (
         <div className="straighten-bar">
-          <p className="straighten-hint">{strings.straightenHint}</p>
+          <p className="straighten-hint" role="status">
+            {autoNote ?? strings.straightenHint}
+          </p>
           <StraightenTip />
           <StraightenRuler
             value={straight}
             min={-MAX_SKEW}
             max={MAX_SKEW}
-            onChange={setStraight}
+            onChange={(v) => {
+              stopGlide(); // the finger takes over from a glide
+              setStraight(v);
+            }}
             onAuto={autoStraight}
             onZero={() => glideTo(0)}
           />
           <div className="straighten-actions">
-            <button type="button" className="btn" onClick={() => setStraight(null)}>
+            <button type="button" className="btn" onClick={endStraight}>
               {strings.cancel}
             </button>
             <button
               type="button"
               className="btn btn-primary"
               onClick={() => {
-                setSkew(page.id, straight);
-                setStraight(null);
+                // a glide still under way: what it was going to (the scale already shows it)
+                const goal = stopGlide();
+                setSkew(page.id, goal ?? straight, rawAspect());
+                endStraight();
               }}
             >
               {strings.editDone}

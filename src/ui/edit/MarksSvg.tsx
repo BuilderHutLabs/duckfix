@@ -6,6 +6,35 @@ const COVER_FILL = { black: '#000', white: '#fff' } as const;
 type BoxMark = Extract<Mark, Box>;
 
 /**
+ * A box turned by `rot` degrees about its middle, as polygon points in page fractions. The corners are
+ * worked out in screen pixels (the SVG is stretched to the page, so a plain rotate would skew it).
+ */
+export function turnedPoints(b: Box, rot: number, pageW: number, pageH: number, steps = 4): string {
+  const cx = (b.x + b.w / 2) * pageW;
+  const cy = (b.y + b.h / 2) * pageH;
+  const rx = (Math.abs(b.w) * pageW) / 2;
+  const ry = (Math.abs(b.h) * pageH) / 2;
+  const a = (rot * Math.PI) / 180;
+  const pts: string[] = [];
+  for (let i = 0; i < steps; i++) {
+    // corners for a box (4 steps); points around the ellipse otherwise
+    const [ux, uy] =
+      steps === 4
+        ? [
+            [-1, -1],
+            [1, -1],
+            [1, 1],
+            [-1, 1],
+          ][i]
+        : [Math.cos((2 * Math.PI * i) / steps), Math.sin((2 * Math.PI * i) / steps)];
+    const x = ux * rx;
+    const y = uy * ry;
+    pts.push(`${(cx + x * Math.cos(a) - y * Math.sin(a)) / pageW},${(cy + x * Math.sin(a) + y * Math.cos(a)) / pageH}`);
+  }
+  return pts.join(' ');
+}
+
+/**
  * The marks of a page over its box (pageW × pageH screen pixels): covers as one SVG in page
  * fractions, text as real text (so it is not stretched), ticks and crosses as small SVGs.
  */
@@ -20,6 +49,11 @@ export function Marks({ marks, pageW, pageH }: { marks: Mark[] | undefined; page
         {list.map((m) => {
           if (m.kind !== 'cover') return null;
           const b = boxOf(m);
+          // straightened with the page: the cover turns with what it hides
+          if (m.rot)
+            return (
+              <polygon key={m.id} data-kind="cover" points={turnedPoints(b, m.rot, pageW, pageH)} fill={m.fill ?? COVER_FILL[m.color]} />
+            );
           return <rect key={m.id} data-kind="cover" x={b.x} y={b.y} width={b.w} height={b.h} fill={m.fill ?? COVER_FILL[m.color]} />;
         })}
         {list.map((m) => {
@@ -47,6 +81,18 @@ export function Marks({ marks, pageW, pageH }: { marks: Mark[] | undefined; page
                 {...line}
                 // a band over words has square ends, like a real marker drawn along a line
                 {...(m.thick ? { strokeLinecap: 'butt' as const } : {})}
+              />
+            );
+          }
+          if ((m.kind === 'rect' || m.kind === 'ellipse') && m.rot) {
+            return (
+              <polygon
+                key={m.id}
+                data-kind={m.kind}
+                points={turnedPoints(m, m.rot, pageW, pageH, m.kind === 'rect' ? 4 : 48)}
+                stroke={INK[m.color]}
+                strokeWidth={pen}
+                {...line}
               />
             );
           }

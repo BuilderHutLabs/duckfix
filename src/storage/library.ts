@@ -34,6 +34,12 @@ export interface Folder {
 const INDEX = 'index';
 const FOLDERS = 'folders';
 const docKey = (id: string) => `doc:${id}`;
+/**
+ * The newest edits of a document, written straight away in one step (no reading first): a page
+ * closed or reloaded right after a change still keeps it. Read in place of the stored doc.
+ */
+const editsKey = (id: string) => `doc-edits:${id}`;
+const isDoc = (v: unknown): v is Doc => !!v && typeof v === 'object' && Array.isArray((v as Doc).pages);
 
 let store: UseStore | null = null;
 /** Created lazily: createStore opens the database at once and may throw synchronously. */
@@ -122,14 +128,17 @@ export const indexedDbLibrary: DocLibrary = {
       await setMany(
         [
           [docKey(meta.id), { doc: s.doc, sources: s.sources }],
+          [editsKey(meta.id), s.doc],
           [INDEX, [...list, meta]],
         ],
         db(),
       );
     }),
 
-  saveDoc: (id, doc, patch) =>
-    queued('save', undefined, async () => {
+  saveDoc: (id, doc, patch) => {
+    // at once, before anything is read: the tab may be closing (reload, pagehide)
+    void set(editsKey(id), doc, db()).catch(() => {});
+    return queued('save', undefined, async () => {
       const s = await get<unknown>(docKey(id), db());
       if (!isSession(s)) return;
       const list = (await index()).map((m) => (m.id === id ? { ...m, ...patch, id } : m));
@@ -140,7 +149,8 @@ export const indexedDbLibrary: DocLibrary = {
         ],
         db(),
       );
-    }),
+    });
+  },
 
   patch: (id, patch) =>
     queued('patch', undefined, async () => {
@@ -151,7 +161,9 @@ export const indexedDbLibrary: DocLibrary = {
   load: (id) =>
     queued('load', null, async () => {
       const s = await get<unknown>(docKey(id), db());
-      return isSession(s) && s.sources.length ? { doc: s.doc, sources: s.sources } : null;
+      if (!isSession(s) || !s.sources.length) return null;
+      const edits = await get<unknown>(editsKey(id), db());
+      return { doc: isDoc(edits) ? edits : s.doc, sources: s.sources };
     }),
 
   remove: (id) =>
@@ -159,6 +171,7 @@ export const indexedDbLibrary: DocLibrary = {
       const list = (await index()).filter((m) => m.id !== id);
       await set(INDEX, list, db());
       await del(docKey(id), db());
+      await del(editsKey(id), db());
     }),
 
   folders: () =>

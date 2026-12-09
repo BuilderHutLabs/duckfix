@@ -1040,9 +1040,10 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
       set({});
     },
 
-    setSkew(pageId: string, deg: number) {
+    /** `aspect`: width / height of the raw page, so what is on it turns with it exactly. */
+    setSkew(pageId: string, deg: number, aspect?: number) {
       const page = history.present.pages.find((p) => p.id === pageId);
-      if (page && page.skewDeg !== deg) commit(setSkewOn(history.present, pageId, deg));
+      if (page && page.skewDeg !== deg) commit(setSkewOn(history.present, pageId, deg, aspect));
     },
 
     /** "Na wybrane strony": a mark copied onto the given pages, same place (one undo step). */
@@ -1357,7 +1358,8 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
       try {
         // a size with a limit: saved again smaller until it fits (or the smallest is reached)
         const limit = sizeLimit(opts);
-        let level = sizeStart(opts);
+        // a file that already fits starts at full quality (its text and sharpness kept): only bigger ones shrink
+        let level = sizeBefore <= limit ? 0 : sizeStart(opts);
         const smaller = (bytes: number) => {
           if (bytes <= limit || level >= MAX_LEVEL || pass >= MAX_LEVEL) return false; // never more tries than levels
           level = Math.min(MAX_LEVEL, level + (bytes / limit > 2.5 ? 2 : 1));
@@ -1457,7 +1459,13 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
         if (ready) {
           exportedDoc = history.present;
           const bytes = files.reduce((n, f) => n + f.size, 0);
-          const note = [compressing ? strings.compressedReady : '', over, ocrFailed ? strings.ocrUnavailable : '']
+          // "Kompresuj" says smaller only when it is: a file that was already small says so
+          const shrunk = bytes < sizeBefore;
+          const note = [
+            compressing ? (shrunk ? strings.compressedReady : strings.compressedSameNote) : '',
+            over,
+            ocrFailed ? strings.ocrUnavailable : '',
+          ]
             .filter(Boolean)
             .join(' ');
           set({
@@ -1472,7 +1480,7 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
               ? {
                   notice: note,
                   kind: over ? 'warn' : compressing ? 'success' : 'info',
-                  title: over ? strings.tooBigTitle : compressing ? strings.compressedTitle : note,
+                  title: over ? strings.tooBigTitle : compressing ? (shrunk ? strings.compressedTitle : strings.compressedSameTitle) : note,
                   detail: over || undefined,
                 }
               : null,
@@ -1481,8 +1489,9 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
           const done = downloadAll(files);
           const size = formatSize(files.reduce((n, f) => n + f.size, 0));
           const savedName = done.length === 1 ? done[0].name : `${base} (${done.length})`;
+          const shrunk = files.reduce((n, f) => n + f.size, 0) < sizeBefore;
           const saved = compressing
-            ? strings.compressedNotice(savedName, formatSize(sizeBefore), size)
+            ? `${strings.compressedNotice(savedName, formatSize(sizeBefore), size)}${shrunk ? '' : ` ${strings.compressedSameNote}`}`
             : strings.savedNotice(savedName, size);
           const note = [saved, over, ocrFailed ? strings.ocrUnavailable : ''].filter(Boolean).join(' ');
           set({
@@ -1494,7 +1503,13 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
             noticeCard: {
               notice: note,
               kind: over ? 'warn' : 'success',
-              title: over ? strings.tooBigTitle : compressing ? strings.compressedTitle : strings.savedTitle,
+              title: over
+                ? strings.tooBigTitle
+                : compressing
+                  ? shrunk
+                    ? strings.compressedTitle
+                    : strings.compressedSameTitle
+                  : strings.savedTitle,
               detail: over || strings.savedDetail(savedName, size),
               file: files.length === 1 ? files[0] : undefined,
             },

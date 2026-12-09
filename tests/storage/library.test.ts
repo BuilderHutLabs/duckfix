@@ -6,6 +6,8 @@ import { indexedDbLibrary as lib, type DocMeta } from '../../src/storage/library
 import { clearSession, loadSession, saveSession } from '../../src/storage/session';
 import type { Doc } from '../../src/model/document';
 import type { SourceFile } from '../../src/import/importFiles';
+import { createStore, get } from 'idb-keyval';
+import { IDB_NAME } from '../../src/config';
 
 const doc = (...ids: string[]): Doc => ({
   pages: ids.map((id) => ({
@@ -63,6 +65,27 @@ describe('document library', () => {
     expect((await lib.load('a'))!.doc.pages).toHaveLength(3);
     expect((await lib.load('a'))!.sources).toHaveLength(1);
     expect((await lib.list())[0]).toMatchObject({ updatedAt: 500, pages: 3, name: 'Dokument a' });
+  });
+
+  it('saveDoc writes the new pages at once in one step (a tab reloaded right after a change keeps it)', async () => {
+    await lib.save(meta('a', 100), { doc: doc('p1'), sources });
+    void lib.saveDoc('a', doc('p2'), { updatedAt: 200, pages: 1 });
+    // read straight from the database, as a reloaded page would, without waiting for the rest of the save
+    const store = createStore(`${IDB_NAME}-docs`, 'docs');
+    let edits: Doc | undefined;
+    for (let i = 0; i < 20 && !edits; i++) {
+      edits = await get<Doc>('doc-edits:a', store);
+      if (!edits) await new Promise((r) => setTimeout(r, 5));
+    }
+    expect(edits!.pages[0].id).toBe('p2');
+    expect((await lib.load('a'))!.doc.pages[0].id).toBe('p2');
+  });
+
+  it('a full save afterwards wins over earlier edits', async () => {
+    await lib.save(meta('a', 100), { doc: doc('p1'), sources });
+    await lib.saveDoc('a', doc('p2'), { updatedAt: 200, pages: 1 });
+    await lib.save(meta('a', 300), { doc: doc('p3'), sources });
+    expect((await lib.load('a'))!.doc.pages[0].id).toBe('p3');
   });
 
   it('patch renames (or sets the small picture) without touching the pages', async () => {

@@ -37,7 +37,14 @@ function paintMark(ctx: CanvasRenderingContext2D, m: Mark, w: number, h: number)
   {
     if (m.kind === 'cover') {
       ctx.fillStyle = m.fill ?? COVER[m.color];
-      ctx.fillRect(m.x * w, m.y * h, m.w * w, m.h * h);
+      if (m.rot) {
+        // straightened with the page: turned about its middle, so it hides exactly what it hid
+        ctx.save();
+        ctx.translate((m.x + m.w / 2) * w, (m.y + m.h / 2) * h);
+        ctx.rotate((m.rot * Math.PI) / 180);
+        ctx.fillRect((-m.w * w) / 2, (-m.h * h) / 2, m.w * w, m.h * h);
+        ctx.restore();
+      } else ctx.fillRect(m.x * w, m.y * h, m.w * w, m.h * h);
     } else if (m.kind === 'text') {
       const px = fontFrac(m) * h;
       if (m.bg) {
@@ -88,11 +95,18 @@ function paintMark(ctx: CanvasRenderingContext2D, m: Mark, w: number, h: number)
       ctx.lineWidth = PEN_FRAC * w;
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
-      if (m.kind === 'rect') {
+      const turn = m.kind !== 'arrow' && m.rot ? (m.rot * Math.PI) / 180 : 0;
+      if (m.kind === 'rect' && turn) {
+        ctx.save();
+        ctx.translate((m.x + m.w / 2) * w, (m.y + m.h / 2) * h);
+        ctx.rotate(turn);
+        ctx.strokeRect((-m.w * w) / 2, (-m.h * h) / 2, m.w * w, m.h * h);
+        ctx.restore();
+      } else if (m.kind === 'rect') {
         ctx.strokeRect(m.x * w, m.y * h, m.w * w, m.h * h);
       } else if (m.kind === 'ellipse') {
         ctx.beginPath();
-        ctx.ellipse((m.x + m.w / 2) * w, (m.y + m.h / 2) * h, Math.abs(m.w * w) / 2, Math.abs(m.h * h) / 2, 0, 0, Math.PI * 2);
+        ctx.ellipse((m.x + m.w / 2) * w, (m.y + m.h / 2) * h, Math.abs(m.w * w) / 2, Math.abs(m.h * h) / 2, turn, 0, Math.PI * 2);
         ctx.stroke();
       } else {
         const x0 = m.x * w,

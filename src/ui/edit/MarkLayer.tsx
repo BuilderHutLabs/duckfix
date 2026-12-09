@@ -556,7 +556,7 @@ export function MarkLayer({
           const selected = m.id === selectedId;
           const ends = m.kind === 'arrow';
           // turned with its page: the frame turns with it; its size is changed in the bubble (S / M / L)
-          const turn = (m.kind === 'text' || m.kind === 'check' || m.kind === 'cross') && m.rot ? m.rot : 0;
+          const turn = 'rot' in m && m.kind !== 'arrow' && m.rot ? m.rot : 0;
           const corners = hasBox(m) && !ends && !turn && !m.locked;
           return (
             <div

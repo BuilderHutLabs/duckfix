@@ -22,10 +22,13 @@ beforeEach(() => {
   localStorage.setItem('duckfix-save-more', '1'); // "Więcej opcji" open for the tests of what is inside
 });
 
-function setup(over = {}) {
+/** A scan of 6 MB: bigger than "Do urzędu" allows, so a size limit really has to shrink it. */
+const bigSource = { ...source, blob: new Blob([new Uint8Array(6_000_000)]) };
+
+function setup(over = {}, src = bigSource) {
   const deps = fakeDeps({ shareFirst: false, storage: memoryStorage(), ...over });
   const store = createAppStore(deps);
-  store.load(docWithFlags(2), [source]);
+  store.load(docWithFlags(2), [src]);
   render(<App store={store} />);
   return { deps, store };
 }
@@ -397,8 +400,9 @@ describe('saving the same file twice', () => {
 
 describe('PDF tools in the save sheet: only their part of it', () => {
   const sheet = () => screen.getByRole('dialog', { name: /./ });
+  // the tools open on the 1-byte fixture (a file already small)
   const open = (tool: 'compress' | 'encrypt' | 'split' | 'convert', over = {}) => {
-    const r = setup(over);
+    const r = setup(over, source);
     act(() => r.store.runTool(tool));
     return r;
   };
@@ -414,7 +418,16 @@ describe('PDF tools in the save sheet: only their part of it', () => {
     fireEvent.change(screen.getByRole('spinbutton', { name: strings.sizeCustomField }), { target: { value: '3' } });
     fireEvent.click(screen.getByRole('button', { name: strings.compressGo }));
     await waitFor(() => expect(deps.download).toHaveBeenCalled());
-    expect(vi.mocked(deps.exportPdf).mock.calls[0][3]).toMatchObject({ compress: 1 }); // a small own limit starts a step smaller
+    // the file (1 byte) already fits 3 MB: full quality first, its text kept (a bigger one would start a step smaller)
+    expect(vi.mocked(deps.exportPdf).mock.calls[0][3]).toMatchObject({ compress: 0 });
+  });
+
+  it('Kompresuj on a file already small that comes out bigger: says it was already small, not "smaller"', async () => {
+    const { deps, store } = open('compress', { exportPdf: vi.fn(async () => new Uint8Array(35_000)) });
+    fireEvent.click(screen.getByRole('button', { name: strings.compressGo }));
+    await waitFor(() => expect(deps.download).toHaveBeenCalled());
+    expect(store.getState().noticeCard?.title).toBe(strings.compressedSameTitle);
+    expect(store.getState().notice).toContain(strings.compressedSameNote);
   });
 
   it('Kompresuj: "Najlepsza jakość" (no compressing) is never what it starts with', () => {
