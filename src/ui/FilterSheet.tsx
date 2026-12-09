@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, 
 import { motionOk } from './motion';
 import type { ScanFilter } from '../scan/enhance';
 import { applyCanvasFilter } from '../imaging/filter';
+import { paintPageItems } from '../edit/paint';
 import { releaseCanvas, renderPage } from '../imaging/render';
 import { effectiveRotation } from '../model/document';
 import { useAppStore } from './store';
@@ -48,8 +49,11 @@ function useLookPreviews(pageId: string | undefined, turn: number): Partial<Reco
           const c = document.createElement('canvas');
           c.width = base.width;
           c.height = base.height;
-          c.getContext('2d')?.drawImage(base, 0, 0);
+          const ctx = c.getContext('2d');
+          ctx?.drawImage(base, 0, 0);
           applyCanvasFilter(c, f);
+          // what was put on the page (a template's text, signatures) is not changed by the look: drawn on top
+          if (ctx) await paintPageItems(ctx, page, c.width, c.height);
           out[f] = c.toDataURL('image/jpeg', 0.8);
           releaseCanvas(c);
         }
