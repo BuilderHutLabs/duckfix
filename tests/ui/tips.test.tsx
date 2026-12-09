@@ -105,7 +105,7 @@ describe('tips in place', () => {
     expect(document.querySelector('.coach-tip .tour-scene-edit')).not.toBeNull();
   });
 
-  it('once Edytuj is known, the preview points at the zoom capsule', () => {
+  it('once Edytuj is known, the preview says how to zoom (two fingers or a double tap)', () => {
     markTip('editor');
     markTip('preview');
     const store = open();

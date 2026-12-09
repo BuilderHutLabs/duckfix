@@ -150,12 +150,13 @@ export function EditorTips() {
   return null;
 }
 
-/** The first page previews: what "Edytuj" does, then (next time) the zoom capsule. */
+/** The first page previews: what "Edytuj" does, then (next time) how to zoom. */
 export function PreviewTip() {
   const [seen, done] = useTip('preview');
   const [zoomSeen, zoomDone] = useTip('zoom');
   if (!seen) return <CoachTip anchor=".preview-action.primary" scene="edit" text={strings.tipPreview} onDone={done} />;
-  if (!zoomSeen && document.querySelector('.zoom-dock')) return <CoachTip anchor=".zoom-dock" text={strings.tipZoom} onDone={zoomDone} />;
+  // there is no zoom button: the tip says how (under the page's title)
+  if (!zoomSeen) return <CoachTip anchor=".preview-title" text={strings.tipZoom} onDone={zoomDone} />;
   return null;
 }
 

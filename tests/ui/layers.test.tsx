@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { App } from '../../src/ui/App';
 import { createAppStore } from '../../src/ui/store';
 import { strings } from '../../src/ui/strings';
@@ -184,60 +184,56 @@ describe('Zablokuj', () => {
   });
 });
 
-describe('Powiększanie: − 100% + in the corner of the page', () => {
+describe('Powiększanie: gestures only; a small level chip while zoomed', () => {
   const zoomEl = () => document.querySelector('.preview-zoom') as HTMLElement;
-  const steps = () => screen.getByRole('group', { name: strings.zoomLevel });
+  const chip = () => screen.queryByRole('button', { name: strings.zoomFit });
+  const stage = () => document.querySelector('.preview-stage') as HTMLElement;
+  const tapAt = (el: Element, x: number, y: number, id = 1) => {
+    const t = { pointerType: 'touch', pointerId: id, isPrimary: true, clientX: x, clientY: y };
+    fireEvent.pointerDown(el, t);
+    fireEvent.pointerUp(el, t);
+  };
 
-  it('+ zooms in by half around the middle of the page; Dopasuj shows the whole page again', () => {
+  it('no magnifier on the page; the chip shows only while zoomed and brings the whole page back', () => {
+    openPreview();
+    expect(document.querySelector('.zoom-dock')).toBeNull();
+    expect(chip()).toBeNull();
+    tapAt(stage(), 100, 100);
+    tapAt(stage(), 100, 100);
+    expect(chip()?.textContent).toContain('200%');
+    fireEvent.click(chip()!);
+    expect(zoomEl().style.transform).toBe('');
+    expect(chip()).toBeNull();
+  });
+
+  it('Edytuj with no tool: a double tap zooms too', () => {
     openPreview();
     fireEvent.click(screen.getByRole('button', { name: strings.edit }));
-    expect(steps().textContent).toContain('100%');
-    expect(screen.queryByRole('button', { name: strings.zoomFit })).toBeNull();
-    fireEvent.click(within(steps()).getByRole('button', { name: strings.zoomIn }));
-    // the stage is 500 × 700: its middle (250, 350) stays where it was
-    expect(zoomEl().style.transform).toBe('translate(-125px, -175px) scale(1.5)');
-    expect(steps().textContent).toContain('150%');
-    fireEvent.click(screen.getByRole('button', { name: strings.zoomFit }));
+    tapAt(layer(), 100, 100);
+    tapAt(layer(), 100, 100);
+    expect(zoomEl().style.transform).toMatch(/scale\(2\)/);
+  });
+
+  it('a computer: Ctrl + the mouse wheel zooms around the pointer, a double click toggles', () => {
+    openPreview();
+    fireEvent.wheel(stage(), { deltaY: -200, ctrlKey: true, clientX: 250, clientY: 350 });
+    expect(zoomEl().style.transform).toMatch(/scale\(2\.7/);
+    fireEvent.wheel(stage(), { deltaY: 2000, ctrlKey: true, clientX: 250, clientY: 350 });
     expect(zoomEl().style.transform).toBe('');
-    expect(steps().textContent).toContain('100%');
+    fireEvent.pointerDown(stage(), { pointerType: 'mouse', pointerId: 9, clientX: 100, clientY: 100 });
+    fireEvent.doubleClick(stage(), { clientX: 100, clientY: 100 });
+    expect(zoomEl().style.transform).toBe('translate(-100px, -100px) scale(2)');
   });
 
-  it('− steps back and ends at the whole page; the steps stop at 100 % and 400 %', () => {
+  it('a wheel without Ctrl does not zoom', () => {
     openPreview();
-    fireEvent.click(screen.getByRole('button', { name: strings.edit }));
-    const out = within(steps()).getByRole('button', { name: strings.zoomOut }) as HTMLButtonElement;
-    const into = within(steps()).getByRole('button', { name: strings.zoomIn }) as HTMLButtonElement;
-    expect(out.disabled).toBe(true);
-    for (let i = 0; i < 5; i++) fireEvent.click(into);
-    expect(steps().textContent).toContain('400%');
-    expect(into.disabled).toBe(true);
-    for (let i = 0; i < 5; i++) fireEvent.click(out);
+    fireEvent.wheel(stage(), { deltaY: -200, clientX: 250, clientY: 350 });
     expect(zoomEl().style.transform).toBe('');
-  });
-
-  it('also in the page preview (not only in Edytuj), but not while straightening', () => {
-    openPreview();
-    expect(steps().textContent).toContain('100%');
-    fireEvent.click(within(steps()).getByRole('button', { name: strings.zoomIn }));
-    expect(zoomEl().style.transform).toBe('translate(-125px, -175px) scale(1.5)');
-    fireEvent.click(screen.getByRole('button', { name: strings.straighten }));
-    expect(screen.queryByRole('group', { name: strings.zoomLevel })).toBeNull();
-  });
-
-  it('hides into a handle at the edge and comes back; hidden stays hidden next time', () => {
-    openPreview();
-    fireEvent.click(within(steps()).getByRole('button', { name: strings.zoomHide }));
-    expect(screen.queryByRole('group', { name: strings.zoomLevel })).toBeNull();
-    cleanup();
-    openPreview();
-    expect(screen.queryByRole('group', { name: strings.zoomLevel })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: strings.zoomShow }));
-    expect(steps()).toBeTruthy();
   });
 
   it('in the preview one finger moves a zoomed page, and a swipe does not change the page then', () => {
     const store = openPreview(docWithFlags(2));
-    fireEvent.click(within(steps()).getByRole('button', { name: strings.zoomIn }));
+    fireEvent.wheel(document.querySelector('.preview-stage')!, { deltaY: -200 * Math.log(1.5), ctrlKey: true, clientX: 250, clientY: 350 });
     const stage = document.querySelector('.preview-stage') as HTMLElement;
     const t = { pointerType: 'touch', pointerId: 1, isPrimary: true };
     fireEvent.pointerDown(stage, { clientX: 250, clientY: 350, ...t });
@@ -249,18 +245,12 @@ describe('Powiększanie: − 100% + in the corner of the page', () => {
 
   it('a double tap zooms in where it was, another one shows the whole page', () => {
     openPreview();
-    const stage = document.querySelector('.preview-stage') as HTMLElement;
-    const tapAt = (x: number, y: number) => {
-      const t = { pointerType: 'touch', pointerId: 1, isPrimary: true, clientX: x, clientY: y };
-      fireEvent.pointerDown(stage, t);
-      fireEvent.pointerUp(stage, t);
-    };
-    tapAt(100, 100);
-    tapAt(100, 100);
+    tapAt(stage(), 100, 100);
+    tapAt(stage(), 100, 100);
     // 200 % around (100, 100): that spot stays under the finger
     expect(zoomEl().style.transform).toBe('translate(-100px, -100px) scale(2)');
-    tapAt(100, 100);
-    tapAt(100, 100);
+    tapAt(stage(), 100, 100);
+    tapAt(stage(), 100, 100);
     expect(zoomEl().style.transform).toBe('');
   });
 });
@@ -304,85 +294,5 @@ describe('Pisanie na kropkach', () => {
     expect(m.x).toBeCloseTo(0.2);
     expect(m.y).toBeCloseTo(0.2);
     expect(screen.queryByRole('status', { name: strings.onLine })).toBeNull();
-  });
-});
-
-describe('Powiększanie: the panel moves up and down with a finger', () => {
-  const dock = () => document.querySelector('.zoom-dock') as HTMLElement;
-  const drag = (el: Element, from: number, to: number) => {
-    fireEvent.pointerDown(el, { clientX: 480, clientY: from, pointerId: 3, pointerType: 'touch' });
-    fireEvent.pointerMove(el, { clientX: 480, clientY: (from + to) / 2, pointerId: 3, pointerType: 'touch' });
-    fireEvent.pointerMove(el, { clientX: 480, clientY: to, pointerId: 3, pointerType: 'touch' });
-    fireEvent.pointerUp(el, { clientX: 480, clientY: to, pointerId: 3, pointerType: 'touch' });
-  };
-
-  it('dragged along the edge it stays there, also next time; a tap still zooms', () => {
-    openPreview();
-    expect(dock().style.top).toBe('50%');
-    drag(dock(), 350, 210); // 140 px up on a 700 px stage
-    expect(dock().style.top).toBe('30%');
-    cleanup();
-    openPreview();
-    expect(dock().style.top).toBe('30%');
-    fireEvent.click(screen.getByRole('button', { name: strings.zoomIn }));
-    expect((document.querySelector('.preview-zoom') as HTMLElement).style.transform).toContain('scale(1.5)');
-  });
-
-  it('the hidden handle moves too, and never leaves the page', () => {
-    openPreview();
-    fireEvent.click(screen.getByRole('button', { name: strings.zoomHide }));
-    drag(screen.getByRole('button', { name: strings.zoomShow }), 350, -500);
-    expect(parseFloat(dock().style.top)).toBeGreaterThan(0);
-  });
-});
-
-describe('Powiększanie: the panel always fits', () => {
-  it('a handle moved to the very bottom opens into a whole panel, moved up enough to be seen', () => {
-    localStorage.setItem('duckfix-zoom-panel-at', '0.95');
-    localStorage.setItem('duckfix-zoom-panel', '0');
-    // the open panel is 300 px tall on the 700 px stage
-    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function (this: HTMLElement) {
-      return this.classList.contains('zoom-dock') ? (this.querySelector('.zoom-panel') ? 300 : 66) : 0;
-    });
-    openPreview();
-    const dock = () => document.querySelector('.zoom-dock') as HTMLElement;
-    // the handle (66 px) fits at 95 %: (33 + 8) / 700 = 5.9 % from the edge
-    expect(parseFloat(dock().style.top)).toBeCloseTo(94.1, 0);
-    fireEvent.click(screen.getByRole('button', { name: strings.zoomShow }));
-    // the panel: its middle at most 1 - (150 + 8) / 700 = 77.4 %
-    expect(parseFloat(dock().style.top)).toBeCloseTo(77.4, 0);
-  });
-});
-
-describe('Powiększanie: the capsule goes to either side', () => {
-  const dock = () => document.querySelector('.zoom-dock') as HTMLElement;
-  const fling = (el: Element, from: [number, number], to: [number, number]) => {
-    fireEvent.pointerDown(el, { clientX: from[0], clientY: from[1], pointerId: 4, pointerType: 'touch' });
-    fireEvent.pointerMove(el, { clientX: (from[0] + to[0]) / 2, clientY: (from[1] + to[1]) / 2, pointerId: 4, pointerType: 'touch' });
-    fireEvent.pointerMove(el, { clientX: to[0], clientY: to[1], pointerId: 4, pointerType: 'touch' });
-    fireEvent.pointerUp(el, { clientX: to[0], clientY: to[1], pointerId: 4, pointerType: 'touch' });
-  };
-
-  it('thrown to the left half it stays at the left edge, also next time; back to the right the same way', () => {
-    openPreview();
-    expect(dock().classList.contains('left')).toBe(false);
-    fling(dock(), [470, 350], [60, 350]); // the stage is 500 px wide
-    expect(dock().classList.contains('left')).toBe(true);
-    cleanup();
-    openPreview();
-    expect(dock().classList.contains('left')).toBe(true);
-    fling(dock(), [30, 350], [440, 350]);
-    expect(dock().classList.contains('left')).toBe(false);
-  });
-
-  it('the hidden lens goes along, and Dopasuj shows only when zoomed in', () => {
-    openPreview();
-    expect(screen.queryByRole('button', { name: strings.zoomFit })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: strings.zoomIn }));
-    expect(screen.getByRole('button', { name: strings.zoomFit })).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: strings.zoomHide }));
-    fling(screen.getByRole('button', { name: strings.zoomShow }), [470, 350], [40, 350]);
-    expect(dock().classList.contains('left')).toBe(true);
-    expect(screen.getByRole('button', { name: strings.zoomShow }).textContent).toContain('150%');
   });
 });

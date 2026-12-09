@@ -5,6 +5,7 @@ import {
   useRef,
   useState,
   useSyncExternalStore,
+  type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
   type CSSProperties,
 } from 'react';
@@ -32,7 +33,7 @@ import { replaceBoxes, sampleColors, uncovered, type FixLine, type FixWord, type
 import { cropUrl, grayOf, pageImage } from './edit/pageGray';
 import { findLine, textOnLine, type Gray, type WriteLine } from '../edit/lines';
 import { EditLoupe } from './edit/EditLoupe';
-import { ZoomPanel } from './edit/ZoomPanel';
+import { ZoomChip } from './edit/ZoomPanel';
 import { StraightenRuler } from './edit/StraightenRuler';
 import { MIN_SKEW_SCORE, estimateSkew } from '../imaging/deskew';
 import { toGray } from '../imaging/gray';
@@ -94,7 +95,6 @@ const SLIDE_GAP = 16;
 /** Pinch zoom of the page in Edytuj. */
 const MAX_ZOOM = 4;
 /** One tap on "+" / "−". */
-const ZOOM_STEP = 1.5;
 /** How long "Ustawiony na linii · Cofnij" stays (ms). */
 const SNAP_NOTE_MS = 4000;
 /** Two taps this close in time are a double tap (ms); it zooms in this much. */
@@ -191,6 +191,8 @@ export function PagePreview({ pageIds, render = renderPage, cache }: Props) {
   const [reading, setReading] = useState(false);
   /** "Prostuj": the tilt shown while the slider moves (degrees), kept on Gotowe; null when not straightening. */
   const [straight, setStraight] = useState<number | null>(null);
+  const straightRef = useRef(straight);
+  straightRef.current = straight;
   /** "Na wybrane strony…" open for an item of this page. */
   const [pickPages, setPickPages] = useState<{ mark: Mark } | { stamp: Stamp } | null>(null);
   const imageInput = useRef<HTMLInputElement>(null);
@@ -213,6 +215,8 @@ export function PagePreview({ pageIds, render = renderPage, cache }: Props) {
   /** For a double tap in the preview. */
   const tapStart = useRef<{ id: number; x: number; y: number } | null>(null);
   const lastTap = useRef<{ x: number; y: number; t: number } | null>(null);
+  /** The kind of the last pointer on the page: a double click counts only from a mouse (a touch one is a double tap). */
+  const lastPointer = useRef('');
   /** The frame of the angle gliding after "Auto" in Prostuj. */
   const glide = useRef(0);
   /** Where a glide of the angle is going (null: none under way). */
@@ -479,6 +483,20 @@ export function PagePreview({ pageIds, render = renderPage, cache }: Props) {
     wasOpen.current = open;
   }, [open]);
 
+  const zoomAtRef = useRef<(k: number, at?: { x: number; y: number }) => void>(() => {});
+  /** Ctrl + the wheel (or a laptop's two-finger pinch, which the browser sends as one): zoom around the pointer. */
+  useEffect(() => {
+    const el = stageRef.current;
+    if (!el) return;
+    const wheel = (e: WheelEvent) => {
+      if (!e.ctrlKey || straightRef.current !== null) return;
+      e.preventDefault();
+      const b = stageRef.current?.getBoundingClientRect();
+      zoomAtRef.current(Math.exp(-e.deltaY / 200), { x: e.clientX - (b?.left ?? 0), y: e.clientY - (b?.top ?? 0) });
+    };
+    el.addEventListener('wheel', wheel, { passive: false });
+    return () => el.removeEventListener('wheel', wheel);
+  }, [open]); // the page area is there only while the preview is open
   if (!open) return null;
 
   /**
@@ -815,7 +833,8 @@ export function PagePreview({ pageIds, render = renderPage, cache }: Props) {
     return { d: Math.hypot(b.x - a.x, b.y - a.y), mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 };
   };
   const onFingerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
-    if (straight !== null || (e.target as Element | null)?.closest?.('.zoom-dock')) return;
+    lastPointer.current = e.pointerType;
+    if (straight !== null || (e.target as Element | null)?.closest?.('.zoom-chip')) return;
     if (!editing) {
       // the preview: two fingers zoom, one finger (or the mouse) moves a zoomed page
       if (e.pointerType === 'mouse' && zoom.z <= 1) return;
@@ -836,6 +855,8 @@ export function PagePreview({ pageIds, render = renderPage, cache }: Props) {
     }
     if (e.pointerType === 'mouse') return;
     fingers.current.set(e.pointerId, { ...stagePoint(e), target: e.target });
+    // Edytuj with no tool chosen: one finger may be the first of a double tap (zoom)
+    if (!tool && fingers.current.size === 1) tapStart.current = { ...stagePoint(e), id: e.pointerId };
     if (fingers.current.size === 2) {
       // the first finger had started drawing or placing: that is called off
       for (const [id, f] of fingers.current) {
@@ -899,10 +920,18 @@ export function PagePreview({ pageIds, render = renderPage, cache }: Props) {
     const py = (cy - zoom.y) / zoom.z;
     setZoom(clampZoom({ z, x: cx - px * z, y: cy - py * z }));
   };
+  /** A double click (a computer): the same as a double tap. A touch double tap is handled above. */
+  const onDoubleClick = (e: ReactMouseEvent<HTMLDivElement>) => {
+    if (lastPointer.current !== 'mouse' || straight !== null || (editing && tool)) return;
+    if ((e.target as Element | null)?.closest?.('.zoom-chip')) return;
+    if (zoom.z > 1) setZoom(NO_ZOOM);
+    else zoomAt(DOUBLE_TAP_ZOOM, stagePoint(e));
+  };
+  zoomAtRef.current = zoomAt;
   const onFingerUp = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (callingOff.current || !fingers.current.delete(e.pointerId)) return;
-    if (!editing) {
-      // a double tap on the preview: zoom in there, or back to the whole page
+    if (!editing || !tool) {
+      // a double tap on the page (the preview, or Edytuj with no tool): zoom in there, or back to the whole page
       const t = tapStart.current;
       const at = stagePoint(e);
       const still = t && t.id === e.pointerId && !pinchDone.current && Math.hypot(at.x - t.x, at.y - t.y) < 12;
@@ -1052,6 +1081,7 @@ export function PagePreview({ pageIds, render = renderPage, cache }: Props) {
           setSlide({ dx: 0, gliding: true });
         }}
         onPointerDownCapture={onFingerDown}
+        onDoubleClick={onDoubleClick}
         onPointerMoveCapture={onFingerMove}
         onPointerUpCapture={onFingerUp}
         onPointerCancelCapture={onFingerUp}
@@ -1221,15 +1251,7 @@ export function PagePreview({ pageIds, render = renderPage, cache }: Props) {
         </div>
         {editing && <EditLoupe stage={stageRef.current} img={imgRef.current} zoom={zoom} />}
         {straight !== null && <div className="straighten-grid" aria-hidden="true" />}
-        {straight === null && (
-          <ZoomPanel
-            z={zoom.z}
-            max={MAX_ZOOM}
-            onIn={() => zoomAt(ZOOM_STEP)}
-            onOut={() => zoomAt(1 / ZOOM_STEP)}
-            onFit={() => setZoom(NO_ZOOM)}
-          />
-        )}
+        {straight === null && <ZoomChip z={zoom.z} onFit={() => setZoom(NO_ZOOM)} />}
       </div>
       {editing && (
         <EditTools
