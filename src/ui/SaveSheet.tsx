@@ -5,6 +5,8 @@ import { SHEET_TOOLS, useAppStore } from './store';
 import { CUSTOM_MB_DEFAULT, CUSTOM_MB_MAX, CUSTOM_MB_MIN } from '../export/options';
 import { formatSize } from '../i18n';
 import { strings } from './strings';
+import { WatermarkPanel, loadWatermarkLook, saveWatermarkLook } from './WatermarkPanel';
+import type { WatermarkOptions } from '../export/watermark';
 import { storageKey } from '../config';
 import { IconEye, IconEyeOff } from './icons';
 
@@ -93,12 +95,14 @@ export function SaveSheet() {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [marked, setMarked] = useState(false);
-  const [markText, setMarkText] = useState('');
+  const [wm, setWm] = useState<WatermarkOptions>(() => ({ text: '', ...loadWatermarkLook() }));
+  const markText = wm.text;
   const pdf = opts.format === 'pdf';
   const blocked = rangeBad || (pdf && locked && !password) || (marked && !markText.trim());
 
   const go = (send: boolean) => {
     if (blocked) return;
+    if (marked) saveWatermarkLook(wm);
     const chosen = ids ?? (some ? picked!.map((i) => all[i].id) : null);
     void s.export(opts, {
       name,
@@ -106,7 +110,7 @@ export function SaveSheet() {
       split: pdf && tool !== 'split' && split,
       parts: parts ?? undefined,
       password: pdf && locked ? password : undefined,
-      watermark: marked ? markText : undefined,
+      watermark: marked ? wm : undefined,
       send,
     });
   };
@@ -352,19 +356,7 @@ export function SaveSheet() {
             )}
             {pdf && count > 1 && <Switch label={strings.splitPages} hint={strings.splitPagesHint} on={split} onChange={setSplit} />}
             {<Switch label={strings.watermarkSwitch} hint={strings.watermarkHint} on={marked} onChange={setMarked} />}
-            {marked && (
-              <input
-                type="text"
-                className="sheet-input sheet-mark"
-                aria-label={strings.watermarkField}
-                placeholder={strings.watermarkPlaceholder}
-                value={markText}
-                onChange={(e) => setMarkText(e.target.value)}
-                autoComplete="off"
-                enterKeyHint="done"
-                autoFocus
-              />
-            )}
+            {marked && <WatermarkPanel o={wm} onChange={setWm} />}
             {pdf && <Switch label={strings.passwordSwitch} hint={strings.passwordSwitchHint} on={locked} onChange={setLocked} />}
             {pdf && locked && passwordField}
           </div>

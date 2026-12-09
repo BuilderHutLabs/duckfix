@@ -308,7 +308,27 @@ describe('save sheet: watermark', () => {
     fireEvent.click(screen.getByRole('button', { name: strings.saveConfirm }));
     await waitFor(() => expect(deps.download).toHaveBeenCalled());
     const opts = vi.mocked(deps.exportPdf).mock.calls[0][3];
-    expect(opts.watermark).toBe(`Kopia dla banku – ${new Date().toLocaleDateString('pl')}`);
+    expect(opts.watermark).toEqual({
+      line: `Kopia dla banku – ${new Date().toLocaleDateString('pl')}`,
+      style: 'diagonal',
+      color: 'gray',
+      strength: 2,
+    });
+  });
+
+  it('"Znak wodny" looks: tiles, red, strong, without the date; a ready text in one tap; the look is kept for next time', async () => {
+    const { deps } = setup();
+    fireEvent.click(saveButton());
+    fireEvent.click(screen.getByRole('switch', { name: strings.watermarkSwitch }));
+    fireEvent.click(screen.getByRole('button', { name: 'KOPIA' }));
+    fireEvent.click(screen.getByRole('button', { name: strings.wmTiled }));
+    fireEvent.click(screen.getByRole('button', { name: strings.wmRed }));
+    fireEvent.click(screen.getByRole('button', { name: strings.wmStrengths[3] }));
+    fireEvent.click(screen.getByRole('checkbox', { name: strings.wmDate }));
+    fireEvent.click(screen.getByRole('button', { name: strings.saveConfirm }));
+    await waitFor(() => expect(deps.download).toHaveBeenCalled());
+    expect(vi.mocked(deps.exportPdf).mock.calls[0][3].watermark).toEqual({ line: 'KOPIA', style: 'tiled', color: 'red', strength: 3 });
+    expect(JSON.parse(localStorage.getItem('duckfix-watermark')!)).toEqual({ style: 'tiled', color: 'red', strength: 3, date: false });
   });
 
   it('works for JPG too', async () => {
@@ -319,7 +339,7 @@ describe('save sheet: watermark', () => {
     fireEvent.change(screen.getByRole('textbox', { name: strings.watermarkField }), { target: { value: 'Tylko dla ZUS' } });
     fireEvent.click(screen.getByRole('button', { name: strings.saveConfirm }));
     await waitFor(() => expect(deps.download).toHaveBeenCalled());
-    expect(vi.mocked(deps.exportImages).mock.calls[0][3].watermark).toMatch(/^Tylko dla ZUS – /);
+    expect(vi.mocked(deps.exportImages).mock.calls[0][3].watermark?.line).toMatch(/^Tylko dla ZUS – /);
   });
 });
 

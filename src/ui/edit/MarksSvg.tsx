@@ -43,8 +43,10 @@ export function Marks({ marks, pageW, pageH }: { marks: Mark[] | undefined; page
                 points={points}
                 stroke={HIGHLIGHT[m.color]}
                 strokeOpacity={HIGHLIGHT_ALPHA}
-                strokeWidth={Math.max(2, HIGHLIGHT_FRAC * pageW)}
+                strokeWidth={Math.max(2, (m.thick ?? HIGHLIGHT_FRAC) * pageW)}
                 {...line}
+                // a band over words has square ends, like a real marker drawn along a line
+                {...(m.thick ? { strokeLinecap: 'butt' as const } : {})}
               />
             );
           }

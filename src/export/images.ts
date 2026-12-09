@@ -1,5 +1,5 @@
 import { LEVELS, MAX_LEVEL } from './rasterize';
-import { paintWatermark } from './watermark';
+import { paintWatermark, type WatermarkSpec } from './watermark';
 import type { Doc } from '../model/document';
 import type { SourceFile } from '../import/importFiles';
 import type { Rasterizer } from './exportPdf';
@@ -13,7 +13,7 @@ export async function exportImages(
   sources: Map<string, SourceFile>,
   rasterize: Rasterizer,
   onProgress?: (done: number, total: number) => void,
-  opts: { compress?: number; signal?: AbortSignal; watermark?: string } = {},
+  opts: { compress?: number; signal?: AbortSignal; watermark?: WatermarkSpec } = {},
 ): Promise<Blob[]> {
   const out: Blob[] = [];
   const total = doc.pages.length;
@@ -28,7 +28,7 @@ export async function exportImages(
   return out;
 }
 
-async function toJpeg(bytes: Uint8Array, format: 'png' | 'jpg', compress: number, watermark?: string): Promise<Blob> {
+async function toJpeg(bytes: Uint8Array, format: 'png' | 'jpg', compress: number, watermark?: WatermarkSpec): Promise<Blob> {
   const bmp = await createImageBitmap(new Blob([bytes as BlobPart], { type: format === 'png' ? 'image/png' : 'image/jpeg' }));
   const c = Object.assign(document.createElement('canvas'), { width: bmp.width, height: bmp.height });
   try {

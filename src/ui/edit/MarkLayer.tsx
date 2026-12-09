@@ -1,6 +1,7 @@
 import { loupeAt, loupeOff } from '../loupe';
 import { createPortal } from 'react-dom';
-import { useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
+import { useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
+import { buzz } from '../motion';
 import type { Box, HighlightColor, InkColor, Mark, Page } from '../../model/document';
 import { dragCrop, type CropHandle } from '../../signature/geometry';
 import { simplify, strokeBox } from '../../edit/draw';
@@ -9,13 +10,19 @@ import type { PageBox } from './pageBox';
 import { rafThrottle } from '../device';
 import { Marks } from './MarksSvg';
 import { snapLines, snapMove } from '../../edit/snap';
+import { readingWords, selectedRuns, textMarks, wordAt, type TextMarkKind } from '../../edit/textMarks';
+import type { FixLine } from '../../edit/fixText';
 import { LockBadge } from './LockBadge';
 
 /** Tools that put something on the page with a tap. */
 export type PlaceTool = 'write' | 'tick' | 'cross' | 'date';
 /** Tools that draw with a finger drag. */
 export type DrawTool = 'pen' | 'highlight' | 'eraser' | 'arrow' | 'rect' | 'ellipse';
-export type EditTool = 'cover' | 'crop' | 'fixText' | PlaceTool | DrawTool | null;
+/** "Na tekście": highlight, underline or strike through real words of the page. */
+export type TextTool = 'textHighlight' | 'textUnderline' | 'textStrike';
+export const TEXT_TOOLS: readonly TextTool[] = ['textHighlight', 'textUnderline', 'textStrike'];
+const TEXT_KIND: Record<TextTool, TextMarkKind> = { textHighlight: 'highlight', textUnderline: 'underline', textStrike: 'strike' };
+export type EditTool = 'cover' | 'crop' | 'fixText' | TextTool | PlaceTool | DrawTool | null;
 export const PLACE_TOOLS: readonly PlaceTool[] = ['write', 'tick', 'cross', 'date'];
 export const DRAW_TOOLS: readonly DrawTool[] = ['pen', 'highlight', 'eraser', 'arrow', 'rect', 'ellipse'];
 const isPlaceTool = (t: EditTool): t is PlaceTool => PLACE_TOOLS.includes(t as PlaceTool);
@@ -176,6 +183,7 @@ export function MarkLayer({
   extra,
   bubble,
   onEmptyTap,
+  words,
 }: {
   page: Page;
   rect: PageBox;
@@ -206,14 +214,20 @@ export function MarkLayer({
   bubble?(m: Mark): ReactNode;
   /** A touch on the page where no drawing is, with no tool chosen (a signature "Pod spód" may lie there). */
   onEmptyTap?(at: { x: number; y: number }): void;
+  /** "Na tekście": the words of the page (null while they are still looked for). */
+  words?: FixLine[] | null;
 }) {
-  const { addMark, updateMark, removeMarks } = useAppStore();
+  const { addMark, addMarks, updateMark, removeMarks } = useAppStore();
+  /** "Na tekście": the marks over the words chosen so far (before the finger lifts). */
+  const [liveRuns, setLiveRuns] = useState<Mark[]>([]);
   /** A mark being drawn or changed, shown before it is committed (one undo step per gesture). */
   const [live, setLive] = useState<Mark | null>(null);
   /** Drawings the gumka went over in the gesture under way (removed when the finger lifts). */
   const [erased, setErased] = useState<string[]>([]);
   /** Guide lines while a moved item lies on a line of another (page fractions). */
   const [guides, setGuides] = useState<{ x: number | null; y: number | null }>({ x: null, y: null });
+  /** The lines the moved item lies on now (a new one gives a tick). */
+  const snapped = useRef<{ x: number | null; y: number | null }>({ x: null, y: null });
 
   /** Pointer position as fractions of the page. */
   const frac = (e: { clientX: number; clientY: number }, layer: HTMLElement) => {
@@ -259,6 +273,7 @@ export function MarkLayer({
       off();
       loupeOff();
       setLive(null);
+      setLiveRuns([]);
       setErased([]);
     };
     el.addEventListener('pointermove', move);
@@ -301,6 +316,32 @@ export function MarkLayer({
           loupeOff();
           if (finger) onPlace(tool, { x: clamp01(at.x), y: clamp01(at.y) });
           else if (!far) onPlace(tool, a);
+        },
+      );
+      return;
+    }
+
+    if (TEXT_TOOLS.includes(tool as TextTool)) {
+      const list = readingWords(words ?? []);
+      if (!list.length) return;
+      const aspect = rect.height / rect.width;
+      const kind = TEXT_KIND[tool as TextTool];
+      const from = wordAt(list, a, aspect);
+      let to = from;
+      const make = () => textMarks(selectedRuns(list, from, to), kind, { highlight, ink }, aspect);
+      setLiveRuns(make());
+      follow(
+        layer,
+        e.pointerId,
+        (ev) => {
+          const next = wordAt(list, frac(ev, layer), aspect);
+          if (next === to) return;
+          to = next;
+          setLiveRuns(make());
+        },
+        () => {
+          setLiveRuns([]);
+          addMarks(page.id, make()); // one undo step for the whole run of words
         },
       );
       return;
@@ -432,6 +473,7 @@ export function MarkLayer({
     e.preventDefault();
     const wasSelected = m.id === selectedId;
     onSelect(m.id);
+    snapped.current = { x: null, y: null };
     if (m.locked) return; // "Zablokuj": a touch only selects it (its bubble has "Odblokuj")
     const layer = e.currentTarget.closest('.mark-layer') as HTMLElement;
     const a = frac(e, layer);
@@ -458,6 +500,9 @@ export function MarkLayer({
           const s = snapMove({ ...own, x: own.x + dx, y: own.y + dy }, lines, SNAP_PX / rect.width, SNAP_PX / rect.height);
           dx += s.dx;
           dy += s.dy;
+          // a small tick in the hand the moment it lines up (Android)
+          if ((s.gx !== null && s.gx !== snapped.current.x) || (s.gy !== null && s.gy !== snapped.current.y)) buzz(4);
+          snapped.current = { x: s.gx, y: s.gy };
           setGuides({ x: s.gx, y: s.gy });
         }
         if (handle === 'move') next = moved(m, dx, dy);
@@ -486,7 +531,12 @@ export function MarkLayer({
   };
 
   const marks = (page.marks ?? []).filter((m) => !erased.includes(m.id));
-  const shown = live ? (marks.some((m) => m.id === live.id) ? marks.map((m) => (m.id === live.id ? live : m)) : [...marks, live]) : marks;
+  const withLive = live
+    ? marks.some((m) => m.id === live.id)
+      ? marks.map((m) => (m.id === live.id ? live : m))
+      : [...marks, live]
+    : marks;
+  const shown = liveRuns.length ? [...withLive, ...liveRuns] : withLive;
   const pct = (v: number) => `${v * 100}%`;
   const chosen = marks.find((m) => m.id === selectedId);
   const drawing = editing && tool !== null && tool !== 'crop';

@@ -39,36 +39,38 @@ export const HIGHLIGHT_COLORS = ['yellow', 'green', 'pink', 'blue', 'orange'] as
 export type HighlightColor = (typeof HIGHLIGHT_COLORS)[number];
 
 /** An item on the page in "Edytuj"; same frame as signatures. "Zablokuj": `locked` keeps it in place. */
-export type Mark = /** fill: "Popraw tekst" covers in the colour of the paper (missing: the colour itself) */
-(
-  | ({ id: string; kind: 'cover'; color: 'white' | 'black'; fill?: string } & Box)
-  | ({
-      id: string;
-      kind: 'text';
-      text: string;
-      color: InkColor;
-      size: 1 | 2 | 3;
-      /** Pogrubienie. */
-      bold?: boolean;
-      /** A white box behind the text (it reads on a busy background). */
-      bg?: boolean;
-      /** Pismo odręczne; serif / mono for page numbers. */
-      font?: 'hand' | 'serif' | 'mono';
-      /** Centred or right-aligned in its box (page numbers); missing: from the left. */
-      align?: 'center' | 'right';
-      /** A colour of its own (page numbers in grey), instead of `color`. */
-      ink?: string;
-      /** Clockwise turn in degrees around the box centre (the page was turned with it on). */
-      rot?: number;
-    } & Box)
-  | ({ id: string; kind: 'check' | 'cross'; color: InkColor; rot?: number } & Box)
-  /** arrow: from (x, y) to (x + w, y + h); w and h may be negative */
-  | ({ id: string; kind: 'rect' | 'ellipse' | 'arrow'; color: InkColor } & Box)
-  /** points: flat [x0, y0, x1, y1, …] */
-  /** width: line thickness step (1 thin, 2 normal, 3 thick); missing = 1 */
-  | { id: string; kind: 'pen'; color: InkColor; points: number[]; width?: 1 | 2 | 3 }
-  | { id: string; kind: 'highlight'; color: HighlightColor; points: number[] }
-) & { locked?: boolean };
+export type Mark =
+  /** fill: "Popraw tekst" covers in the colour of the paper (missing: the colour itself) */
+  (
+    | ({ id: string; kind: 'cover'; color: 'white' | 'black'; fill?: string } & Box)
+    | ({
+        id: string;
+        kind: 'text';
+        text: string;
+        color: InkColor;
+        size: 1 | 2 | 3;
+        /** Pogrubienie. */
+        bold?: boolean;
+        /** A white box behind the text (it reads on a busy background). */
+        bg?: boolean;
+        /** Pismo odręczne; serif / mono for page numbers. */
+        font?: 'hand' | 'serif' | 'mono';
+        /** Centred or right-aligned in its box (page numbers); missing: from the left. */
+        align?: 'center' | 'right';
+        /** A colour of its own (page numbers in grey), instead of `color`. */
+        ink?: string;
+        /** Clockwise turn in degrees around the box centre (the page was turned with it on). */
+        rot?: number;
+      } & Box)
+    | ({ id: string; kind: 'check' | 'cross'; color: InkColor; rot?: number } & Box)
+    /** arrow: from (x, y) to (x + w, y + h); w and h may be negative */
+    | ({ id: string; kind: 'rect' | 'ellipse' | 'arrow'; color: InkColor } & Box)
+    /** points: flat [x0, y0, x1, y1, …] */
+    /** width: line thickness step (1 thin, 2 normal, 3 thick); missing = 1 */
+    | { id: string; kind: 'pen'; color: InkColor; points: number[]; width?: 1 | 2 | 3 }
+    /** thick: band height in page widths ("Na tekście": as tall as the letters); missing = the marker's own width */
+    | { id: string; kind: 'highlight'; color: HighlightColor; points: number[]; thick?: number }
+  ) & { locked?: boolean };
 
 /** Patch for a mark: any of its fields (kind and id stay). */
 export type MarkPatch = Partial<{

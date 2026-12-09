@@ -12,7 +12,7 @@ import { App } from '../../src/ui/App';
 import { HOME_TOOLS } from '../../src/ui/Home';
 import { createAppStore } from '../../src/ui/store';
 import { strings } from '../../src/ui/strings';
-import { fakeDeps, page, source } from './fixtures';
+import { docWithFlags, fakeDeps, page, source } from './fixtures';
 
 async function openFor(tool: 'number' | 'text') {
   const importFiles = vi.fn(async () => ({ sources: [source], pages: [page('p1'), page('p2')] }));
@@ -24,7 +24,8 @@ async function openFor(tool: 'number' | 'text') {
 
 describe('Numeruj strony and PDF na tekst on the start screen', () => {
   it('both tiles come right after Podziel', () => {
-    expect(HOME_TOOLS.slice(4, 7)).toEqual(['split', 'number', 'text']);
+    const at = HOME_TOOLS.indexOf('split');
+    expect(HOME_TOOLS.slice(at, at + 3)).toEqual(['split', 'number', 'text']);
     render(<App store={createAppStore(fakeDeps())} />);
     const row = document.querySelector('.tool-row') as HTMLElement;
     expect(within(row).getByRole('button', { name: strings.toolNumber })).toBeTruthy();
@@ -43,5 +44,63 @@ describe('Numeruj strony and PDF na tekst on the start screen', () => {
     await openFor('text');
     const sheet = screen.getByRole('dialog', { name: strings.docTextTitle });
     expect(((await within(sheet).findByRole('textbox')) as HTMLTextAreaElement).value).toContain('Tekst');
+  });
+});
+
+describe('Zamaż dane and Podpisz', () => {
+  it('Zamaż dane: what is found on the pages is listed by kind; "Zamaż" blacks it out in one undo step', async () => {
+    const pageLines = vi.fn(async () => [
+      {
+        words: [
+          { text: 'PESEL', bbox: { x0: 0.1, y0: 0.2, x1: 0.18, y1: 0.22 } },
+          { text: '44051401458', bbox: { x0: 0.2, y0: 0.2, x1: 0.4, y1: 0.22 } },
+        ],
+      },
+    ]);
+    const store = createAppStore(fakeDeps({ pageLines: pageLines as never }));
+    render(<App store={store} />);
+    act(() => store.load(docWithFlags(2), [source]));
+    act(() => store.runTool('redact'));
+    const sheet = await screen.findByRole('dialog', { name: strings.redactTitle });
+    expect(await within(sheet).findByText(strings.redactKinds.pesel)).toBeTruthy();
+    expect(within(sheet).getByText(strings.redactPages('1, 2'))).toBeTruthy();
+    fireEvent.click(within(sheet).getByRole('button', { name: strings.redactGo(2) }));
+    const covers = store.getState().doc.pages.flatMap((p) => (p.marks ?? []).filter((m) => m.kind === 'cover'));
+    expect(covers).toHaveLength(2);
+    expect(covers.every((m) => m.kind === 'cover' && m.color === 'black')).toBe(true);
+    expect(screen.queryByRole('dialog', { name: strings.redactTitle })).toBeNull();
+    expect(screen.getByText(strings.redactDone(2))).toBeTruthy();
+  });
+
+  it('Podpisz: the last page opens in Edytuj with the signature to draw; closing it brings the save sheet', async () => {
+    const store = createAppStore(fakeDeps());
+    render(<App store={store} />);
+    act(() => store.load(docWithFlags(3), [source]));
+    act(() => store.runTool('sign'));
+    expect(store.getState().previewId).toBe('p3');
+    expect(await screen.findByRole('dialog', { name: strings.signatureTitle })).toBeTruthy();
+    act(() => store.closePreview());
+    expect(store.getState().saveSheetOpen).toBe(true);
+  });
+});
+
+describe('Zamaż dane on a PDF with text', () => {
+  it('reads the PDF’s own words (no text recognition needed)', async () => {
+    const pageLines = vi.fn(async () => []);
+    const pdfWords = vi.fn(async () => [
+      {
+        words: [
+          { text: 'Telefon:', bbox: { x0: 0.1, y0: 0.3, x1: 0.2, y1: 0.32 } },
+          { text: '601 234 567', bbox: { x0: 0.22, y0: 0.3, x1: 0.4, y1: 0.32 } },
+        ],
+      },
+    ]);
+    const store = createAppStore(fakeDeps({ pageLines: pageLines as never, pdfWords: pdfWords as never }));
+    render(<App store={store} />);
+    act(() => store.load(docWithFlags(1), [source]));
+    act(() => store.runTool('redact'));
+    const sheet = await screen.findByRole('dialog', { name: strings.redactTitle });
+    expect(await within(sheet).findByText(strings.redactKinds.phone)).toBeTruthy();
+    expect(pageLines).not.toHaveBeenCalled();
   });
 });

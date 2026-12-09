@@ -23,7 +23,7 @@ import { useContinuousAngle } from './angle';
 import { IconChevronLeft, IconChevronRight, IconClose, IconRedo, IconUndo } from './icons';
 import { StampLayer } from './StampLayer';
 import { usePageBox } from './edit/pageBox';
-import { MarkLayer, moved, type CoverColor, type EditTool } from './edit/MarkLayer';
+import { MarkLayer, TEXT_TOOLS, moved, type CoverColor, type EditTool, type TextTool } from './edit/MarkLayer';
 import { EditTools, type ToolGroup } from './edit/EditTools';
 import { MarkBubble, SnapNote, StampBubble } from './edit/MarkBubble';
 import { FixTextSheet, type FixFont } from './edit/FixTextSheet';
@@ -261,8 +261,12 @@ export function PagePreview({ pageIds, render = renderPage, cache }: Props) {
   const look = page?.filter;
   const pageId = open ? page.id : null;
   // "Popraw tekst": the words of the page are looked for once the tool is on (read again for another page)
-  const lookingForWords = editing && tool === 'fixText' && !fixManual;
-  const fixWords = lookingForWords && page && found?.pageId === page.id && found.lines ? uncovered(found.lines, page.marks) : null;
+  // and for "Na tekście" (zakreśl, podkreśl, przekreśl real words)
+  const textTool = editing && TEXT_TOOLS.includes(tool as TextTool);
+  const lookingForWords = (editing && tool === 'fixText' && !fixManual) || textTool;
+  const fixWords =
+    lookingForWords && !textTool && page && found?.pageId === page.id && found.lines ? uncovered(found.lines, page.marks) : null;
+  const textWords = textTool && page && found?.pageId === page.id ? found.lines : null;
   useEffect(() => {
     if (!lookingForWords || !page || found?.pageId === page.id) return;
     const pageId = page.id;
@@ -287,14 +291,21 @@ export function PagePreview({ pageIds, render = renderPage, cache }: Props) {
     setPickPages(null);
   }, [pageId]);
   // (after the reset above) from the start-screen tile: straight into "Edytuj" with "Popraw tekst"
+  // ("Podpisz": into Edytuj with the signature to choose or draw; "Zamaż ręcznie": with Zakryj)
   useEffect(() => {
-    if (previewTool !== 'fixText' || !page) return;
+    if (!previewTool || !page) return;
     takePreviewTool();
     editMark.current = historyMark();
     setEditing(true);
-    setGroup('text');
-    setTool('fixText');
-  }, [previewTool, page, takePreviewTool, historyMark]);
+    if (previewTool === 'fixText') {
+      setGroup('text');
+      setTool('fixText');
+    } else if (previewTool === 'cover') {
+      setGroup('hide');
+      setTool('cover');
+    } else if (open) sign();
+    // sign() reads the saved signatures as it is called
+  }, [previewTool, page, takePreviewTool, historyMark]); // eslint-disable-line react-hooks/exhaustive-deps
   useBackLayer(straight !== null, () => setStraight(null)); // the phone's Back: Anuluj
   const angleNow = page ? effectiveRotation(page) + (straight ?? page.skewDeg) : 0;
   // turned one quarter at a time, forward (animated); another page starts at its own angle
@@ -1039,6 +1050,7 @@ export function PagePreview({ pageIds, render = renderPage, cache }: Props) {
                     if (under) setSelectedId(under.id);
                   }}
                   onEditText={(m: Extract<Mark, { kind: 'text' }>) => setWriting({ id: m.id, text: m.text })}
+                  words={textWords}
                   bubble={(m) =>
                     snap?.id === m.id ? (
                       <SnapNote
@@ -1170,6 +1182,7 @@ export function PagePreview({ pageIds, render = renderPage, cache }: Props) {
           onQr={() => setQr(true)}
           onImage={() => imageInput.current?.click()}
           onHidePersonal={() => hidePersonal(page.id, coverColor)}
+          textStatus={textTool ? (textWords === null ? 'busy' : textWords.length ? 'ready' : 'none') : undefined}
           fix={{
             manual: fixManual,
             onManual: setFixManual,

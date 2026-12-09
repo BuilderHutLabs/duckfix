@@ -22,9 +22,15 @@ describe('snapMove', () => {
 });
 
 describe('snapLines', () => {
-  it('the middle of the page and the edges and middles of the other items', () => {
+  it('the middle of the page, its margins, and the edges and middles of the other items', () => {
     const l = snapLines([{ x: 0.1, y: 0.2, w: 0.2, h: 0.1 }]);
-    expect(l.xs).toEqual([0.5, 0.1, 0.2, 0.30000000000000004]);
-    expect(l.ys).toEqual([0.5, 0.2, 0.25, 0.30000000000000004]);
+    expect(l.xs).toEqual([0.5, 0.095, 0.905, 0.1, 0.2, 0.30000000000000004]);
+    expect(l.ys).toEqual([0.5, 0.08, 0.92, 0.2, 0.25, 0.30000000000000004]);
+  });
+
+  it('a box moved near the left margin lines up with it', () => {
+    const s = snapMove({ x: 0.1, y: 0.4, w: 0.2, h: 0.05 }, snapLines([]), 0.01, 0.01);
+    expect(s.gx).toBe(0.095);
+    expect(s.dx).toBeCloseTo(-0.005);
   });
 });

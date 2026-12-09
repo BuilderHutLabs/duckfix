@@ -183,3 +183,48 @@ describe('Popraw tekst on the start screen', () => {
     expect(screen.getByRole('button', { name: strings.editDone })).toBeTruthy();
   });
 });
+
+describe('Zakreślacz "Na tekście"', () => {
+  const openHighlighter = async () => {
+    fireEvent.click(screen.getByRole('button', { name: strings.edit }));
+    fireEvent.click(screen.getByRole('button', { name: strings.toolsMore }));
+    fireEvent.click(screen.getByRole('button', { name: strings.toolHighlight }));
+    await act(async () => {}); // the words of the page are looked for
+  };
+  const layer = () => document.querySelector('.mark-layer') as HTMLElement;
+  const drag = (x0: number, y0: number, x1: number, y1: number) => {
+    fireEvent.pointerDown(layer(), { clientX: x0, clientY: y0, pointerId: 1 });
+    fireEvent.pointerMove(layer(), { clientX: x1, clientY: y1, pointerId: 1 });
+    fireEvent.pointerUp(layer(), { clientX: x1, clientY: y1, pointerId: 1 });
+  };
+
+  it('a finger over two words makes one band over both, as tall as the letters (one undo step)', async () => {
+    const { store } = openPreview();
+    await openHighlighter();
+    // "Jan" at x 0.25–0.29, "Kowalski" at 0.3–0.4, y 0.24–0.255 of a 500×700 page
+    drag(0.26 * 500, 0.247 * 700, 0.38 * 500, 0.247 * 700);
+    const m = marks(store);
+    expect(m).toHaveLength(1);
+    const band = m[0] as Extract<Mark, { kind: 'highlight' }>;
+    expect(band.kind).toBe('highlight');
+    expect(band.points[0]).toBeLessThanOrEqual(0.25);
+    expect(band.points[2]).toBeGreaterThanOrEqual(0.4);
+    expect(band.thick).toBeGreaterThan(0);
+  });
+
+  it('"Podkreśl" draws a line under the words', async () => {
+    const { store } = openPreview();
+    await openHighlighter();
+    fireEvent.click(screen.getByRole('button', { name: strings.toolUnderline }));
+    drag(0.26 * 500, 0.247 * 700, 0.38 * 500, 0.247 * 700);
+    const line = marks(store)[0] as Extract<Mark, { kind: 'pen' }>;
+    expect(line.kind).toBe('pen');
+    expect(line.points[1]).toBeGreaterThanOrEqual(0.255);
+  });
+
+  it('no text on the page: it says so and points to "Ręcznie"', async () => {
+    openPreview([]);
+    await openHighlighter();
+    expect(screen.getByText(strings.textMarkNone)).toBeTruthy();
+  });
+});

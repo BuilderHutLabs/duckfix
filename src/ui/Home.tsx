@@ -26,7 +26,9 @@ export const FILE_ACCEPT = 'application/pdf,image/*';
 /** "Narzędzia PDF" on the start screen, "Popraw skan" first (it is what DuckFix does). */
 export const HOME_TOOLS: readonly Tool[] = [
   'fix',
+  'sign',
   'fixtext',
+  'redact',
   'compress',
   'merge',
   'split',

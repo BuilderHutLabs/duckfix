@@ -32,6 +32,9 @@ const HINT: Record<Tool, () => string> = {
   date: () => strings.dateHint,
   pen: () => strings.penHint,
   highlight: () => strings.highlightHint,
+  textHighlight: () => strings.textMarkHint,
+  textUnderline: () => strings.textMarkHint,
+  textStrike: () => strings.textMarkHint,
   eraser: () => strings.eraserHint,
   arrow: () => strings.arrowHint,
   rect: () => strings.shapeHint,
@@ -46,7 +49,12 @@ const GROUPS: Array<{ id: ToolGroup; icon: IconName; label: () => string; tools:
   { id: 'text', icon: 'text', label: () => strings.toolWrite, tools: ['write', 'fixText'] },
   { id: 'marks', icon: 'marks', label: () => strings.toolMarks, tools: ['tick', 'cross', 'date'] },
   { id: 'draw', icon: 'draw', label: () => strings.groupDraw, tools: ['pen', 'eraser'] },
-  { id: 'highlight', icon: 'highlight', label: () => strings.toolHighlight, tools: ['highlight'] },
+  {
+    id: 'highlight',
+    icon: 'highlight',
+    label: () => strings.toolHighlight,
+    tools: ['textHighlight', 'textUnderline', 'textStrike', 'highlight'],
+  },
   { id: 'shapes', icon: 'shapes', label: () => strings.toolShapes, tools: ['arrow', 'rect', 'ellipse'] },
   { id: 'hide', icon: 'hide', label: () => strings.groupHide, tools: ['cover', 'crop'] },
 ];
@@ -67,6 +75,10 @@ const SUB: Partial<Record<Tool, [IconName, () => string]>> = {
   rect: ['rect', () => strings.toolRect],
   ellipse: ['ellipse', () => strings.toolEllipse],
   cover: ['cover', () => strings.cover],
+  highlight: ['highlight', () => strings.toolHlFree],
+  textHighlight: ['hlText', () => strings.toolHlText],
+  textUnderline: ['underline', () => strings.toolUnderline],
+  textStrike: ['strike', () => strings.toolStrike],
   crop: ['crop', () => strings.pageCrop],
 };
 /** The group a tool belongs to. */
@@ -143,6 +155,7 @@ export function EditTools({
   onCropNone,
   onHidePersonal,
   fix,
+  textStatus,
 }: {
   tool: EditTool;
   onTool(t: EditTool): void;
@@ -171,6 +184,8 @@ export function EditTools({
   onHidePersonal?(): Promise<number>;
   /** "Popraw tekst": words found on the page (tap one), still looked for, none, or chosen by hand. */
   fix?: { status: 'busy' | 'ready' | 'none' | 'manual'; manual: boolean; onManual(manual: boolean): void };
+  /** "Na tekście": the words of the page still looked for, found, or none there. */
+  textStatus?: 'busy' | 'ready' | 'none';
 }) {
   const [personal, setPersonal] = useState<'busy' | 'failed' | number | null>(null);
   /** The "Więcej" tiles are open. */
@@ -361,6 +376,10 @@ export function EditTools({
                 {fix.manual ? strings.fixAuto : strings.fixManual}
               </button>
             </>
+          ) : textStatus && textStatus !== 'ready' ? (
+            <p className="edit-hint" role="status">
+              {textStatus === 'busy' ? strings.textMarkFinding : strings.textMarkNone}
+            </p>
           ) : (
             <p className="edit-hint">{HINT[tool]()}</p>
           )}
@@ -383,7 +402,7 @@ export function EditTools({
                   label={COVER_LABEL}
                   onPick={onCoverColor}
                 />
-              ) : tool === 'highlight' ? (
+              ) : tool === 'highlight' || tool === 'textHighlight' ? (
                 <Swatches colors={HIGHLIGHT_COLORS} value={highlight} paint={HIGHLIGHT} label={HL_LABEL} onPick={onHighlight} />
               ) : (
                 <Swatches colors={INK_COLORS} value={ink} paint={INK} label={INK_LABEL} onPick={onInk} />

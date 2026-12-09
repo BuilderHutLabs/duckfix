@@ -4,8 +4,8 @@ import { currentLanguage, formatSize, type Lang } from '../i18n';
 import { createOcrEngine, type OcrEngine } from '../export/ocr';
 import { exportImages } from '../export/images';
 import { pageLines, pageText, pdfWords } from '../export/pageText';
-import { watermarkLine, watermarkPng } from '../export/watermark';
-import { findPersonal, type OcrLine } from '../edit/personal';
+import { WM_DEFAULTS, WM_OPACITY, watermarkLine, watermarkPng, type WatermarkOptions, type WatermarkSpec } from '../export/watermark';
+import { findPersonal, type OcrLine, type PersonalKind } from '../edit/personal';
 import { loadExportOptions, saveExportOptions, sizeLimit, sizeStart, type ExportOptions } from '../export/options';
 import { createContext, createElement, useContext, useMemo, useSyncExternalStore, type ReactNode } from 'react';
 import {
@@ -60,6 +60,13 @@ export type Phase = 'home' | 'analyzing' | 'review';
 
 /** "Narzędzia PDF": what the user set out to do (a tile on the start screen, or ⋯ in the editor). */
 /** A note of the review screen: what it is (colour), a title, a line under it, the saved file. */
+/** "Zamaż dane": one piece of personal data found, where it is. */
+export interface FoundPersonal {
+  pageId: string;
+  kind: PersonalKind;
+  box: Box;
+}
+
 export interface NoticeCard {
   notice: string;
   kind: 'success' | 'info' | 'warn';
@@ -84,7 +91,9 @@ export type Tool =
   | 'delete'
   | 'reorder'
   | 'convert'
-  | 'unlock';
+  | 'unlock'
+  | 'redact'
+  | 'sign';
 /** Tools shown as the save sheet with only their part of it. */
 export const SHEET_TOOLS: readonly Tool[] = ['compress', 'encrypt', 'split', 'convert'];
 
@@ -101,7 +110,9 @@ export interface AppState {
   /** Page shown in the full-screen preview. */
   previewId: string | null;
   /** The preview opens straight in "Edytuj" with this tool ("Popraw tekst" from the start screen). */
-  previewTool: 'fixText' | null;
+  previewTool: 'fixText' | 'sign' | 'cover' | null;
+  /** "Podpisz": after signing, the save sheet comes up as the preview closes. */
+  signFlow: boolean;
   /** "Popraw tekst" on a document of many pages: the page is chosen first (a tap in the grid). */
   fixPick: boolean;
   /** When a file was last saved or shared (the main button ticks): a time, or 0. */
@@ -184,14 +195,14 @@ export interface StoreDeps {
     sources: Map<string, SourceFile>,
     onProgress: (done: number, total: number) => void,
     /** `compress`: quality level, 0 = full quality. */
-    opts: { compress: number; ocr: OcrEngine | null; signal: AbortSignal; watermark?: string },
+    opts: { compress: number; ocr: OcrEngine | null; signal: AbortSignal; watermark?: WatermarkSpec },
   ): Promise<Uint8Array>;
   /** "JPG": every page as a JPEG picture. */
   exportImages(
     doc: Doc,
     sources: Map<string, SourceFile>,
     onProgress: (done: number, total: number) => void,
-    opts: { compress: number; signal: AbortSignal; watermark?: string },
+    opts: { compress: number; signal: AbortSignal; watermark?: WatermarkSpec },
   ): Promise<Blob[]>;
   /** Text of one page (own text layer or OCR). */
   pageText(page: Page, source: SourceFile, ocr: () => Promise<OcrEngine>): Promise<string>;
@@ -237,7 +248,13 @@ function browserDeps(): StoreDeps {
         compress: opts.compress,
         ocr: opts.ocr ?? undefined,
         signal: opts.signal,
-        watermark: opts.watermark ? await watermarkPng(opts.watermark) : undefined,
+        watermark: opts.watermark
+          ? {
+              ...(await watermarkPng(opts.watermark.line, opts.watermark.color)),
+              style: opts.watermark.style,
+              opacity: WM_OPACITY[opts.watermark.strength],
+            }
+          : undefined,
         overlay: browserOverlay,
       }),
     exportImages: (doc, sources, onProgress, opts) => exportImages(doc, sources, browserRasterizer, onProgress, opts),
@@ -368,6 +385,7 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
     filterFlagged: false,
     previewId: null,
     previewTool: null,
+    signFlow: false,
     fixPick: false,
     savedAt: 0,
     sizeChange: null,
@@ -670,6 +688,25 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
     for (const id of state.sources.keys()) void deps.forgetPdf(id).catch(() => {});
   };
 
+  /** Personal data found on a page, as boxes on the whole page (a small margin around each). */
+  const personalOn = async (pageId: string): Promise<FoundPersonal[]> => {
+    const page = history.present.pages.find((p) => p.id === pageId);
+    const source = page && state.sources.get(page.source.fileId);
+    if (!page || !source) return [];
+    // a PDF's own words first (exact, at once, boxes on the whole page); else the page is read
+    const own = await deps.pdfWords?.(page, source).catch(() => null);
+    const hits = findPersonal(own?.length ? own : await deps.pageLines(page, source, getOcr));
+    // the picture read is the cropped page: back to fractions of the whole page
+    const c = own?.length ? { x: 0, y: 0, w: 1, h: 1 } : (page.crop ?? { x: 0, y: 0, w: 1, h: 1 });
+    const PAD = 0.004;
+    const clamp = (v: number) => Math.min(1, Math.max(0, v));
+    return hits.map((h) => {
+      const x = clamp(c.x + (h.x0 - PAD) * c.w);
+      const y = clamp(c.y + (h.y0 - PAD) * c.h);
+      return { pageId, kind: h.kind, box: { x, y, w: clamp(c.x + (h.x1 + PAD) * c.w) - x, h: clamp(c.y + (h.y1 + PAD) * c.h) - y } };
+    });
+  };
+
   /** Pushes a user action onto the undo history (no-op when nothing changed). */
   const commit = (next: Doc, patch: Partial<AppState> = {}) => {
     if (next.pages === history.present.pages) return;
@@ -793,6 +830,12 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
       else if (tool === 'unlock') {
         set({ tool: null, notice: strings.unlockedNotice });
         actions.openSaveSheet();
+      } else if (tool === 'redact') {
+        set({ tool, selecting: false, rotating: false });
+      } else if (tool === 'sign') {
+        // "Podpisz": straight onto the last page (where signatures go), with the signature ready
+        const last = history.present.pages[history.present.pages.length - 1];
+        set({ tool: null, previewId: last.id, previewTool: 'sign', signFlow: true });
       } else if (tool === 'fix') {
         // the pages are being fixed: the result is told when they are done
         set({ tool });
@@ -1041,32 +1084,33 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
      * and covers each with a cover of the given colour (one undo step). Returns how many it covered.
      */
     async hidePersonal(pageId: string, color: 'black' | 'white' = 'black'): Promise<number> {
-      const page = history.present.pages.find((p) => p.id === pageId);
-      const source = page && state.sources.get(page.source.fileId);
-      if (!page || !source) return 0;
-      const hits = findPersonal(await deps.pageLines(page, source, getOcr));
-      if (!hits.length || !existing([pageId]).length) return hits.length;
-      // the picture read is the cropped page: back to fractions of the whole page, with a small margin
-      const c = page.crop ?? { x: 0, y: 0, w: 1, h: 1 };
-      const PAD = 0.004;
-      const clamp = (v: number) => Math.min(1, Math.max(0, v));
+      const hits = await personalOn(pageId);
+      if (hits.length && existing([pageId]).length) actions.coverPersonal(hits, color);
+      return hits.length;
+    },
+
+    /** "Zamaż dane": personal data on every page (one page at a time), not covered yet. */
+    async findPersonalAll(onPage?: (done: number, total: number) => void, signal?: AbortSignal): Promise<FoundPersonal[]> {
+      const out: FoundPersonal[] = [];
+      const pages = history.present.pages;
+      for (const [i, page] of pages.entries()) {
+        signal?.throwIfAborted();
+        onPage?.(i, pages.length);
+        out.push(...(await personalOn(page.id)));
+      }
+      signal?.throwIfAborted();
+      onPage?.(pages.length, pages.length);
+      return out;
+    },
+
+    /** Covers what was found (one undo step); black hides it for good when saved. */
+    coverPersonal(hits: FoundPersonal[], color: 'black' | 'white' = 'black') {
       let doc = history.present;
       for (const h of hits) {
-        const x = clamp(c.x + (h.x0 - PAD) * c.w);
-        const y = clamp(c.y + (h.y0 - PAD) * c.h);
-        const mark: Mark = {
-          id: crypto.randomUUID(),
-          kind: 'cover',
-          color,
-          x,
-          y,
-          w: clamp(c.x + (h.x1 + PAD) * c.w) - x,
-          h: clamp(c.y + (h.y1 + PAD) * c.h) - y,
-        };
-        doc = addMarkTo(doc, pageId, mark);
+        if (!existing([h.pageId]).length) continue;
+        doc = addMarkTo(doc, h.pageId, { id: crypto.randomUUID(), kind: 'cover', color, ...h.box });
       }
       commit(doc);
-      return hits.length;
     },
 
     /** "Popraw tekst": the words of a page as it will be saved, as boxes on the whole page. */
@@ -1267,8 +1311,8 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
         parts?: string[][];
         /** "Wyślij": the file waits for one tap that opens the share menu, instead of a download. */
         send?: boolean;
-        /** "Znak wodny": this text and today's date across every page. */
-        watermark?: string;
+        /** "Znak wodny": this text (and today's date) across every page; a plain text uses the usual look. */
+        watermark?: string | WatermarkOptions;
       } = {},
     ) {
       if (state.busy || history.present.pages.length === 0) return;
@@ -1284,7 +1328,11 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
       const groups = extra.parts?.map(pick).filter((g) => g.length > 0) ?? null;
       const doc = groups ? { pages: groups.flat() } : extra.ids ? { pages: pick(extra.ids) } : numbered;
       const send = !!extra.send;
-      const watermark = extra.watermark?.trim() ? watermarkLine(extra.watermark, currentLanguage()) : undefined;
+      const wm: WatermarkOptions | null =
+        typeof extra.watermark === 'string' ? { text: extra.watermark, ...WM_DEFAULTS } : (extra.watermark ?? null);
+      const watermark: WatermarkSpec | undefined = wm?.text.trim()
+        ? { line: watermarkLine(wm.text, currentLanguage(), new Date(), wm.date), style: wm.style, color: wm.color, strength: wm.strength }
+        : undefined;
       const ready = send || deps.shareFirst;
       if (doc.pages.length === 0) return;
       const base = (extra.name ?? '').trim().replace(/[\\/:*?"<>|]+/g, '-') || actions.defaultFileName();
@@ -1522,6 +1570,16 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
       set({ previewId: id });
     },
 
+    /** Opens a page straight in Edytuj with a tool ("Zamaż ręcznie": Zakryj). */
+    openPreviewWith(id: string, tool: 'cover') {
+      set({ previewId: id, previewTool: tool });
+    },
+
+    /** A short note over the pages (it goes by itself). */
+    showNotice(text: string) {
+      set({ notice: text, noticeCard: null });
+    },
+
     /** "Popraw tekst": the chosen page opens straight in Edytuj with the tool. */
     pickFixPage(id: string) {
       set({ fixPick: false, previewId: id, previewTool: 'fixText' });
@@ -1538,6 +1596,11 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
 
     closePreview() {
       if (state.previewId !== null) set({ previewId: null });
+      // "Podpisz": signed, the last step is saving
+      if (state.signFlow) {
+        set({ signFlow: false });
+        actions.openSaveSheet();
+      }
     },
 
     toggleSelecting() {

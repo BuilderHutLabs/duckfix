@@ -1,3 +1,4 @@
+import { watermarkSpots, type WatermarkStyle } from './watermark';
 import { PDFDocument, degrees, type PDFImage, type PDFPage } from 'pdf-lib';
 import { effectiveRotation, type Doc, type Page } from '../model/document';
 import type { SourceFile } from '../import/importFiles';
@@ -30,10 +31,10 @@ export interface WatermarkImage {
   png: Uint8Array;
   width: number;
   height: number;
+  /** How it lies on the page and how see-through it is (missing: three diagonal lines, 20 %). */
+  style?: WatermarkStyle;
+  opacity?: number;
 }
-
-/** See-through-ness of the watermark and how much of the page diagonal one line covers. */
-const WATERMARK = { opacity: 0.2, length: 0.5, lines: [-0.25, 0, 0.25] };
 
 /**
  * Draws the watermark three times along the page diagonal, as seen (a page shown turned by its
@@ -45,22 +46,25 @@ function drawWatermark(page: PDFPage, image: PDFImage, mark: WatermarkImage, rot
   const vw = turned ? H : W;
   const vh = turned ? W : H;
   const diag = Math.hypot(vw, vh);
-  const L = diag * WATERMARK.length;
+  const { length, spots } = watermarkSpots(mark.style ?? 'diagonal');
+  const L = diag * length;
   const h = (L * mark.height) / mark.width;
   // angle as seen, then in the page's own space (the viewer turns the page clockwise by `rotation`)
   const seen = Math.atan2(vh, vw);
   const phi = seen + (rotation * Math.PI) / 180;
   const cos = Math.cos(phi);
   const sin = Math.sin(phi);
-  for (const k of WATERMARK.lines) {
-    // centre of this line: the page centre moved across the diagonal
-    const off = k * Math.min(vw, vh);
-    const cx = W / 2 - sin * off;
-    const cy = H / 2 + cos * off;
+  const side = Math.min(vw, vh);
+  for (const [k, a] of spots) {
+    // centre of this line: the page centre moved across the diagonal (and along it, for tiles)
+    const off = k * side;
+    const along = a * side;
+    const cx = W / 2 - sin * off + cos * along;
+    const cy = H / 2 + cos * off + sin * along;
     // drawImage turns around the picture's bottom-left corner
     const x = cx - (cos * L) / 2 + (sin * h) / 2;
     const y = cy - (sin * L) / 2 - (cos * h) / 2;
-    page.drawImage(image, { x, y, width: L, height: h, rotate: degrees((phi * 180) / Math.PI), opacity: WATERMARK.opacity });
+    page.drawImage(image, { x, y, width: L, height: h, rotate: degrees((phi * 180) / Math.PI), opacity: mark.opacity ?? 0.2 });
   }
 }
 

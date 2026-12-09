@@ -40,6 +40,9 @@ const PATHS = {
   plus: 'M12 5v14M5 12h14',
   minus: 'M5 12h14',
   fit: 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5',
+  hlText: 'M3 9h18v6H3zM7 12h4M13 12h4',
+  underline: 'M7 4v7a5 5 0 0 0 10 0V4M5 20h14',
+  strike: 'M4 12h16M16 6.5C15 5 13.6 4.5 12 4.5c-2.5 0-4 1.3-4 3 0 3.5 8 2.5 8 7 0 2-1.8 3.5-4.2 3.5-1.9 0-3.4-.8-4.3-2.2',
 } as const;
 
 export type IconName = keyof typeof PATHS;

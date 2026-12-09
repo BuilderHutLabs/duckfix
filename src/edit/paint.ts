@@ -71,9 +71,9 @@ function paintMark(ctx: CanvasRenderingContext2D, m: Mark, w: number, h: number)
       const pen = m.kind === 'pen';
       ctx.save();
       ctx.strokeStyle = pen ? INK[m.color] : HIGHLIGHT[m.color];
-      ctx.lineWidth = (pen ? penFrac(m.width) : HIGHLIGHT_FRAC) * w;
+      ctx.lineWidth = (pen ? penFrac(m.width) : (m.thick ?? HIGHLIGHT_FRAC)) * w;
       ctx.globalAlpha = pen ? 1 : HIGHLIGHT_ALPHA;
-      ctx.lineCap = 'round';
+      ctx.lineCap = !pen && m.thick ? 'butt' : 'round';
       ctx.lineJoin = 'round';
       ctx.beginPath();
       ctx.moveTo(m.points[0] * w, m.points[1] * h);

@@ -1,6 +1,7 @@
 import { Splash, isStandaloneLaunch } from './Splash';
 import { FooterSheet } from './FooterSheet';
 import { DocTextSheet } from './DocTextSheet';
+import { RedactSheet } from './RedactSheet';
 import { chromeIntentUrl, detectInAppBrowser } from './inAppBrowser';
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { canAnimate, lastTap, takeOrigin } from './motion';
@@ -281,9 +282,10 @@ function PasswordPromptHost() {
 
 /** "Numeracja i stopka" and "Tekst całego dokumentu" (from ⋯ or straight from the start screen). */
 function DocSheetsHost() {
-  const { footerSheetOpen, docTextOpen, setFooterSheet, setDocText } = useAppStore();
+  const { footerSheetOpen, docTextOpen, setFooterSheet, setDocText, tool } = useAppStore();
   return (
     <>
+      {tool === 'redact' && <RedactSheet />}
       {footerSheetOpen && <FooterSheet onClose={() => setFooterSheet(false)} />}
       {docTextOpen && <DocTextSheet onClose={() => setDocText(false)} />}
     </>

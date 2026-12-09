@@ -536,6 +536,8 @@ describe('Edytuj: tekst, ✓/✗, data', () => {
   it('Zakreślacz is yellow until another highlighter colour is chosen', () => {
     const store = openPreview();
     startTool(strings.toolHighlight);
+    // freehand ("Ręcznie"); the group opens on marking real words
+    fireEvent.click(screen.getByRole('button', { name: strings.toolHlFree }));
     drag(layer(), [
       [50, 70],
       [300, 70],

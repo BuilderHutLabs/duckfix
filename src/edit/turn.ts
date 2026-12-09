@@ -50,6 +50,8 @@ function turnMark(m: Mark, t: Turn, aspect: number): Mark {
     case 'highlight': {
       const points: number[] = [];
       for (let i = 0; i + 1 < m.points.length; i += 2) points.push(...turnPoint(m.points[i], m.points[i + 1], t));
+      // a band over words keeps its real height (it is kept in page widths, and the width changes)
+      if (m.kind === 'highlight' && m.thick && t !== 180) return { ...m, points, thick: m.thick * aspect };
       return { ...m, points };
     }
     case 'arrow': {

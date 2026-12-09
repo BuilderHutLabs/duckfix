@@ -6,10 +6,14 @@ export interface SnapLines {
   ys: number[];
 }
 
-/** The middle of the page and the edges and middles of the other items. */
+/** The usual margins of a page (about 2 cm at the sides, 2.4 cm at the top and bottom of A4). */
+export const MARGIN_X = 0.095;
+export const MARGIN_Y = 0.08;
+
+/** The middle of the page, its margins, and the edges and middles of the other items. */
 export function snapLines(others: Box[]): SnapLines {
-  const xs = [0.5];
-  const ys = [0.5];
+  const xs = [0.5, MARGIN_X, 1 - MARGIN_X];
+  const ys = [0.5, MARGIN_Y, 1 - MARGIN_Y];
   for (const b of others) {
     xs.push(b.x, b.x + b.w / 2, b.x + b.w);
     ys.push(b.y, b.y + b.h / 2, b.y + b.h);
