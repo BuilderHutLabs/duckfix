@@ -93,10 +93,11 @@ export default defineConfig({
       },
       injectManifest: {
         // pdf.js worker is a .mjs; tesseract core loaders are *.wasm.js; traineddata must be cached for offline OSD
-        globPatterns: ['**/*.{js,mjs,css,html,png,svg,wasm,traineddata,woff2}'],
-        // deu/spa (searchable text in German/Spanish) are cached on first use, not at install (see src/sw.ts)
-        globIgnores: ['calibrate.html', 'tessdata/deu.traineddata', 'tessdata/spa.traineddata'],
-        maximumFileSizeToCacheInBytes: 40 * 1024 * 1024,
+        globPatterns: ['**/*.{js,mjs,css,html,png,svg,wasm,woff2}'],
+        // text recognition (about 40 MB, most of it for other phones) is not part of the install: what
+        // this phone uses is kept on first use or in the background later (src/export/ocrOffline.ts)
+        globIgnores: ['calibrate.html', 'tesseract/**', 'tessdata/**'],
+        maximumFileSizeToCacheInBytes: 8 * 1024 * 1024,
       },
     }),
   ],

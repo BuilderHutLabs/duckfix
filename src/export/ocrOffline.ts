@@ -1,22 +1,31 @@
+import { simd as wasmSimd } from 'wasm-feature-detect';
+import tesseractPkg from 'tesseract.js/package.json';
 import type { Lang } from '../i18n';
 
 /**
  * "Rozpoznawanie tekstu bez internetu": the files text recognition needs, kept on the phone.
- * Polish and English come with the app (cached when it is installed); the other languages are
- * cached on first use, or here in advance. The service worker serves them from this cache too.
+ * None of them is part of the install (it would be about 40 MB, most of it for other phones): they
+ * are kept on first use, fetched quietly in the background a while after the start (prefetchOcr), or
+ * here in advance. The service worker serves them from this cache. Its name carries the version, so
+ * an update of the recognition never mixes old and new files.
  */
-export const OFFLINE_CACHE = 'duckfix-ocr-langs';
+export const OFFLINE_CACHE = `duckfix-ocr-${tesseractPkg.version}`;
 
 const LANG_DATA: Record<Lang, string[]> = { pl: ['pol', 'eng'], en: ['eng'], de: ['deu', 'eng'], es: ['spa', 'eng'] };
-const CORES = ['tesseract-core.wasm.js', 'tesseract-core-simd.wasm.js', 'tesseract-core-lstm.wasm.js', 'tesseract-core-simd-lstm.wasm.js'];
+/**
+ * The two cores a phone uses (as tesseract.js picks them): one for turning pages (with the old
+ * engine), one for reading text; the faster SIMD ones where the phone has SIMD.
+ */
+const cores = (simd: boolean) =>
+  simd ? ['tesseract-core-simd.wasm.js', 'tesseract-core-simd-lstm.wasm.js'] : ['tesseract-core.wasm.js', 'tesseract-core-lstm.wasm.js'];
 
-/** Absolute URLs of everything recognition in `lang` needs (`base`: the app's address, ending in /). */
-export function offlineFiles(base: string, lang: Lang): string[] {
+/** Absolute URLs of everything recognition in `lang` needs on this phone (`base`: the app's address). */
+export function offlineFiles(base: string, lang: Lang, simd: boolean): string[] {
   const b = base.endsWith('/') ? base : `${base}/`;
   return [
     ...['osd', ...LANG_DATA[lang]].map((l) => `${b}tessdata/${l}.traineddata`),
     `${b}tesseract/worker.min.js`,
-    ...CORES.map((c) => `${b}tesseract/${c}`),
+    ...cores(simd).map((c) => `${b}tesseract/${c}`),
   ];
 }
 
@@ -58,4 +67,34 @@ export async function downloadOffline(
     onProgress(i + 1, missing.length);
   }
   if (!missing.length) onProgress(1, 1);
+}
+
+/** Whether this phone has WebAssembly SIMD (what tesseract.js asks to pick its core). */
+export const hasSimd = (): Promise<boolean> => wasmSimd().catch(() => false);
+
+/**
+ * In the background, a while after the start: what recognition needs on this phone (in the app's
+ * language) is kept, so it later works without internet. Not without internet, not with the
+ * phone's data saving on, and not before the app itself works offline. True when it downloaded.
+ */
+export async function prefetchOcr(o: {
+  base: string;
+  lang: Lang;
+  online: boolean;
+  saveData: boolean;
+  controlled: boolean;
+  simd?: () => Promise<boolean>;
+  status?: (files: string[]) => Promise<{ missing: string[] }>;
+  download?: (files: string[], onProgress: (done: number, total: number) => void) => Promise<void>;
+}): Promise<boolean> {
+  if (!o.online || o.saveData || !o.controlled) return false;
+  try {
+    const files = offlineFiles(o.base, o.lang, await (o.simd ?? hasSimd)());
+    const { missing } = await (o.status ?? offlineStatus)(files);
+    if (!missing.length) return false;
+    await (o.download ?? downloadOffline)(files, () => {});
+    return true;
+  } catch {
+    return false; // tried again at the next start
+  }
 }

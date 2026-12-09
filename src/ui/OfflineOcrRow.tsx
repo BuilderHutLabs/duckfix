@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { downloadOffline, offlineFiles, offlineSize, offlineStatus } from '../export/ocrOffline';
+import { downloadOffline, hasSimd, offlineFiles, offlineSize, offlineStatus } from '../export/ocrOffline';
 import { currentLanguage, formatSize } from '../i18n';
 import { RowIcon, SettingsGroup } from './SettingsRows';
 import { strings } from './strings';
@@ -17,12 +17,16 @@ const supported = () => typeof caches !== 'undefined' && typeof fetch !== 'undef
 export function OfflineOcrRow() {
   const [state, setState] = useState<State>({ kind: 'checking' });
   const [online, setOnline] = useState(() => (typeof navigator === 'undefined' ? true : navigator.onLine !== false));
-  const files = useCallback(() => offlineFiles(new URL(import.meta.env.BASE_URL, location.href).href, currentLanguage()), []);
+  const files = useCallback(
+    async () => offlineFiles(new URL(import.meta.env.BASE_URL, location.href).href, currentLanguage(), await hasSimd()),
+    [],
+  );
 
   useEffect(() => {
     if (!supported()) return;
     let live = true;
-    void offlineStatus(files())
+    void files()
+      .then(offlineStatus)
       .then(async ({ missing }) => {
         if (!live) return;
         if (!missing.length) return setState({ kind: 'ready' });
@@ -46,10 +50,14 @@ export function OfflineOcrRow() {
 
   const download = () => {
     setState({ kind: 'downloading', pct: 0 });
-    downloadOffline(files(), (done, total) => setState({ kind: 'downloading', pct: total ? Math.round((done / total) * 100) : 100 })).then(
-      () => setState({ kind: 'ready' }),
-      () => setState({ kind: 'failed' }),
-    );
+    files()
+      .then((f) =>
+        downloadOffline(f, (done, total) => setState({ kind: 'downloading', pct: total ? Math.round((done / total) * 100) : 100 })),
+      )
+      .then(
+        () => setState({ kind: 'ready' }),
+        () => setState({ kind: 'failed' }),
+      );
   };
 
   return (
