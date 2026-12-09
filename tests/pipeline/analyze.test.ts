@@ -8,13 +8,15 @@ import { createMetrics } from '../../src/diagnostics/metrics';
 import type { Page, Rotation } from '../../src/model/document';
 import type { SourceFile } from '../../src/import/importFiles';
 
-const inkyGray = () => ({ data: Uint8Array.from([0, 0, 255, 255]), width: 2, height: 2 });
+// a dark block in the middle (ink that touches the picture's edge counts as a scanner border)
+const inkyGray = () => ({
+  data: Uint8Array.from([255, 255, 255, 255, 255, 0, 0, 255, 255, 0, 0, 255, 255, 255, 255, 255]),
+  width: 4,
+  height: 4,
+});
 const blankGray = () => ({ data: new Uint8Array(4).fill(255), width: 2, height: 2 });
 
-function pdfPage(
-  id: string,
-  over: { baseRotation?: Rotation; hasTextLayer?: boolean; analyzed?: boolean } = {},
-): Page {
+function pdfPage(id: string, over: { baseRotation?: Rotation; hasTextLayer?: boolean; textChars?: number; analyzed?: boolean } = {}): Page {
   return {
     id,
     source: {
@@ -23,6 +25,7 @@ function pdfPage(
       pageIndex: 0,
       baseRotation: over.baseRotation ?? 0,
       hasTextLayer: over.hasTextLayer ?? false,
+      ...(over.textChars !== undefined ? { textChars: over.textChars } : {}),
     },
     rotation: 0,
     skewDeg: 0,
@@ -116,6 +119,13 @@ describe('analyzePages', () => {
     s.toGrayImage.mockReturnValue(blankGray());
     const [r] = await run([pdfPage('a')], s.deps);
     expect(r).toMatchObject({ rotation: 0, flags: ['blank'] });
+  });
+
+  it('never flags blank a PDF page that has its own text, however little', async () => {
+    const s = setup({ rotation: 0, confidence: 8 });
+    s.toGrayImage.mockReturnValue(blankGray());
+    const [r] = await run([pdfPage('a', { textChars: 21 })], s.deps);
+    expect(r.flags).not.toContain('blank');
   });
 
   it('keeps the PDF orientation (model rotation 0) for low-text pages with baseRotation', async () => {

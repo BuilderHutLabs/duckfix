@@ -787,6 +787,14 @@ export const pl = {
   } satisfies Record<ImportErrorCode, string>,
   genericError: 'Coś poszło nie tak. Spróbuj ponownie.',
   exportError: 'Nie udało się zapisać PDF. Spróbuj ponownie.',
+  skippedFiles: (n: number, names: string) =>
+    `${n === 1 ? 'Pominięto plik, którego nie da się odczytać' : 'Pominięto pliki, których nie da się odczytać'} (uszkodzony albo nieobsługiwany format): ${names}. Pozostałe strony są otwarte.`,
+  exportLocked: (name: string) =>
+    `Plik „${name}” jest nadal zablokowany hasłem, więc nie da się go zapisać. Usuń go z dokumentu i dodaj jeszcze raz przez Odblokuj, wpisując hasło.`,
+  libraryNotSaved:
+    'Nie udało się zapisać dokumentu w „Moich dokumentach” (pamięć przeglądarki jest niedostępna albo pełna). Możesz dalej pracować i zapisać PDF, ale po zamknięciu nie wrócisz do tej pracy.',
+  libraryCloseWarn:
+    'Ten dokument nie jest zapisany w „Moich dokumentach”. Po zamknięciu nie da się do niego wrócić. Zapisz najpierw PDF albo zamknij jeszcze raz, żeby wyjść bez zapisu.',
   analysisError: 'Automatyczne obracanie nie zadziałało. Możesz obracać strony ręcznie.',
 };
 

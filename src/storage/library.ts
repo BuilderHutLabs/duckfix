@@ -47,13 +47,18 @@ const db = (): UseStore => (store ??= createStore(`${IDB_NAME}-docs`, 'docs'));
 
 /** One change at a time, so two writes of the index never overwrite each other. */
 let chain: Promise<unknown> = Promise.resolve();
-function queued<T>(what: string, fallback: T, fn: () => Promise<T>): Promise<T> {
-  const run = chain.then(fn).catch((e) => {
+/**
+ * Runs one step after the ones before it. A failed step never stops the next ones. A read gives its
+ * `fallback` instead; a save (`loud`) also fails for its caller, who tells the user the work was not kept.
+ */
+function queued<T>(what: string, fallback: T, fn: () => Promise<T>, loud = false): Promise<T> {
+  const run = chain.then(fn);
+  const quiet = run.catch((e) => {
     console.warn(`wduck: library ${what} failed`, e);
     return fallback;
   });
-  chain = run;
-  return run;
+  chain = quiet;
+  return loud ? run : quiet;
 }
 
 const validMeta = (m: Partial<DocMeta> | null): m is DocMeta =>
@@ -123,33 +128,45 @@ export const indexedDbLibrary: DocLibrary = {
   list: () => queued('list', [], async () => newestFirst(await index())),
 
   save: (meta, s) =>
-    queued('save', undefined, async () => {
-      const list = (await index()).filter((m) => m.id !== meta.id);
-      await setMany(
-        [
-          [docKey(meta.id), { doc: s.doc, sources: s.sources }],
-          [editsKey(meta.id), s.doc],
-          [INDEX, [...list, meta]],
-        ],
-        db(),
-      );
-    }),
+    queued(
+      'save',
+      undefined,
+      async () => {
+        const list = (await index()).filter((m) => m.id !== meta.id);
+        await setMany(
+          [
+            [docKey(meta.id), { doc: s.doc, sources: s.sources }],
+            [editsKey(meta.id), s.doc],
+            [INDEX, [...list, meta]],
+          ],
+          db(),
+        );
+      },
+      true,
+    ),
 
   saveDoc: (id, doc, patch) => {
     // at once, before anything is read: the tab may be closing (reload, pagehide)
-    void set(editsKey(id), doc, db()).catch(() => {});
-    return queued('save', undefined, async () => {
-      const s = await get<unknown>(docKey(id), db());
-      if (!isSession(s)) return;
-      const list = (await index()).map((m) => (m.id === id ? { ...m, ...patch, id } : m));
-      await setMany(
-        [
-          [docKey(id), { ...s, doc }],
-          [INDEX, list],
-        ],
-        db(),
-      );
-    });
+    void Promise.resolve()
+      .then(() => set(editsKey(id), doc, db()))
+      .catch(() => {});
+    return queued(
+      'save',
+      undefined,
+      async () => {
+        const s = await get<unknown>(docKey(id), db());
+        if (!isSession(s)) return;
+        const list = (await index()).map((m) => (m.id === id ? { ...m, ...patch, id } : m));
+        await setMany(
+          [
+            [docKey(id), { ...s, doc }],
+            [INDEX, list],
+          ],
+          db(),
+        );
+      },
+      true,
+    );
   },
 
   patch: (id, patch) =>

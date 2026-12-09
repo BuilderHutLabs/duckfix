@@ -183,6 +183,37 @@ describe('Moje dokumenty', () => {
     expect(docs.get('a')!.s).toEqual(stored);
   });
 
+  it('when the document cannot be kept (storage blocked): says so at once, and the first close only warns', async () => {
+    const { library } = memoryLibrary();
+    vi.mocked(library.save).mockRejectedValue(new Error('IndexedDB blocked'));
+    vi.mocked(library.saveDoc).mockRejectedValue(new Error('IndexedDB blocked'));
+    const store = createAppStore(fakeDeps({ library }));
+    await act(async () => {});
+    await store.open([new File(['x'], 'skan.pdf')]);
+    await act(async () => {});
+    expect(store.getState().error).toBe(strings.libraryNotSaved);
+
+    // closing: the user is told first that the work will be gone (saving the PDF still works)
+    store.dismissError();
+    store.goHome();
+    expect(store.getState().phase).not.toBe('home');
+    expect(store.getState().error).toBe(strings.libraryCloseWarn);
+    // a second close means it
+    store.goHome();
+    expect(store.getState().phase).toBe('home');
+  });
+
+  it('a document kept as usual closes at once, with no warning', async () => {
+    const { library } = memoryLibrary();
+    const store = createAppStore(fakeDeps({ library }));
+    await act(async () => {});
+    await store.open([new File(['x'], 'skan.pdf')]);
+    await act(async () => {});
+    store.goHome();
+    expect(store.getState().phase).toBe('home');
+    expect(store.getState().error).toBeNull();
+  });
+
   it('a failed import changes nothing in the list', async () => {
     const { library, docs } = memoryLibrary([kept('a', 'Faktura', 200)]);
     const deps = fakeDeps({ library });

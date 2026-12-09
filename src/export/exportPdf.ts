@@ -1,5 +1,16 @@
 import { watermarkSpots, type WatermarkStyle } from './watermark';
-import { PDFDocument, degrees, type PDFImage, type PDFPage } from 'pdf-lib';
+import {
+  EncryptedPDFError,
+  PDFArray,
+  PDFDict,
+  PDFDocument,
+  PDFName,
+  PDFObjectCopier,
+  PDFRef,
+  degrees,
+  type PDFImage,
+  type PDFPage,
+} from 'pdf-lib';
 import { effectiveRotation, type Doc, type Page } from '../model/document';
 import type { SourceFile } from '../import/importFiles';
 import { DICTS, strings } from '../i18n';
@@ -117,6 +128,14 @@ export function overlayPlacement(
   return { x: corner[0], y: corner[1], width: turned ? H : W, height: turned ? W : H, rotate: r };
 }
 
+/** A source PDF still locked by a password: saving it needs it opened again with "Odblokuj". */
+export class LockedPdfError extends Error {
+  constructor(readonly fileName: string) {
+    super(`${fileName}: locked`);
+    this.name = 'LockedPdfError';
+  }
+}
+
 /** A PDF page copied as is keeps its own text; anything else has none until OCR adds it. */
 function hasOwnText(page: Page, overlay: boolean): boolean {
   return page.source.kind === 'pdf' && page.source.hasTextLayer && (!needsRaster(page) || (overlay && overlayable(page)));
@@ -139,7 +158,13 @@ export async function exportPdf(
   const loadSource = (fileId: string, source: SourceFile): Promise<PDFDocument> => {
     let p = loaded.get(fileId);
     if (!p) {
-      p = source.blob.arrayBuffer().then((buf) => PDFDocument.load(buf));
+      p = source.blob.arrayBuffer().then((buf) =>
+        PDFDocument.load(buf).catch((e: unknown) => {
+          // (the class may come from another copy of the library: its message tells it too)
+          const locked = e instanceof EncryptedPDFError || /is encrypted/.test((e as Error)?.message ?? '');
+          throw locked ? new LockedPdfError(source.name) : e;
+        }),
+      );
       loaded.set(fileId, p);
     }
     return p;
@@ -182,5 +207,49 @@ export async function exportPdf(
     onProgress?.(++done, total);
     opts.signal?.throwIfAborted();
   }
+  await keepForm(out, loaded);
   return out.save();
+}
+
+/**
+ * Pages copied as they are bring their form fields along, but the list of fields lives in the
+ * document, not in a page: without it the fields are only pictures. The list is made again from the
+ * fields on the pages kept (a page saved as a picture has its filled-in values in that picture).
+ */
+async function keepForm(out: PDFDocument, loaded: Map<string, Promise<PDFDocument>>): Promise<void> {
+  const forms: Array<{ src: PDFDocument; form: PDFDict }> = [];
+  for (const p of loaded.values()) {
+    const src = await p;
+    const form = src.catalog.lookupMaybe(PDFName.of('AcroForm'), PDFDict);
+    if (form) forms.push({ src, form });
+  }
+  if (!forms.length) return;
+  const roots = new Set<PDFRef>();
+  for (const page of out.getPages()) {
+    const annots = page.node.lookupMaybe(PDFName.of('Annots'), PDFArray);
+    for (let i = 0; i < (annots?.size() ?? 0); i++) {
+      let ref = annots!.get(i);
+      if (!(ref instanceof PDFRef)) continue;
+      let dict = out.context.lookupMaybe(ref, PDFDict);
+      if (dict?.get(PDFName.of('Subtype')) !== PDFName.of('Widget')) continue;
+      // the field is the topmost parent of the widget
+      for (let parent = dict.get(PDFName.of('Parent')); parent instanceof PDFRef; parent = dict.get(PDFName.of('Parent'))) {
+        const up = out.context.lookupMaybe(parent, PDFDict);
+        if (!up) break;
+        ref = parent;
+        dict = up;
+      }
+      roots.add(ref as PDFRef);
+    }
+  }
+  if (!roots.size) return;
+  const acro = out.context.obj({ Fields: [...roots] });
+  // looks of the fields (fonts, default text style) from the first form
+  const { src, form } = forms[0];
+  const copier = PDFObjectCopier.for(src.context, out.context);
+  for (const key of ['DA', 'DR', 'NeedAppearances', 'Q']) {
+    const v = form.get(PDFName.of(key));
+    if (v) acro.set(PDFName.of(key), copier.copy(v));
+  }
+  out.catalog.set(PDFName.of('AcroForm'), out.context.register(acro));
 }

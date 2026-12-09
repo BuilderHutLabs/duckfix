@@ -23,6 +23,11 @@ export function setPdfjsLoader(l: () => Promise<PdfjsModule>): void {
   docs.clear();
 }
 
+/** pdf.js drawing-operation codes (to look at what a page is made of). */
+export async function pdfOps(): Promise<PdfjsModule['OPS']> {
+  return (await loader()).OPS;
+}
+
 export function getPdf(source: SourceFile): Promise<PDFDocumentProxy> {
   let doc = docs.get(source.id);
   if (!doc) {
@@ -42,11 +47,7 @@ export async function forgetPdf(fileId: string): Promise<void> {
   if (doc) await (await doc.catch(() => null))?.destroy();
 }
 
-export async function renderPage(
-  source: SourceFile,
-  ref: SourceRef,
-  maxSide: number,
-): Promise<HTMLCanvasElement> {
+export async function renderPage(source: SourceFile, ref: SourceRef, maxSide: number): Promise<HTMLCanvasElement> {
   const canvas = document.createElement('canvas');
   if (ref.kind === 'image') {
     const bmp = await createImageBitmap(source.blob, { imageOrientation: 'from-image' });

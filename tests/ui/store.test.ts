@@ -269,6 +269,25 @@ describe('app store', () => {
     expect(store.getState().error).toBe('Nie udało się zapisać PDF. Spróbuj ponownie.');
   });
 
+  it('a file left out at opening (cannot be read) is named in a warning; the rest is open', async () => {
+    const deps = fakeDeps();
+    vi.mocked(deps.importFiles).mockResolvedValueOnce({ sources: [source], pages: [page('n1')], skipped: ['zepsute.png'] });
+    const store = createAppStore(deps);
+    await store.open([new File(['x'], 'umowa.pdf'), new File(['y'], 'zepsute.png')]);
+    expect(store.getState().phase).not.toBe('home');
+    expect(store.getState().notice).toBe(strings.skippedFiles(1, 'zepsute.png'));
+    expect(store.getState().noticeCard).toMatchObject({ kind: 'warn' });
+  });
+
+  it('a locked source file: the message names it and says how to open it, no "try again"', async () => {
+    const { LockedPdfError } = await import('../../src/export/exportPdf');
+    const store = createAppStore(fakeDeps({ exportPdf: vi.fn(async () => Promise.reject(new LockedPdfError('umowa.pdf'))) }));
+    store.load(docWithFlags(1), [source]);
+    await store.export();
+    expect(store.getState().error).toBe(strings.exportLocked('umowa.pdf'));
+    expect(store.getState().error).not.toMatch(/ponownie/);
+  });
+
   it('deskew setting is read from and saved to storage; broken storage falls back to on', () => {
     const map = new Map<string, string>([['wduck.deskew', '0']]);
     const storage = { getItem: (k: string) => map.get(k) ?? null, setItem: (k: string, v: string) => void map.set(k, v) };

@@ -774,5 +774,13 @@ export const en: Strings = {
   },
   genericError: 'Something went wrong. Please try again.',
   exportError: 'The PDF could not be saved. Please try again.',
+  skippedFiles: (n, names) =>
+    `Left out ${n === 1 ? 'a file that' : 'files that'} cannot be read (damaged or not supported): ${names}. The other pages are open.`,
+  exportLocked: (name) =>
+    `“${name}” is still locked with a password, so it cannot be saved. Remove it from the document and add it again with Unlock, typing the password.`,
+  libraryNotSaved:
+    'This document could not be kept in “My documents” (browser storage is blocked or full). You can keep working and save the PDF, but once closed you cannot come back to this work.',
+  libraryCloseWarn:
+    'This document is not kept in “My documents”. Once closed it cannot be opened again. Save the PDF first, or close again to leave without it.',
   analysisError: 'Automatic rotation did not work. You can rotate pages by hand.',
 };

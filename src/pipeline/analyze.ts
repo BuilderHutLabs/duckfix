@@ -1,7 +1,7 @@
 import { addRotation, type Page, type PageFlag, type Rotation, type SourceRef } from '../model/document';
 import type { SourceFile } from '../import/importFiles';
 import { releaseCanvas, type renderPage } from '../imaging/render';
-import { innerInkRatio, inkRatio, otsuThreshold, toGray, type GrayImage } from '../imaging/gray';
+import { contentInk, inkRatio, otsuThreshold, toGray, type GrayImage } from '../imaging/gray';
 import { MIN_SKEW_SCORE, estimateSkew } from '../imaging/deskew';
 import type { OrientationDetector } from '../orientation/detector';
 import { BLANK_INK, BLANK_MAX_THRESHOLD, decideOrientation, type PolicyThresholds } from '../orientation/policy';
@@ -56,19 +56,15 @@ export function canvasToGrayImage(canvas: HTMLCanvasElement, rotation: Rotation)
   }
 }
 
-function pdfInfo(src: SourceRef): { baseRotation: Rotation; hasTextLayer: boolean } {
+function pdfInfo(src: SourceRef): { baseRotation: Rotation; hasTextLayer: boolean; hasText: boolean } {
   return src.kind === 'pdf'
-    ? { baseRotation: src.baseRotation, hasTextLayer: src.hasTextLayer }
-    : { baseRotation: 0, hasTextLayer: false };
+    ? { baseRotation: src.baseRotation, hasTextLayer: src.hasTextLayer, hasText: src.hasTextLayer || (src.textChars ?? 0) > 0 }
+    : { baseRotation: 0, hasTextLayer: false, hasText: false };
 }
 
-async function analyzeOne(
-  page: Page,
-  deps: AnalyzeDeps,
-  opts: AnalyzeOptions,
-): Promise<PageAnalysis> {
+async function analyzeOne(page: Page, deps: AnalyzeDeps, opts: AnalyzeOptions): Promise<PageAnalysis> {
   const t0 = performance.now();
-  const { baseRotation, hasTextLayer } = pdfInfo(page.source);
+  const { baseRotation, hasTextLayer, hasText } = pdfInfo(page.source);
   let canvas: HTMLCanvasElement | undefined;
   try {
     // render is raw (ignores /Rotate), so detector rotations are in the raw frame.
@@ -79,7 +75,8 @@ async function analyzeOne(
     const raw = deps.toGrayImage(canvas, 0);
     const otsu = otsuThreshold(raw);
     const ink = inkRatio(raw, otsu);
-    const blank = innerInkRatio(raw, Math.min(otsu, BLANK_MAX_THRESHOLD)) < BLANK_INK;
+    // a PDF page with any text of its own (a lone reference number) is never offered as blank
+    const blank = !hasText && contentInk(raw, Math.min(otsu, BLANK_MAX_THRESHOLD)) < BLANK_INK;
 
     const decision = decideOrientation(result, ink, deps.thresholds);
     if (blank) decision.flags = ['blank'];
@@ -134,10 +131,5 @@ export async function analyzePages(
   opts: AnalyzeOptions,
 ): Promise<void> {
   const todo = pages.filter((p) => !p.analyzed);
-  await runQueue(
-    todo,
-    opts.concurrency,
-    async (page) => onResult(await analyzeOne(page, deps, opts)),
-    opts.signal,
-  );
+  await runQueue(todo, opts.concurrency, async (page) => onResult(await analyzeOne(page, deps, opts)), opts.signal);
 }

@@ -5,7 +5,17 @@ export type Rotation = 0 | 90 | 180 | 270;
 export type PageFlag = 'check-orientation' | 'low-text' | 'blank';
 
 export type SourceRef =
-  { kind: 'pdf'; fileId: string; pageIndex: number; baseRotation: Rotation; hasTextLayer: boolean } | { kind: 'image'; fileId: string };
+  | {
+      kind: 'pdf';
+      fileId: string;
+      pageIndex: number;
+      baseRotation: Rotation;
+      /** The page's text is its content (a digital page, or a scan with a recognised text layer). */
+      hasTextLayer: boolean;
+      /** Letters in the page's own text (spaces left out); missing on documents saved before it was counted. */
+      textChars?: number;
+    }
+  | { kind: 'image'; fileId: string };
 
 export interface Page {
   id: string;

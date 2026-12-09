@@ -128,14 +128,17 @@ describe('document library', () => {
     expect((await lib.list())[0].folder).toBe('f2');
   });
 
-  it('never throws when IndexedDB fails (private mode)', async () => {
+  it('when IndexedDB fails (private mode): reading never throws, but saving a document says it failed', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     vi.spyOn(indexedDB, 'open').mockImplementation(() => {
       throw new Error('blocked');
     });
     vi.resetModules();
     const fresh = (await import('../../src/storage/library')).indexedDbLibrary;
-    await expect(fresh.save(meta('a', 1), { doc: doc('p1'), sources })).resolves.toBeUndefined();
+    // the editor must know: the work is not kept, and the user is told before closing it
+    await expect(fresh.save(meta('a', 1), { doc: doc('p1'), sources })).rejects.toThrow();
+    await expect(fresh.saveDoc('a', doc('p1'), {})).rejects.toThrow();
+    // a failed save does not stop what comes after it
     await expect(fresh.list()).resolves.toEqual([]);
     await expect(fresh.load('a')).resolves.toBeNull();
     await expect(fresh.folders()).resolves.toEqual([]);

@@ -56,22 +56,50 @@ export function inkRatio(img: GrayImage, threshold: number): number {
 }
 
 /**
- * Ink inside the page, ignoring a `margin` (fraction of each side) where scanners leave dark
- * edges, shadows and punch holes. Used to tell blank pages from pages with a little text.
+ * Ink that belongs to the page's content, as a fraction of the whole picture. Two kinds of ink are
+ * left out: dark areas that touch the picture's edge (scanner borders, shadows of the lid) and dust
+ * specks too small to be a letter. Text right next to the edge still counts. Used to tell blank
+ * pages from pages with a little text.
  */
-export function innerInkRatio(img: GrayImage, threshold: number, margin = 0.05): number {
-  const mx = Math.floor(img.width * margin);
-  const my = Math.floor(img.height * margin);
-  const x1 = img.width - mx;
-  const y1 = img.height - my;
-  const area = (x1 - mx) * (y1 - my);
-  if (area <= 0) return 0;
-  let dark = 0;
-  for (let y = my; y < y1; y++) {
-    const row = y * img.width;
-    for (let x = mx; x < x1; x++) if (img.data[row + x] < threshold) dark++;
+export function contentInk(img: GrayImage, threshold: number): number {
+  const { width: w, height: h, data } = img;
+  const n = w * h;
+  if (n === 0) return 0;
+  const minBlob = Math.max(3, Math.round(n * 2.5e-6));
+  const seen = new Uint8Array(n);
+  const stack = new Int32Array(n);
+  let ink = 0;
+  for (let start = 0; start < n; start++) {
+    if (seen[start] || data[start] >= threshold) continue;
+    // one blob of touching dark pixels (8 neighbours)
+    let top = 0;
+    let size = 0;
+    let edge = false;
+    stack[top++] = start;
+    seen[start] = 1;
+    while (top > 0) {
+      const i = stack[--top];
+      size++;
+      const x = i % w;
+      const y = (i - x) / w;
+      if (x === 0 || y === 0 || x === w - 1 || y === h - 1) edge = true;
+      for (let dy = -1; dy <= 1; dy++) {
+        const yy = y + dy;
+        if (yy < 0 || yy >= h) continue;
+        for (let dx = -1; dx <= 1; dx++) {
+          const xx = x + dx;
+          if (xx < 0 || xx >= w) continue;
+          const j = yy * w + xx;
+          if (!seen[j] && data[j] < threshold) {
+            seen[j] = 1;
+            stack[top++] = j;
+          }
+        }
+      }
+    }
+    if (!edge && size >= minBlob) ink += size;
   }
-  return dark / area;
+  return ink / n;
 }
 
 /** True when at least 97% of pixels are near-black (<40) or near-white (>215). */

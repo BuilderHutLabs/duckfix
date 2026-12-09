@@ -780,5 +780,13 @@ export const de: Strings = {
   },
   genericError: 'Etwas ist schiefgelaufen. Bitte versuche es erneut.',
   exportError: 'Das PDF konnte nicht gespeichert werden. Bitte versuche es erneut.',
+  skippedFiles: (n, names) =>
+    `${n === 1 ? 'Eine Datei ausgelassen, die sich nicht lesen lässt' : 'Dateien ausgelassen, die sich nicht lesen lassen'} (beschädigt oder nicht unterstützt): ${names}. Die übrigen Seiten sind geöffnet.`,
+  exportLocked: (name) =>
+    `„${name}“ ist noch mit einem Passwort gesperrt und kann nicht gespeichert werden. Entferne die Datei aus dem Dokument und füge sie mit Entsperren und dem Passwort erneut hinzu.`,
+  libraryNotSaved:
+    'Das Dokument konnte nicht in „Meine Dokumente“ gespeichert werden (der Browserspeicher ist gesperrt oder voll). Du kannst weiterarbeiten und das PDF speichern, aber nach dem Schließen kommst du nicht mehr zu dieser Arbeit zurück.',
+  libraryCloseWarn:
+    'Dieses Dokument ist nicht in „Meine Dokumente“ gespeichert. Nach dem Schließen lässt es sich nicht wieder öffnen. Speichere zuerst das PDF oder schließe noch einmal, um ohne Speichern zu gehen.',
   analysisError: 'Das automatische Drehen hat nicht funktioniert. Du kannst Seiten von Hand drehen.',
 };

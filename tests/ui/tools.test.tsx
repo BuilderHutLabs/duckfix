@@ -125,6 +125,16 @@ describe('Usuń strony', () => {
     expect(store.getState().selecting).toBe(false);
   });
 
+  it('choosing pages: each page is an active button that says whether it is chosen (not a disabled sortable)', () => {
+    start(3);
+    const first = screen.getByRole('button', { name: new RegExp(`^${strings.page(1)}`) });
+    expect(first.getAttribute('aria-disabled')).toBeNull();
+    expect(first.getAttribute('aria-roledescription')).toBeNull();
+    expect(first.getAttribute('aria-pressed')).toBe('false');
+    fireEvent.click(first);
+    expect(screen.getByRole('button', { name: new RegExp(`^${strings.page(1)}`) }).getAttribute('aria-pressed')).toBe('true');
+  });
+
   it('blank pages: "Usuń puste" is offered here too', () => {
     start(3, { 1: ['blank'] });
     expect(screen.getByRole('button', { name: strings.removeBlank(1) })).toBeTruthy();

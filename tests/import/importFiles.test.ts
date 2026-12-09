@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { PDFDocument, PDFHexString, PDFNumber, degrees } from 'pdf-lib';
+import { PDFDocument, PDFHexString, PDFNumber, StandardFonts, degrees } from 'pdf-lib';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { ImportError } from '../../src/import/errors';
 import { importFiles } from '../../src/import/importFiles';
@@ -41,7 +41,31 @@ async function encryptedPdf(): Promise<Uint8Array> {
   return doc.save({ useObjectStreams: false });
 }
 
+const PNG = Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='), (c) =>
+  c.charCodeAt(0),
+);
+
+/** One page with a few short lines of real text; with `scan`, a picture over the whole page under them. */
+async function shortTextPdf(lines: string[], scan = false): Promise<Uint8Array> {
+  const doc = await PDFDocument.create();
+  const page = doc.addPage([595, 842]);
+  if (scan) page.drawImage(await doc.embedPng(PNG), { x: 0, y: 0, width: 595, height: 842 });
+  const font = await doc.embedFont(StandardFonts.Helvetica);
+  lines.forEach((t, i) => page.drawText(t, { x: 50, y: 800 - i * 20, size: 12, font }));
+  return doc.save();
+}
+
 describe('importFiles', () => {
+  it('a page with three short lines of its own text counts as text, letters counted', async () => {
+    const { pages } = await importFiles([pdfFile(await shortTextPdf(['O0I1l5S8B', 'example+qa@example.test', 'Ref 7']))]);
+    expect(pages[0].source).toMatchObject({ hasTextLayer: true, textChars: 9 + 23 + 4 });
+  });
+
+  it('a scan with a short printed note on it is still a scan (read by OCR), its letters counted', async () => {
+    const { pages } = await importFiles([pdfFile(await shortTextPdf(['Scanned 2026-12-01'], true))]);
+    expect(pages[0].source).toMatchObject({ hasTextLayer: false, textChars: 17 });
+  });
+
   it('imports pdf pages with baseRotation from /Rotate', async () => {
     const { sources, pages } = await importFiles([pdfFile(await threePagePdf())]);
     expect(sources).toHaveLength(1);
@@ -64,6 +88,33 @@ describe('importFiles', () => {
   it('rejects random bytes as corrupt', async () => {
     const bytes = new Uint8Array(512).map((_, i) => (i * 37 + 11) % 256);
     const err = await importFiles([pdfFile(bytes, 'junk.pdf')]).catch((e) => e);
+    expect(err).toBeInstanceOf(ImportError);
+    expect(err.code).toBe('corrupt');
+  });
+
+  it('a picture that cannot be read, among good files: left out at once and named; the good pages open', async () => {
+    const broken = new File([new Uint8Array([1, 2, 3])], 'zepsute.png', { type: 'image/png' });
+    const good = pdfFile(await threePagePdf(), 'umowa.pdf');
+    const canDecodeImage = async (b: Blob) => b.size > 10;
+    const { sources, pages, skipped } = await importFiles([good, broken], { canDecodeImage });
+    expect(pages).toHaveLength(3);
+    expect(sources.map((s) => s.name)).toEqual(['umowa.pdf']);
+    expect(skipped).toEqual(['zepsute.png']);
+  });
+
+  it('a damaged PDF among good files is left out the same way', async () => {
+    const junk = pdfFile(
+      new Uint8Array(512).map((_, i) => (i * 37 + 11) % 256),
+      'junk.pdf',
+    );
+    const { pages, skipped } = await importFiles([pdfFile(await threePagePdf()), junk]);
+    expect(pages).toHaveLength(3);
+    expect(skipped).toEqual(['junk.pdf']);
+  });
+
+  it('only an unreadable picture: says it cannot be read (nothing opens)', async () => {
+    const broken = new File([new Uint8Array([1, 2, 3])], 'zepsute.png', { type: 'image/png' });
+    const err = await importFiles([broken], { canDecodeImage: async () => false }).catch((e) => e);
     expect(err).toBeInstanceOf(ImportError);
     expect(err.code).toBe('corrupt');
   });
@@ -107,6 +158,44 @@ describe('importFiles: a PDF with a password ("Odblokuj")', () => {
     expect(pages).toHaveLength(2);
     const text = new TextDecoder('latin1').decode(new Uint8Array(await sources[0].blob.arrayBuffer()));
     expect(text).not.toMatch(/\/Encrypt/);
+  });
+
+  it('a file locked by another program (two passwords, object streams): opens with the open password and can be saved', async () => {
+    const { PDFDocument: Cantoo, StandardFonts: Fonts } = await import('@cantoo/pdf-lib');
+    const doc = await Cantoo.create();
+    const font = await doc.embedFont(Fonts.Helvetica);
+    for (let i = 0; i < 3; i++) doc.addPage([200, 300]).drawText(`Strona ${i + 1}`, { x: 20, y: 250, size: 12, font });
+    doc.encrypt({
+      userPassword: 'otworz',
+      ownerPassword: 'wlasciciel',
+      permissions: { printing: 'lowResolution', copying: false, modifying: false },
+    });
+    const file = pdfFile(await doc.save({ useObjectStreams: true }), 'obcy.pdf');
+
+    const { sources, pages } = await importFiles([file], { passwords: new Map([[file, 'otworz']]) });
+    expect(pages).toHaveLength(3);
+    // the library that saves opens the file kept, and its text reads as before
+    const kept = new Uint8Array(await sources[0].blob.arrayBuffer());
+    await expect(PDFDocument.load(kept)).resolves.toBeDefined();
+    const { importFiles: again } = await import('../../src/import/importFiles');
+    const reopened = await again([pdfFile(kept)]);
+    expect(reopened.pages[0].source).toMatchObject({ textChars: 'Strona1'.length });
+  });
+
+  it('a file with only an owner password (opens without one): the copy kept can be saved', async () => {
+    const { PDFDocument: Cantoo, StandardFonts: Fonts } = await import('@cantoo/pdf-lib');
+    const doc = await Cantoo.create();
+    const font = await doc.embedFont(Fonts.Helvetica);
+    doc.addPage([200, 300]).drawText('Umowa 147', { x: 20, y: 250, size: 12, font });
+    doc.encrypt({ userPassword: '', ownerPassword: 'wlasciciel', permissions: { printing: 'lowResolution', modifying: false } });
+    const file = pdfFile(await doc.save({ useObjectStreams: true }), 'ograniczony.pdf');
+
+    const { sources, pages } = await importFiles([file]);
+    expect(pages).toHaveLength(1);
+    const kept = new Uint8Array(await sources[0].blob.arrayBuffer());
+    await expect(PDFDocument.load(kept)).resolves.toBeDefined();
+    const reopened = await importFiles([pdfFile(kept)]);
+    expect(reopened.pages[0].source).toMatchObject({ textChars: 'Umowa147'.length });
   });
 
   it('with a wrong password: says the password is wrong', async () => {

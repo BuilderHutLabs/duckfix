@@ -124,9 +124,11 @@ export const PageThumb = memo(function PageThumb({
       <button
         type="button"
         className={cls}
-        {...attributes}
+        // dragging is off while choosing or turning pages: the page is still an active button
+        {...(selecting || rotating ? {} : attributes)}
         {...listeners}
         aria-label={label}
+        aria-pressed={selecting ? !!selected : undefined}
         onClick={() => onTap(page.id)}
         onContextMenu={(e) => {
           e.preventDefault(); // never the browser's own menu (also on a long press)

@@ -46,7 +46,7 @@ import { ANALYSIS_MAX_SIDE, analyzePages, canvasToGrayImage, type PageAnalysis }
 import { createTesseractDetector, tesseractPaths } from '../orientation/tesseract';
 import type { OrientationDetector } from '../orientation/detector';
 import { DEFAULT_THRESHOLDS } from '../orientation/policy';
-import { exportFileName, exportPdf } from '../export/exportPdf';
+import { LockedPdfError, exportFileName, exportPdf } from '../export/exportPdf';
 import { MAX_LEVEL, browserOverlay, browserRasterizer } from '../export/rasterize';
 import { canShareFiles, downloadFile, pdfFile, prefersShareSheet, shareOrDownload } from '../export/share';
 import { createMetrics } from '../diagnostics/metrics';
@@ -187,7 +187,7 @@ export interface AppState {
 type StorageLike = Pick<Storage, 'getItem' | 'setItem'>;
 
 export interface StoreDeps {
-  importFiles(files: File[], opts?: ImportOptions): Promise<{ sources: SourceFile[]; pages: Page[] }>;
+  importFiles(files: File[], opts?: ImportOptions): Promise<{ sources: SourceFile[]; pages: Page[]; skipped?: string[] }>;
   analyzePages: typeof analyzePages;
   createDetector(): Promise<OrientationDetector>;
   exportPdf(
@@ -495,10 +495,35 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
     }
   };
 
+  /** The open document could not be kept in "Moje dokumenty" (storage blocked or full): its id. */
+  let notKeptId: string | null = null;
+  /** Closing that document was already warned about once: the next close means it. */
+  let closeWarnedId: string | null = null;
+  const keptOk = (id: string) => () => {
+    if (notKeptId === id) notKeptId = null;
+  };
+  /** Says at once that the work is not kept; saving the PDF still works. */
+  const keptFailed = (id: string) => () => {
+    if (docId !== id || notKeptId === id) return;
+    notKeptId = id;
+    set({ error: strings.libraryNotSaved });
+  };
+
+  /** Files left out at opening (they cannot be read): named, the rest is open. */
+  const tellSkipped = (skipped: string[] | undefined) => {
+    if (!skipped?.length) return;
+    const notice = strings.skippedFiles(skipped.length, skipped.join(', '));
+    set({ notice, noticeCard: { notice, kind: 'warn', title: notice } });
+  };
+
   const saveDocNow = () => {
     cancelDocSave();
     persistedDoc = history.present;
-    if (docId) void deps.library?.saveDoc(docId, persistedDoc, { updatedAt: Date.now(), pages: persistedDoc.pages.length });
+    const id = docId;
+    if (id)
+      void deps.library
+        ?.saveDoc(id, persistedDoc, { updatedAt: Date.now(), pages: persistedDoc.pages.length })
+        ?.then(keptOk(id), keptFailed(id));
   };
 
   /** Stores the doc 500 ms after the last change (but at most 2.5 s after the first unsaved one), while a document is open. */
@@ -531,7 +556,10 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
       folder: known?.folder,
     };
     docName = meta.name;
-    void deps.library.save(meta, s).then(() => updateThumb(meta.id, s.doc, state.sources));
+    void deps.library.save(meta, s).then(() => {
+      keptOk(meta.id)();
+      return updateThumb(meta.id, s.doc, state.sources);
+    }, keptFailed(meta.id));
   };
   /** The open document's name in the list. */
   let docName: string | null = null;
@@ -777,12 +805,13 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
       // The stored document is only replaced once the import succeeded (saveAll overwrites it).
       set({ busy: 'opening', error: null, docsOpen: false, passwordAsk: null });
       try {
-        const { sources, pages } = await deps.importFiles(files, { passwords });
+        const { sources, pages, skipped } = await deps.importFiles(files, { passwords });
         actions.load({ pages }, sources, { deskew: tool === 'fix' });
         docId = crypto.randomUUID();
         docName = null;
         docRenamed = false;
         saveAll();
+        tellSkipped(skipped);
         if (tool) actions.runTool(tool);
       } catch (e) {
         // a locked PDF: its password is asked for, then the same files open again
@@ -848,9 +877,16 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
       set({ tool: null, selecting: state.tool === 'delete' ? false : state.selecting, selection: new Set() });
     },
 
-    /** Closes the document; it stays in "Moje dokumenty". */
-    goHome() {
+    /** Closes the document; it stays in "Moje dokumenty". False when it stays open (a warning was shown instead). */
+    goHome(): boolean {
       if (saveTimer !== null) saveDocNow();
+      if (docId && notKeptId === docId && closeWarnedId !== docId && history.present.pages.length > 0) {
+        // the work would be gone for good: say so once; the next close means it
+        closeWarnedId = docId;
+        set({ error: strings.libraryCloseWarn });
+        return false;
+      }
+      if (docId && notKeptId === docId) set({ error: null });
       if (docId) updateThumb(docId, history.present, state.sources);
       docId = null;
       docName = null;
@@ -874,6 +910,7 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
         autoFixed: null,
       });
       void refreshLibrary();
+      return true;
     },
 
     rotate(ids: Iterable<string>, delta: 90 | -90 | 180, aspectOf?: (id: string) => number | undefined) {
@@ -1221,7 +1258,7 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
       const own = session;
       set({ busy: 'opening', error: null, passwordAsk: null });
       try {
-        const { sources, pages } = await deps.importFiles(files, { passwords });
+        const { sources, pages, skipped } = await deps.importFiles(files, { passwords });
         if (own !== session) {
           sources.forEach((s) => void deps.forgetPdf(s.id).catch(() => {}));
           return;
@@ -1232,6 +1269,7 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
         history.push(insertPages(history.present, at, pages));
         set({ sources: all, busy: null });
         saveAll();
+        tellSkipped(skipped);
         void runAnalysis(pages);
       } catch (e) {
         if (own !== session) return;
@@ -1518,7 +1556,8 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
       } catch (e) {
         if (own !== session) return;
         const cancelled = ctrl.signal.aborted && (e as { name?: string })?.name === 'AbortError';
-        set({ busy: null, exportProgress: null, error: cancelled ? null : strings.exportError });
+        const error = cancelled ? null : e instanceof LockedPdfError ? strings.exportLocked(e.fileName) : strings.exportError;
+        set({ busy: null, exportProgress: null, error });
       } finally {
         if (exportCtrl === ctrl) exportCtrl = null;
       }
@@ -1763,7 +1802,11 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
       const s = await deps.library.load(id);
       if (!meta || !s) return;
       libraryChanges++;
-      await deps.library.save({ ...meta, id: crypto.randomUUID(), name: strings.docCopyName(meta.name), updatedAt: Date.now() }, s);
+      try {
+        await deps.library.save({ ...meta, id: crypto.randomUUID(), name: strings.docCopyName(meta.name), updatedAt: Date.now() }, s);
+      } catch {
+        set({ error: strings.genericError }); // storage blocked or full: no copy was made
+      }
       await refreshLibrary();
     },
 

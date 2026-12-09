@@ -31,33 +31,66 @@ describe('gray', () => {
   });
 });
 
-describe('innerInkRatio (blank page detection)', () => {
-  const W = 400;
-  const H = 400;
+describe('contentInk (blank page detection)', () => {
+  // the size pages are analysed at: A4 with its long side 2000 px
+  const W = 1414;
+  const H = 2000;
   const white = () => ({ data: new Uint8Array(W * H).fill(255), width: W, height: H });
   const paint = (img: { data: Uint8Array }, x0: number, y0: number, w: number, h: number) => {
     for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) img.data[y * W + x] = 0;
   };
+  /** A line of `n` letters (each a little block) starting at (x, y), 20 px tall. */
+  const line = (img: { data: Uint8Array }, x: number, y: number, n: number) => {
+    for (let i = 0; i < n; i++) {
+      paint(img, x + i * 16, y, 3, 20);
+      paint(img, x + i * 16 + 3, y, 6, 3);
+      paint(img, x + i * 16 + 3, y + 17, 6, 3);
+    }
+  };
 
-  it('ignores a dark scanner border in the margins', async () => {
-    const { innerInkRatio } = await import('../../src/imaging/gray');
+  it('ignores a dark scanner border and shadows along the edges', async () => {
+    const { contentInk } = await import('../../src/imaging/gray');
+    const { BLANK_INK } = await import('../../src/orientation/policy');
     const img = white();
-    paint(img, 0, 0, W, 20);
-    paint(img, 0, H - 20, W, 20);
-    paint(img, 0, 0, 20, H);
-    paint(img, W - 20, 0, 20, H);
-    expect(innerInkRatio(img, 128)).toBeLessThan(0.0001);
+    paint(img, 0, 0, W, 60);
+    paint(img, 0, H - 40, W, 40);
+    paint(img, 0, 0, 30, H);
+    paint(img, W - 50, 0, 50, H);
+    expect(contentInk(img, 128)).toBeLessThan(BLANK_INK);
   });
 
-  it('a lone page number stays below the blank limit; a text page is far above it', async () => {
-    const { innerInkRatio } = await import('../../src/imaging/gray');
-    const { BLANK_INK } = await import('../../src/orientation/policy');
-    const numbered = white();
-    paint(numbered, 195, 360, 10, 6);
-    expect(innerInkRatio(numbered, 128)).toBeLessThan(BLANK_INK);
+  it('ignores dust specks', async () => {
+    const { contentInk } = await import('../../src/imaging/gray');
+    const img = white();
+    for (let i = 0; i < 400; i++) paint(img, 50 + ((i * 97) % 1300), 50 + ((i * 131) % 1900), 2, 2);
+    expect(contentInk(img, 128)).toBe(0);
+  });
 
-    const text = white();
-    for (let row = 0; row < 30; row++) paint(text, 40, 40 + row * 11, 320, 4);
-    expect(innerInkRatio(text, 128)).toBeGreaterThan(0.01);
+  it('a lone page number stays blank', async () => {
+    const { contentInk } = await import('../../src/imaging/gray');
+    const { BLANK_INK } = await import('../../src/orientation/policy');
+    const img = white();
+    line(img, 690, 1900, 2);
+    expect(contentInk(img, 128)).toBeLessThan(BLANK_INK);
+  });
+
+  it('a reference number close to the top edge is content', async () => {
+    const { contentInk } = await import('../../src/imaging/gray');
+    const { BLANK_INK } = await import('../../src/orientation/policy');
+    const img = white();
+    line(img, 80, 40, 23); // "Reference: INV-2026-147", 2 % from the top
+    expect(contentInk(img, 128)).toBeGreaterThan(BLANK_INK);
+  });
+
+  it('a footer line or a signature near the bottom edge is content', async () => {
+    const { contentInk } = await import('../../src/imaging/gray');
+    const { BLANK_INK } = await import('../../src/orientation/policy');
+    const footer = white();
+    line(footer, 600, 1950, 12); // "Strona 2 z 3"
+    expect(contentInk(footer, 128)).toBeGreaterThan(BLANK_INK);
+
+    const signature = white();
+    for (let x = 0; x < 360; x++) paint(signature, 1000 + x, 1900 + Math.round(25 * Math.sin(x / 15)), 3, 3);
+    expect(contentInk(signature, 128)).toBeGreaterThan(BLANK_INK);
   });
 });

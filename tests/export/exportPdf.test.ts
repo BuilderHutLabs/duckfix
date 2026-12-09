@@ -1,7 +1,14 @@
 // @vitest-environment node
 import { PDFDict, PDFDocument, PDFName, StandardFonts, degrees } from 'pdf-lib';
 import { describe, expect, it, vi } from 'vitest';
-import { exportFileName, exportPdf, overlayPlacement, type OverlayPainter, type Rasterizer } from '../../src/export/exportPdf';
+import {
+  LockedPdfError,
+  exportFileName,
+  exportPdf,
+  overlayPlacement,
+  type OverlayPainter,
+  type Rasterizer,
+} from '../../src/export/exportPdf';
 import type { Doc, Page, Rotation } from '../../src/model/document';
 import type { SourceFile } from '../../src/import/importFiles';
 
@@ -57,6 +64,43 @@ async function load(bytes: Uint8Array) {
 }
 
 describe('exportPdf', () => {
+  it('a source the saving library sees as locked: says which file, not a generic failure', async () => {
+    const { PDFDocument: Cantoo } = await import('@cantoo/pdf-lib');
+    const locked = await Cantoo.create();
+    locked.addPage([200, 300]);
+    locked.encrypt({ userPassword: '', ownerPassword: 'x' });
+    const src: SourceFile = { id: 'f1', name: 'umowa.pdf', type: 'pdf', blob: new Blob([(await locked.save()) as BlobPart]) };
+    const doc: Doc = { pages: [pdfPage(0)] };
+    const err = await exportPdf(doc, new Map([['f1', src]]), fakeRaster()).catch((e) => e);
+    expect(err).toBeInstanceOf(LockedPdfError);
+    expect(err.fileName).toBe('umowa.pdf');
+  });
+
+  it('a plain save keeps the form fields editable (names and filled-in values)', async () => {
+    const pdf = await PDFDocument.create();
+    const p1 = pdf.addPage([300, 400]);
+    pdf.addPage([300, 400]);
+    const field = pdf.getForm().createTextField('reference');
+    field.setText('ABC-2026-147');
+    field.addToPage(p1, { x: 20, y: 300, width: 200, height: 24 });
+    const src: SourceFile = { id: 'f1', name: 'formularz.pdf', type: 'pdf', blob: new Blob([(await pdf.save()) as BlobPart]) };
+    const doc: Doc = { pages: [pdfPage(0), pdfPage(1)] };
+    const out = await PDFDocument.load(await exportPdf(doc, new Map([['f1', src]]), fakeRaster()));
+    const fields = out.getForm().getFields();
+    expect(fields.map((f) => f.getName())).toEqual(['reference']);
+    expect(out.getForm().getTextField('reference').getText()).toBe('ABC-2026-147');
+  });
+
+  it('a field whose page was left out is not kept', async () => {
+    const pdf = await PDFDocument.create();
+    pdf.addPage([300, 400]);
+    const p2 = pdf.addPage([300, 400]);
+    pdf.getForm().createTextField('tylkoNaDrugiej').addToPage(p2, { x: 20, y: 300, width: 200, height: 24 });
+    const src: SourceFile = { id: 'f1', name: 'formularz.pdf', type: 'pdf', blob: new Blob([(await pdf.save()) as BlobPart]) };
+    const out = await PDFDocument.load(await exportPdf({ pages: [pdfPage(0)] }, new Map([['f1', src]]), fakeRaster()));
+    expect(out.getForm().getFields()).toEqual([]);
+  });
+
   it('keeps order and deletions', async () => {
     const src = await makePdf([
       [100, 100],

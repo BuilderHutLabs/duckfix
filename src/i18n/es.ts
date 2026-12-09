@@ -782,5 +782,13 @@ export const es: Strings = {
   },
   genericError: 'Algo salió mal. Inténtalo de nuevo.',
   exportError: 'No se pudo guardar el PDF. Inténtalo de nuevo.',
+  skippedFiles: (n, names) =>
+    `${n === 1 ? 'Se omitió un archivo que no se puede leer' : 'Se omitieron archivos que no se pueden leer'} (dañado o no compatible): ${names}. Las demás páginas están abiertas.`,
+  exportLocked: (name) =>
+    `«${name}» sigue bloqueado con contraseña y no se puede guardar. Quítalo del documento y vuelve a añadirlo con Desbloquear, escribiendo la contraseña.`,
+  libraryNotSaved:
+    'No se pudo guardar el documento en «Mis documentos» (el almacenamiento del navegador está bloqueado o lleno). Puedes seguir trabajando y guardar el PDF, pero al cerrarlo no podrás volver a este trabajo.',
+  libraryCloseWarn:
+    'Este documento no está guardado en «Mis documentos». Al cerrarlo no se podrá volver a abrir. Guarda antes el PDF o cierra otra vez para salir sin guardarlo.',
   analysisError: 'El giro automático no funcionó. Puedes girar las páginas a mano.',
 };
