@@ -60,6 +60,9 @@ import { useBackLayer } from './backStack';
 import { isWeakDevice } from './device';
 import { fromIsoDay } from '../edit/stamps';
 import { stampImage } from '../edit/stampImage';
+import { isoDay } from '../edit/stamps';
+import { QuickInsert, quickText } from './edit/QuickInsert';
+import type { QuickItem } from '../edit/quick';
 import { MarkTextSheet } from './edit/MarkTextSheet';
 import { loadEditStyle, saveEditStyle, type EditStyle } from './edit/style';
 import { FONT_FRAC, TICK_FRAC, newTextBox, textFont, tickBox, todayText, type MarkSize } from '../edit/text';
@@ -535,6 +538,33 @@ export function PagePreview({ pageIds, render = renderPage, cache }: Props) {
       setSelectedId(id);
       setSnap({ id, plain });
     }
+  };
+
+  /** "Szybko wstaw": the chosen thing goes in the middle of the page, selected, ready to be moved. */
+  const quickPick = (i: QuickItem) => {
+    const id = crypto.randomUUID();
+    if (i.kind === 'check' || i.kind === 'cross') {
+      addMark(page.id, { id, kind: i.kind, color: style.ink, ...tickBox(style.size, { x: 0.5, y: 0.45 }, pageW, pageH) });
+      return setSelectedId(id);
+    }
+    if (i.kind === 'stamp' && i.stamp) {
+      const img = stampImage(i.stamp, 'blue');
+      return placeStamp(
+        { kind: i.stamp, src: img.src, aspect: img.aspect, preset: { kind: i.stamp, ink: 'blue', date: isoDay(new Date()) } },
+        false,
+      );
+    }
+    const text = quickText(i);
+    if (!text) return;
+    addMark(page.id, {
+      id,
+      kind: 'text',
+      text,
+      color: style.ink,
+      size: style.size,
+      ...newTextBox(text, style.size, { x: 0.3, y: 0.45 }, pageW, pageH, measureText),
+    });
+    setSelectedId(id);
   };
 
   const placeMark = (tool: 'write' | 'tick' | 'cross' | 'date', at: { x: number; y: number }) => {
@@ -1157,6 +1187,7 @@ export function PagePreview({ pageIds, render = renderPage, cache }: Props) {
       </div>
       {editing && (
         <EditTools
+          quick={<QuickInsert onPick={quickPick} />}
           tool={tool}
           onTool={(t) => {
             setTool(t);

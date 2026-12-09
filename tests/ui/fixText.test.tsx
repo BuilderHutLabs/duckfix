@@ -228,3 +228,43 @@ describe('Zakreślacz "Na tekście"', () => {
     expect(screen.getByText(strings.textMarkNone)).toBeTruthy();
   });
 });
+
+describe('Szybko wstaw', () => {
+  const editPage = () => {
+    fireEvent.click(screen.getByRole('button', { name: strings.edit }));
+  };
+
+  it('folded to a pill over the tool row; a tap opens the card; a tile puts it on the page and folds the card', () => {
+    const { store } = openPreview();
+    editPage();
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(strings.quickTitle) }));
+    const card = screen.getByRole('group', { name: strings.quickTitle });
+    fireEvent.click(within(card).getByRole('button', { name: `${strings.quickMark}: ✓` }));
+    expect(marks(store).map((m) => m.kind)).toEqual(['check']);
+    expect(screen.queryByRole('group', { name: strings.quickTitle })).toBeNull();
+    // today's date as text
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(strings.quickTitle) }));
+    fireEvent.click(
+      within(screen.getByRole('group', { name: strings.quickTitle })).getByRole('button', { name: new RegExp(`^${strings.quickToday}:`) }),
+    );
+    expect(marks(store).some((m) => m.kind === 'text')).toBe(true);
+  });
+
+  it('"Dostosuj": at most 8 on the card; the rest cannot be turned on until one is off', () => {
+    openPreview();
+    editPage();
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(strings.quickTitle) }));
+    fireEvent.click(screen.getByRole('button', { name: strings.quickCustomize }));
+    const sheet = screen.getByRole('dialog', { name: strings.quickTitle });
+    const sw = () => within(sheet).getAllByRole('checkbox') as HTMLInputElement[];
+    // turn on until full
+    while (sw().filter((c) => c.checked).length < 8) fireEvent.click(sw().find((c) => !c.checked && !c.disabled)!);
+    expect(sw().filter((c) => c.checked)).toHaveLength(8);
+    expect(
+      sw()
+        .filter((c) => !c.checked)
+        .every((c) => c.disabled),
+    ).toBe(true);
+    expect(within(sheet).getByText(strings.quickFull)).toBeTruthy();
+  });
+});

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useBackLayer } from '../backStack';
 import { HIGHLIGHT_COLORS, INK_COLORS, type HighlightColor, type InkColor } from '../../model/document';
 import { HIGHLIGHT } from '../../edit/draw';
@@ -156,6 +156,7 @@ export function EditTools({
   onHidePersonal,
   fix,
   textStatus,
+  quick,
 }: {
   tool: EditTool;
   onTool(t: EditTool): void;
@@ -186,6 +187,8 @@ export function EditTools({
   fix?: { status: 'busy' | 'ready' | 'none' | 'manual'; manual: boolean; onManual(manual: boolean): void };
   /** "Na tekście": the words of the page still looked for, found, or none there. */
   textStatus?: 'busy' | 'ready' | 'none';
+  /** "Szybko wstaw": floats over the tool row while no tool is chosen. */
+  quick?: ReactNode;
 }) {
   const [personal, setPersonal] = useState<'busy' | 'failed' | number | null>(null);
   /** The "Więcej" tiles are open. */
@@ -286,6 +289,7 @@ export function EditTools({
 
   return (
     <div ref={root} className={folded ? 'edit-tools folded' : 'edit-tools'} role="toolbar" aria-label={strings.edit}>
+      {quick && !tool && !moreOpen && <div className="quick-host">{quick}</div>}
       <button
         type="button"
         className="edit-grip"

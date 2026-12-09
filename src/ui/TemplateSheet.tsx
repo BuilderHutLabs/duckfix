@@ -28,6 +28,14 @@ export function loadMyData(): MyData {
     return {};
   }
 }
+/** Changes some of the person's own data ("Szybko wstaw": the name for initials). */
+export function setMyData(patch: MyData) {
+  try {
+    localStorage.setItem(MY_KEY, JSON.stringify({ ...loadMyData(), ...patch }));
+  } catch {
+    // private mode: not remembered
+  }
+}
 function saveMyData(t: Template, v: Values) {
   const mine = loadMyData();
   for (const f of t.fields) if (f.remember && v[f.key]?.trim()) mine[f.remember] = v[f.key].trim();

@@ -9455,3 +9455,279 @@ img.thumb-frame {
   padding: 0 6px;
   font-size: 13px;
 }
+
+/* ---------- "Szybko wstaw": a pill over the tool row, or a card floating above it ---------- */
+.quick-host {
+  position: absolute;
+  left: max(12px, env(safe-area-inset-left));
+  right: max(12px, env(safe-area-inset-right));
+  bottom: calc(100% + 12px);
+  z-index: 4;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+.quick-host > * {
+  pointer-events: auto;
+}
+.quick-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 19px;
+  background: var(--pv-float);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
+  color: var(--accent);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  touch-action: none;
+  cursor: pointer;
+  animation: quick-in 0.24s cubic-bezier(0.3, 1.3, 0.5, 1);
+}
+.quick-pill-up {
+  color: var(--pv-text-2);
+  font-size: 12px;
+}
+.quick-card {
+  width: 100%;
+  padding: 6px 12px 12px;
+  border-radius: 24px;
+  background: var(--pv-float);
+  box-shadow:
+    0 18px 44px rgba(0, 0, 0, 0.24),
+    0 0 0 1px rgba(0, 0, 0, 0.04);
+  color: var(--pv-text);
+  animation: quick-up 0.3s cubic-bezier(0.25, 1.2, 0.5, 1);
+}
+.quick-grab {
+  position: relative;
+  width: 36px;
+  height: 5px;
+  margin: 2px auto 8px;
+  border-radius: 3px;
+  background: var(--pv-grip);
+  touch-action: none;
+}
+/* a wide strip to catch the finger */
+.quick-grab::before {
+  content: '';
+  position: absolute;
+  inset: -10px -80px;
+}
+.quick-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 4px 10px;
+}
+.quick-title,
+.quick-custom {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: var(--pv-text);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.quick-title svg {
+  color: var(--accent);
+}
+.quick-custom {
+  color: var(--accent);
+  font-size: 14px;
+  font-weight: 600;
+}
+.quick-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+.quick-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-width: 0;
+  height: 74px;
+  padding: 4px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--pv-chip);
+  color: var(--pv-text);
+  font: inherit;
+  cursor: pointer;
+  animation: tile-in 0.3s cubic-bezier(0.3, 1.3, 0.5, 1) both;
+}
+.quick-tile:nth-child(2) {
+  animation-delay: 30ms;
+}
+.quick-tile:nth-child(3) {
+  animation-delay: 60ms;
+}
+.quick-tile:nth-child(4) {
+  animation-delay: 90ms;
+}
+.quick-tile:nth-child(n + 5) {
+  animation-delay: 120ms;
+}
+.quick-glyph {
+  font-size: 24px;
+  line-height: 1;
+}
+.quick-main {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 12.5px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.quick-sub {
+  color: var(--pv-text-2);
+  font-size: 10.5px;
+}
+.quick-empty {
+  grid-column: 1 / -1;
+  margin: 6px 0;
+  color: var(--pv-text-2);
+  font-size: 13px;
+  text-align: center;
+}
+@keyframes quick-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.94);
+  }
+}
+@keyframes quick-up {
+  from {
+    opacity: 0;
+    transform: translateY(24px) scale(0.97);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .quick-pill,
+  .quick-card,
+  .quick-tile {
+    animation: none;
+  }
+}
+/* "Dostosuj" */
+.quick-sheet {
+  display: flex;
+  flex-direction: column;
+  max-height: 92dvh;
+  background: var(--bg);
+  text-align: left;
+}
+.quick-sheet-body {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.quick-name {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0 0 18px;
+}
+.quick-name span {
+  margin: 0 4px;
+  color: var(--text-2);
+  font-size: 13px;
+  font-weight: 600;
+}
+.quick-name input {
+  height: 46px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--text);
+  font: inherit;
+  font-size: 16px;
+}
+.quick-rows {
+  margin-bottom: 4px;
+}
+.quick-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 6px 14px 6px 10px;
+  background: var(--card);
+}
+.quick-row + .quick-row {
+  border-top: 1px solid var(--sep);
+}
+.quick-row.lifted {
+  z-index: 2;
+  border-radius: 12px;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.2);
+}
+.quick-handle {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 40px;
+  color: var(--text-2);
+  font-size: 20px;
+  touch-action: none;
+  cursor: grab;
+}
+.quick-row-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding-left: 4px;
+}
+.quick-row-text strong {
+  overflow: hidden;
+  font-size: 15.5px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.quick-row-text span {
+  color: var(--text-2);
+  font-size: 12.5px;
+}
+.quick-edit {
+  border: 0;
+  background: none;
+  color: var(--text-2);
+  font-size: 16px;
+  cursor: pointer;
+}
+.quick-row .ios-switch:disabled {
+  opacity: 0.4;
+}
+.quick-add {
+  width: 100%;
+  height: 48px;
+  margin: 14px 0 6px;
+  border: 1.5px dashed var(--sep);
+  border-radius: 12px;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.quick-sheet .ios-note {
+  margin-bottom: 18px;
+}
