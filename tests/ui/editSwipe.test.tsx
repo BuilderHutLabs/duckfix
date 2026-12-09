@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { App } from '../../src/ui/App';
 import { createAppStore } from '../../src/ui/store';
 import { strings } from '../../src/ui/strings';
@@ -83,6 +83,42 @@ describe('editor tools: swipe down and Back put things away layer by layer', () 
     expect(screen.getByRole('button', { name: strings.toolWrite }).getAttribute('aria-pressed')).toBe('true');
     swipe(screen.getByRole('button', { name: strings.inkRed }), 100, 300);
     expect(screen.getByRole('button', { name: strings.toolWrite }).getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('"Więcej" floats over the page: the panel under it stays as it was (the chosen tool keeps its options)', () => {
+    openEditor();
+    fireEvent.click(screen.getByRole('button', { name: strings.toolWrite }));
+    const options = panel().querySelector('.edit-options');
+    expect(options).not.toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: strings.toolsMore }));
+    const card = screen.getByRole('group', { name: strings.toolsMore });
+    expect(card.closest('.more-host')).not.toBeNull();
+    expect(panel().querySelector('.edit-options')).toBe(options);
+  });
+
+  it('"Więcej" closes with a tap beside it, not with a tap on it', () => {
+    openEditor();
+    fireEvent.click(screen.getByRole('button', { name: strings.toolsMore }));
+    const card = screen.getByRole('group', { name: strings.toolsMore });
+    fireEvent.pointerDown(card);
+    expect(screen.getByRole('group', { name: strings.toolsMore })).toBeTruthy();
+    fireEvent.pointerDown(document.querySelector('.preview-stage') ?? document.body);
+    expect(screen.queryByRole('group', { name: strings.toolsMore })).toBeNull();
+  });
+
+  it('"Więcej" is pulled down to close, like "Szybko wstaw"', () => {
+    openEditor();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    fireEvent.click(screen.getByRole('button', { name: strings.toolsMore }));
+    const card = screen.getByRole('group', { name: strings.toolsMore });
+    const tile = within(card).getByRole('button', { name: strings.toolShapes });
+    fireEvent.pointerDown(tile, { clientY: 400, pointerId: 1 });
+    fireEvent.pointerMove(window, { clientY: 520, pointerId: 1 });
+    act(() => void fireEvent.pointerUp(window, { clientY: 520, pointerId: 1 }));
+    fireEvent.click(tile); // the click after the finger does not start the tool
+    act(() => void vi.advanceTimersByTime(400));
+    expect(screen.queryByRole('group', { name: strings.toolsMore })).toBeNull();
+    expect(screen.getByRole('button', { name: strings.toolsMore }).getAttribute('aria-pressed')).toBe('false');
   });
 
   it('Back: the "Więcej" tiles first, then the chosen tool, then the preview', () => {

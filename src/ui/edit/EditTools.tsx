@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { pullDownToClose } from './pullDown';
 import { useBackLayer } from '../backStack';
 import { HIGHLIGHT_COLORS, INK_COLORS, type HighlightColor, type InkColor } from '../../model/document';
 import { HIGHLIGHT } from '../../edit/draw';
@@ -60,7 +61,7 @@ const GROUPS: Array<{ id: ToolGroup; icon: IconName; label: () => string; tools:
 ];
 /** Where a swipe on the tool panel never starts: colours, sizes and kinds are tapped. */
 // "Szybko wstaw" has its own pull: a finger on it never moves the tool row
-const SWIPE_NO = '.ink-swatch, .size-steps, .edit-kinds, .quick-host, input, textarea, [role="slider"]';
+const SWIPE_NO = '.ink-swatch, .size-steps, .edit-kinds, .quick-host, .more-host, input, textarea, [role="slider"]';
 const SWIPE_SLOP = 10;
 /** Groups under "Więcej" (tiles), so the row keeps five roomy buttons. */
 const MORE: ToolGroup[] = ['highlight', 'shapes', 'hide'];
@@ -198,6 +199,19 @@ export function EditTools({
   useBackLayer(!!tool, () => onTool(null));
   useBackLayer(moreOpen, () => setMoreOpen(false));
   const root = useRef<HTMLDivElement>(null);
+  const moreCard = useRef<HTMLDivElement>(null);
+  const moreButton = useRef<HTMLButtonElement>(null);
+  // a tap beside the floating "Więcej" card (on the page, elsewhere in the panel) puts it away
+  useEffect(() => {
+    if (!moreOpen) return;
+    const away = (e: PointerEvent) => {
+      const t = e.target as Node | null;
+      if (t && (moreCard.current?.contains(t) || moreButton.current?.contains(t))) return;
+      setMoreOpen(false);
+    };
+    document.addEventListener('pointerdown', away, true);
+    return () => document.removeEventListener('pointerdown', away, true);
+  }, [moreOpen]);
   /** Swipe down puts the top layer away (tiles → tool → the whole panel folds); swipe up unfolds. */
   const swipe = useRef({ down: () => {}, up: () => {} });
   swipe.current = {
@@ -301,59 +315,68 @@ export function EditTools({
         <span aria-hidden="true" />
       </button>
       {!folded && moreOpen && (
-        <div className="edit-more" role="group" aria-label={strings.toolsMore}>
-          {GROUPS.filter((g) => MORE.includes(g.id)).map((g) => (
+        // floats over the page: the page and the panel under it keep their size and place
+        <div className="more-host">
+          <div
+            ref={moreCard}
+            className="edit-more"
+            role="group"
+            aria-label={strings.toolsMore}
+            onPointerDown={(e) => pullDownToClose(moreCard.current, e, () => setMoreOpen(false))}
+          >
+            {GROUPS.filter((g) => MORE.includes(g.id)).map((g) => (
+              <button
+                key={g.id}
+                type="button"
+                className="edit-tile"
+                aria-pressed={active?.id === g.id}
+                aria-label={g.label()}
+                onClick={() => pickGroup(g)}
+              >
+                <Icon name={g.icon} />
+                <span aria-hidden="true">{g.label()}</span>
+              </button>
+            ))}
             <button
-              key={g.id}
               type="button"
               className="edit-tile"
-              aria-pressed={active?.id === g.id}
-              aria-label={g.label()}
-              onClick={() => pickGroup(g)}
+              aria-label={strings.stampTool}
+              onClick={() => {
+                setMoreOpen(false);
+                onStamp();
+              }}
             >
-              <Icon name={g.icon} />
-              <span aria-hidden="true">{g.label()}</span>
+              <Icon name="stamp" />
+              <span aria-hidden="true">{strings.stampTool}</span>
             </button>
-          ))}
-          <button
-            type="button"
-            className="edit-tile"
-            aria-label={strings.stampTool}
-            onClick={() => {
-              setMoreOpen(false);
-              onStamp();
-            }}
-          >
-            <Icon name="stamp" />
-            <span aria-hidden="true">{strings.stampTool}</span>
-          </button>
-          <button
-            type="button"
-            className="edit-tile"
-            aria-label={strings.qrTool}
-            onClick={() => {
-              setMoreOpen(false);
-              onQr();
-            }}
-          >
-            <Icon name="qr" />
-            <span aria-hidden="true">{strings.qrTool}</span>
-          </button>
-          <button
-            type="button"
-            className="edit-tile"
-            aria-label={strings.toolImage}
-            onClick={() => {
-              setMoreOpen(false);
-              onImage();
-            }}
-          >
-            <Icon name="image" />
-            <span aria-hidden="true">{strings.toolImage}</span>
-          </button>
+            <button
+              type="button"
+              className="edit-tile"
+              aria-label={strings.qrTool}
+              onClick={() => {
+                setMoreOpen(false);
+                onQr();
+              }}
+            >
+              <Icon name="qr" />
+              <span aria-hidden="true">{strings.qrTool}</span>
+            </button>
+            <button
+              type="button"
+              className="edit-tile"
+              aria-label={strings.toolImage}
+              onClick={() => {
+                setMoreOpen(false);
+                onImage();
+              }}
+            >
+              <Icon name="image" />
+              <span aria-hidden="true">{strings.toolImage}</span>
+            </button>
+          </div>
         </div>
       )}
-      {!folded && !moreOpen && tool && active && (
+      {!folded && tool && active && (
         <div className="edit-options">
           {active.tools.length > 1 && (
             <div className="edit-kinds" role="group">
@@ -462,6 +485,7 @@ export function EditTools({
         </button>
         <button
           type="button"
+          ref={moreButton}
           className="edit-tool"
           aria-label={strings.toolsMore}
           aria-expanded={moreOpen}
