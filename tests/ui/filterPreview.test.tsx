@@ -15,6 +15,8 @@ vi.mock('../../src/imaging/render', () => ({
     c.height = 140;
     return c;
   }),
+  renderNow: vi.fn(() => new Promise(() => {})),
+  screenFirst: async () => {},
   releaseCanvas: vi.fn(),
   getPdf: vi.fn(),
   forgetPdf: vi.fn(async () => {}),

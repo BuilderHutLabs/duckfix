@@ -4,6 +4,8 @@ import { vi } from 'vitest';
 // Thumbnails never finish rendering in jsdom: keep them pending (no canvas, no object URLs).
 vi.mock('../../src/imaging/render', () => ({
   renderPage: vi.fn(() => new Promise(() => {})),
+  renderNow: vi.fn(() => new Promise(() => {})),
+  screenFirst: async () => {},
   releaseCanvas: vi.fn(),
   getPdf: vi.fn(),
   forgetPdf: vi.fn(async () => {}),

@@ -3,6 +3,8 @@ import { afterEach, beforeEach, vi } from 'vitest';
 
 vi.mock('../../src/imaging/render', () => ({
   renderPage: vi.fn(() => new Promise(() => {})),
+  renderNow: vi.fn(() => new Promise(() => {})),
+  screenFirst: async () => {},
   releaseCanvas: vi.fn((c: { width: number }) => {
     c.width = 0;
   }),

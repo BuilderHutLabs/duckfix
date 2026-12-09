@@ -2,6 +2,8 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 
 vi.mock('../../src/imaging/render', () => ({
   renderPage: vi.fn(() => new Promise(() => {})),
+  renderNow: vi.fn(() => new Promise(() => {})),
+  screenFirst: async () => {},
   releaseCanvas: vi.fn(),
   getPdf: vi.fn(),
   forgetPdf: vi.fn(async () => {}),
