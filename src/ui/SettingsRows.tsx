@@ -12,6 +12,7 @@ const GLYPH = {
   help: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17h.01',
   pulse: 'M3 12h4l2-6 4 12 2-6h6',
   blank: 'M7 3h7l4 4v14H7zM14 3v4h4',
+  shield: 'M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z',
 } as const;
 export type Glyph = keyof typeof GLYPH;
 
@@ -56,4 +57,9 @@ export function SettingsGroup({ title, note, label, children }: { title?: string
       {note && <div className="ios-note">{note}</div>}
     </section>
   );
+}
+
+/** The privacy policy page in the app's language (Polish, otherwise English). */
+export function privacyHref(lang: string): string {
+  return `${import.meta.env.BASE_URL}${lang === 'pl' ? 'prywatnosc/' : 'privacy/'}`;
 }

@@ -4,6 +4,8 @@ import { storageKey } from '../config';
 import { DuckArt } from './DuckLogo';
 import { strings } from './strings';
 import { IconCamera, IconLock, IconRotate } from './icons';
+import { privacyHref } from './SettingsRows';
+import { currentLanguage } from '../i18n';
 import { useBackLayer } from './backStack';
 
 // the welcome card counts as seen for those who saw the last tour
@@ -80,6 +82,9 @@ export function DuckTour({ delayed = false, auto = true }: { delayed?: boolean; 
           {strings.welcomeStart}
         </button>
         <p className="welcome-foot">{strings.welcomeFoot}</p>
+        <a className="welcome-privacy" href={privacyHref(currentLanguage())} target="_blank" rel="noopener">
+          {strings.privacyPolicy}
+        </a>
       </div>
     </div>
   );

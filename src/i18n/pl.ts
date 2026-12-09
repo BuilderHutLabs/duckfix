@@ -743,6 +743,7 @@ export const pl = {
   deskewOnHint: 'Lekko krzywe skany wyprostuję.',
   detectBlank: 'Wykrywaj puste strony',
   detectBlankHint: 'Oznaczę puste kartki, żeby dało się je usunąć jednym dotknięciem.',
+  privacyPolicy: 'Polityka prywatności',
   deskewHint: 'Zmiana działa przy następnym otwarciu pliku.',
   autoRotate: 'Obracaj strony automatycznie',
   quack: 'Kwa kwa!',

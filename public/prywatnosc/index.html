@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f7f1e6" />
+    <title>Polityka prywatności · DuckFix</title>
+    <link rel="icon" href="../icons/icon-192.png" />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #f7f1e6;
+        --card: #fffcf6;
+        --text: #2b2118;
+        --text-2: #7c6a55;
+        --sep: #eadfcb;
+        --accent: #b85c00;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #15110c;
+          --card: #231c15;
+          --text: #f5ede1;
+          --text-2: #b5a48e;
+          --sep: #3b3026;
+          --accent: #ffb547;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font: 16px/1.6 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      }
+      main {
+        max-width: 720px;
+        margin: 0 auto;
+        padding: 28px 20px 64px;
+      }
+      header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 8px;
+      }
+      a {
+        color: var(--accent);
+      }
+      .back {
+        font-weight: 600;
+        text-decoration: none;
+      }
+      .lang {
+        font-size: 14px;
+      }
+      h1 {
+        margin: 18px 0 4px;
+        font-size: 30px;
+        line-height: 1.2;
+      }
+      .date {
+        margin: 0 0 24px;
+        color: var(--text-2);
+        font-size: 14px;
+      }
+      .short {
+        margin: 0 0 28px;
+        padding: 16px 18px;
+        border: 1px solid var(--sep);
+        border-radius: 16px;
+        background: var(--card);
+      }
+      .short strong {
+        display: block;
+        margin-bottom: 4px;
+      }
+      h2 {
+        margin: 28px 0 6px;
+        font-size: 19px;
+      }
+      p,
+      li {
+        margin: 6px 0;
+      }
+      ul {
+        padding-left: 20px;
+      }
+      footer {
+        margin-top: 40px;
+        padding-top: 16px;
+        border-top: 1px solid var(--sep);
+        color: var(--text-2);
+        font-size: 14px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <a class="back" href="../">← DuckFix</a>
+        <a class="lang" href="../privacy/" hreflang="en">English</a>
+      </header>
+
+      <h1>Polityka prywatności</h1>
+      <p class="date">Obowiązuje od 9 grudnia 2026 r.</p>
+
+      <div class="short">
+        <strong>W skrócie</strong>
+        DuckFix działa w całości na Twoim urządzeniu. Twoje dokumenty, zdjęcia, podpisy i pieczątki nie są nigdzie
+        wysyłane. Nie zbieramy danych o Tobie, nie śledzimy Cię i nie wyświetlamy reklam.
+      </div>
+
+      <h2>1. Kto odpowiada za aplikację</h2>
+      <p>
+        Aplikację DuckFix udostępnia Adam Jachimowicz. W sprawach prywatności możesz pisać na adres
+        <a href="mailto:280113@student.pwr.edu.pl">280113@student.pwr.edu.pl</a>.
+      </p>
+
+      <h2>2. Jakie dane przetwarza aplikacja</h2>
+      <p>
+        Aplikacja przetwarza pliki, które w niej otworzysz lub zrobisz aparatem (PDF-y, zdjęcia), oraz to, co
+        do nich dodasz: tekst, podpisy, pieczątki, dane wpisane w szablony (np. imię i nazwisko, miejscowość), a także
+        Twoje ustawienia.
+      </p>
+      <p>
+        Wszystko to jest przetwarzane i przechowywane wyłącznie w pamięci Twojego urządzenia (w przeglądarce lub
+        aplikacji). Nie trafia na żaden nasz serwer — nie mamy takiego serwera. Nie mamy dostępu do Twoich
+        dokumentów.
+      </p>
+
+      <h2>3. Rozpoznawanie tekstu i wykrywanie danych osobowych</h2>
+      <p>
+        Funkcje takie jak prostowanie i obracanie stron, wykrywanie pustych stron, rozpoznawanie tekstu (OCR),
+        „Popraw tekst” czy „Zamaż dane” działają na Twoim urządzeniu. Potrzebne do nich pliki (np. modele języka) są
+        pobierane z tego samego adresu co aplikacja i zapisywane w pamięci urządzenia, żeby działały także bez
+        internetu. Treść Twoich dokumentów nie jest przy tym nigdzie wysyłana.
+      </p>
+
+      <h2>4. Pamięć urządzenia</h2>
+      <p>
+        Aplikacja zapisuje dane w pamięci przeglądarki (IndexedDB, localStorage, pamięć podręczna aplikacji), żeby
+        działać: pamiętać „Moje dokumenty”, ustawienia i pliki potrzebne offline. Nie używa plików cookie ani innych
+        narzędzi do śledzenia, analityki czy reklam.
+      </p>
+
+      <h2>5. Udostępnianie i zapisywanie plików</h2>
+      <p>
+        Plik opuszcza aplikację tylko wtedy, gdy sam go zapiszesz, pobierzesz albo udostępnisz (np. przez menu
+        „Udostępnij” w telefonie). Od tej chwili o jego dalszych losach decydujesz Ty i aplikacja, do której go
+        wysłałeś.
+      </p>
+
+      <h2>6. Hosting</h2>
+      <p>
+        Pliki aplikacji są udostępniane przez GitHub Pages (GitHub, Inc.). Jak każdy serwer stron internetowych, GitHub
+        może przy pobieraniu plików aplikacji zapisywać techniczne dane, np. adres IP, w celach bezpieczeństwa.
+        Robi to na własnych zasadach, opisanych w
+        <a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement" rel="noopener"
+          >oświadczeniu o prywatności GitHub</a
+        >. Nie otrzymujemy tych danych.
+      </p>
+
+      <h2>7. Kopia w Google Drive (gdy będzie dostępna)</h2>
+      <p>
+        W przyszłości aplikacja może pozwolić na zapisanie kopii zapasowej w Twoim Google Drive. Będzie to opcjonalne i
+        włączane wyłącznie przez Ciebie. Aplikacja uzyska wtedy dostęp tylko do własnego, ukrytego folderu w Twoim
+        Drive (nie do innych Twoich plików), a kopia będzie przesyłana bezpośrednio między Twoim urządzeniem a Google.
+        Nie będziemy jej widzieć ani przechowywać. Dostęp będzie można w każdej chwili odłączyć w ustawieniach konta
+        Google. Przed udostępnieniem tej funkcji ten punkt zostanie uzupełniony.
+      </p>
+
+      <h2>8. Twoje prawa</h2>
+      <p>
+        Ponieważ Twoje dane są tylko na Twoim urządzeniu, masz nad nimi pełną kontrolę: możesz je w każdej chwili
+        przejrzeć, wyeksportować albo usunąć — usuwając dokumenty w aplikacji lub czyszcząc dane strony w przeglądarce
+        (albo odinstalowując aplikację). Masz też prawa wynikające z RODO, w tym prawo do złożenia skargi do Prezesa
+        Urzędu Ochrony Danych Osobowych. Z pytaniami pisz na adres podany w punkcie 1.
+      </p>
+
+      <h2>9. Dzieci</h2>
+      <p>Aplikacja nie zbiera danych, także danych dzieci. Nie jest kierowana do dzieci poniżej 13 lat.</p>
+
+      <h2>10. Zmiany</h2>
+      <p>
+        Jeśli sposób działania aplikacji się zmieni (np. pojawi się kopia w Google Drive lub płatna wersja), uaktualnimy
+        tę stronę i zmienimy datę na górze.
+      </p>
+
+      <footer>DuckFix · Wszystko zostaje w Twoim telefonie.</footer>
+    </main>
+  </body>
+</html>

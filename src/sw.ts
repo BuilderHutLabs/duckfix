@@ -25,8 +25,13 @@ self.addEventListener('fetch', (event) => {
 
 precacheAndRoute(self.__WB_MANIFEST);
 cleanupOutdatedCaches();
-// the app is one page: every navigation inside the scope gets index.html (offline too)
-registerRoute(new NavigationRoute(createHandlerBoundToURL('index.html')));
+// the app is one page: every navigation inside the scope gets index.html (offline too), except the
+// pages of their own (the privacy policy, the calibration page), which open as they are
+registerRoute(
+  new NavigationRoute(createHandlerBoundToURL('index.html'), {
+    denylist: [/\/prywatnosc\/?$/, /\/privacy\/?$/, /\/calibrate\.html$/],
+  }),
+);
 
 // text recognition files not cached at install (German / Spanish, or any the user downloaded in
 // "Rozpoznawanie tekstu bez internetu"): kept on first use or in advance, then served without internet

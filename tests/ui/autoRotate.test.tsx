@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { vi } from 'vitest';
 
 vi.mock('../../src/imaging/render', () => ({
@@ -104,6 +104,24 @@ describe('"Po otwarciu pliku": three switches, each saying what it does', () => 
     expect(store.getState().doc.pages[0].flags).toEqual([]);
     expect(store.getState().phase).toBe('review');
     expect(analyzePages).not.toHaveBeenCalled();
+  });
+});
+
+describe('Polityka prywatności', () => {
+  it('Ustawienia, Pomoc: a link to the privacy page in the language of the app, in a new tab', () => {
+    render(<App store={createAppStore(fakeDeps())} />);
+    fireEvent.click(screen.getByRole('button', { name: strings.settings }));
+    const link = within(screen.getByRole('dialog', { name: strings.settings })).getByRole('link', {
+      name: strings.privacyPolicy,
+    }) as HTMLAnchorElement;
+    expect(link.getAttribute('href')).toMatch(/prywatnosc\/$/);
+    expect(link.target).toBe('_blank');
+  });
+
+  it('the welcome card links to it too', () => {
+    localStorage.removeItem('duckfix-tour3');
+    render(<App store={createAppStore(fakeDeps())} />);
+    expect(screen.getAllByRole('link', { name: strings.privacyPolicy }).length).toBeGreaterThan(0);
   });
 });
 

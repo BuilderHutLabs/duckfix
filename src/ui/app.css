@@ -9621,3 +9621,16 @@ img.thumb-frame {
 .quick-sheet .ios-note {
   margin-bottom: 18px;
 }
+
+/* the privacy policy under the welcome card: small, plain */
+.welcome-privacy {
+  display: block;
+  margin-top: 6px;
+  color: var(--text-2);
+  font-size: 13px;
+  text-align: center;
+}
+a.ios-row {
+  color: inherit;
+  text-decoration: none;
+}

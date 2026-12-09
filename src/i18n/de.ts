@@ -735,6 +735,7 @@ export const de: Strings = {
   deskewOnHint: 'Leicht schiefe Scans werden begradigt.',
   detectBlank: 'Leere Seiten erkennen',
   detectBlankHint: 'Leere Blätter werden markiert, damit du sie mit einem Tippen entfernen kannst.',
+  privacyPolicy: 'Datenschutzerklärung',
   deskewHint: 'Wirkt beim nächsten Öffnen einer Datei.',
   autoRotate: 'Seiten automatisch drehen',
   quack: 'Quak quak!',

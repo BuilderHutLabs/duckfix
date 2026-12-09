@@ -4,7 +4,7 @@ import { LANGS, LANG_NAMES, useLanguage } from '../i18n';
 import { useBackdropClose } from './backdrop';
 import { openTour } from './DuckTour';
 import { OfflineOcrRow } from './OfflineOcrRow';
-import { Check, Chevron, RowIcon, SettingsGroup, type Glyph } from './SettingsRows';
+import { Check, Chevron, RowIcon, SettingsGroup, privacyHref, type Glyph } from './SettingsRows';
 import { revealChange } from './motion';
 import { useAppStore } from './store';
 import { strings } from './strings';
@@ -189,6 +189,11 @@ export function SettingsBody({ onDone }: { onDone(): void }) {
             openDiagnostics();
           }}
         />
+        <a className="ios-row" href={privacyHref(lang)} target="_blank" rel="noopener">
+          <RowIcon glyph="shield" />
+          <span className="ios-label">{strings.privacyPolicy}</span>
+          <Chevron />
+        </a>
       </SettingsGroup>
       <p className="ios-foot">
         {strings.appName} · {strings.settingsFooter}

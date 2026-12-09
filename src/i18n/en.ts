@@ -730,6 +730,7 @@ export const en: Strings = {
   deskewOnHint: 'Slightly crooked scans are straightened.',
   detectBlank: 'Find blank pages',
   detectBlankHint: 'Blank sheets are marked so you can remove them with one tap.',
+  privacyPolicy: 'Privacy policy',
   deskewHint: 'Takes effect the next time you open a file.',
   autoRotate: 'Rotate pages automatically',
   quack: 'Quack quack!',

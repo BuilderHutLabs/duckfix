@@ -738,6 +738,7 @@ export const es: Strings = {
   deskewOnHint: 'Los escaneos un poco torcidos se enderezan.',
   detectBlank: 'Detectar páginas en blanco',
   detectBlankHint: 'Las hojas en blanco se marcan para quitarlas con un toque.',
+  privacyPolicy: 'Política de privacidad',
   deskewHint: 'Se aplica la próxima vez que abras un archivo.',
   autoRotate: 'Girar páginas automáticamente',
   quack: '¡Cuac cuac!',
