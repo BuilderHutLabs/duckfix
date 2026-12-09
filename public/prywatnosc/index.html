@@ -6,9 +6,22 @@
 <meta name="theme-color" content="#f7f1e6" />
 <title>Polityka prywatności · DuckFix</title>
 <link rel="icon" href="../icons/icon-192.png" />
+<script>
+  // the theme chosen in the app (same site; the test link keeps its settings under its own name)
+  (function () {
+    try {
+      var ns = /^\/duckfix-v2\//.test(location.pathname) ? 'duckfix-v2:' : '';
+      var t = localStorage.getItem(ns + 'wduck-theme');
+      if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
+    } catch (e) {}
+  })();
+</script>
 <style>
 :root{color-scheme:light dark;--bg:#f7f1e6;--card:#fffcf6;--text:#2b2118;--text-2:#7c6a55;--sep:#eadfcb;--accent:#b85c00;--duck:#ffb81c;--tint:rgba(255,184,28,.22);--ink:#9a5600}
-@media (prefers-color-scheme:dark){:root{--bg:#15110c;--card:#231c15;--text:#f5ede1;--text-2:#b5a48e;--sep:#3b3026;--accent:#ffb547;--tint:rgba(255,184,28,.16);--ink:#ffc861}}
+/* the app's own choice (Jasny / Ciemny) wins; "Automatyczny" follows the phone */
+:root[data-theme=light]{color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#15110c;--card:#231c15;--text:#f5ede1;--text-2:#b5a48e;--sep:#3b3026;--accent:#ffb547;--tint:rgba(255,184,28,.16);--ink:#ffc861;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#15110c;--card:#231c15;--text:#f5ede1;--text-2:#b5a48e;--sep:#3b3026;--accent:#ffb547;--tint:rgba(255,184,28,.16);--ink:#ffc861;color-scheme:dark}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 'IBM Plex Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif}
 main{max-width:560px;margin:0 auto;padding:16px 16px 40px}
