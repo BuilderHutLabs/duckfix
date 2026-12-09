@@ -1,59 +1,74 @@
 :root {
-  --bg: #f2f2f7;
-  --card: #ffffff;
-  --accent: #d4500f;
-  /* main buttons ("Wybierz plik", "Zapisz"); dark enough for white text */
-  --accent-grad: linear-gradient(135deg, #f2780c, #e04e1b);
+  /* "Ciepła marka z kaczką": cream paper, warm ink, the duck's yellow on the main button */
+  --bg: #f7f1e6;
+  --card: #fffcf6;
+  --accent: #b85c00;
+  /* the main button ("Zapisz PDF", "Gotowe"): the duck's yellow with dark text, no gradient */
+  --primary-bg: #ffb81c;
+  --primary-text: #2b1d0e;
+  --accent-grad: var(--primary-bg);
+  --tool-bg: rgba(255, 184, 28, 0.22);
+  --tool-ink: #9a5600;
   --flag: #ff9f0a;
   --danger: #ff3b30;
-  --text: #1c1c1e;
-  --text-2: #6e6e73;
-  --sep: #e5e5ea;
-  --shadow: 0 1px 3px rgba(0, 0, 0, 0.08), 0 4px 14px rgba(0, 0, 0, 0.06);
-  --shadow-float: 0 8px 28px rgba(0, 0, 0, 0.18);
-  --fill: rgba(120, 120, 128, 0.12);
-  --bar: rgba(255, 255, 255, 0.8);
-  /* page preview and Edytuj: bars follow the theme; behind the page stays grey so its edges show */
-  --pv-stage: #d1d1d6;
-  --pv-bar: #ffffff;
-  --pv-float: #ffffff;
-  --pv-text: #1c1c1e;
-  --pv-text-2: #6e6e73;
-  --pv-line: rgba(0, 0, 0, 0.08);
-  --pv-chip: rgba(120, 120, 128, 0.14);
-  --pv-grip: rgba(0, 0, 0, 0.2);
+  --text: #2b2118;
+  --text-2: #7c6a55;
+  --sep: #eadfcb;
+  --shadow: 0 1px 3px rgba(90, 60, 20, 0.07), 0 4px 14px rgba(90, 60, 20, 0.06);
+  --shadow-float: 0 8px 28px rgba(90, 60, 20, 0.14);
+  --fill: rgba(140, 100, 40, 0.09);
+  --bar: rgba(255, 252, 246, 0.82);
+  /* page preview and Edytuj: bars follow the theme; behind the page stays darker so its edges show */
+  --pv-stage: #e8dfcd;
+  --pv-bar: #fffcf6;
+  --pv-float: #fffcf6;
+  --pv-text: #2b2118;
+  --pv-text-2: #7c6a55;
+  --pv-line: rgba(90, 60, 20, 0.09);
+  --pv-chip: rgba(140, 100, 40, 0.12);
+  --pv-grip: rgba(90, 60, 20, 0.22);
   --danger-text: #c4261d;
   --ok-text: #1d7a37;
   --flag-text: #a85a00;
   --col-gap: 28px;
   --row-gap: 14px;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-family:
+    'IBM Plex Sans',
+    -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    Roboto,
+    sans-serif;
   color: var(--text);
   -webkit-text-size-adjust: 100%;
   color-scheme: light;
 }
 
-/* dark: the system setting (unless "Jasny" is chosen) or an explicit "Ciemny" */
+/* dark: the system setting (unless "Jasny" is chosen) or an explicit "Ciemny"; warm, not blue-black */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
-    --bg: #000000;
-    --card: #1c1c1e;
-    --accent: #ff9f40;
+    --bg: #15110c;
+    --card: #231c15;
+    --accent: #ffb547;
+    --primary-bg: #ffb81c;
+    --primary-text: #2b1d0e;
+    --tool-bg: rgba(255, 184, 28, 0.16);
+    --tool-ink: #ffc861;
     --flag: #ff9f0a;
     --danger: #ff453a;
-    --text: #f2f2f7;
-    --text-2: #98989f;
-    --sep: #38383a;
-    --fill: rgba(120, 120, 128, 0.32);
-    --bar: rgba(28, 28, 30, 0.78);
-    --pv-stage: #0b0b0b;
-    --pv-bar: #121212;
-    --pv-float: #1e1e20;
-    --pv-text: #ffffff;
-    --pv-text-2: rgba(255, 255, 255, 0.7);
-    --pv-line: rgba(255, 255, 255, 0.08);
-    --pv-chip: rgba(255, 255, 255, 0.12);
-    --pv-grip: rgba(255, 255, 255, 0.35);
+    --text: #f5ede1;
+    --text-2: #b5a48e;
+    --sep: #3b3026;
+    --fill: rgba(214, 170, 110, 0.14);
+    --bar: rgba(35, 28, 21, 0.82);
+    --pv-stage: #0e0b08;
+    --pv-bar: #1a140f;
+    --pv-float: #271f17;
+    --pv-text: #fbf5ec;
+    --pv-text-2: rgba(251, 245, 236, 0.7);
+    --pv-line: rgba(255, 240, 220, 0.08);
+    --pv-chip: rgba(255, 235, 205, 0.12);
+    --pv-grip: rgba(255, 240, 220, 0.35);
     --danger-text: #ff6961;
     --ok-text: #4cd964;
     --flag-text: #ffb340;
@@ -63,30 +78,40 @@
   }
 }
 :root[data-theme='dark'] {
-  --bg: #000000;
-  --card: #1c1c1e;
-  --accent: #ff9f40;
+  --bg: #15110c;
+  --card: #231c15;
+  --accent: #ffb547;
+  --primary-bg: #ffb81c;
+  --primary-text: #2b1d0e;
+  --tool-bg: rgba(255, 184, 28, 0.16);
+  --tool-ink: #ffc861;
   --flag: #ff9f0a;
   --danger: #ff453a;
-  --text: #f2f2f7;
-  --text-2: #98989f;
-  --sep: #38383a;
-  --fill: rgba(120, 120, 128, 0.32);
-  --bar: rgba(28, 28, 30, 0.78);
-  --pv-stage: #0b0b0b;
-  --pv-bar: #121212;
-  --pv-float: #1e1e20;
-  --pv-text: #ffffff;
-  --pv-text-2: rgba(255, 255, 255, 0.7);
-  --pv-line: rgba(255, 255, 255, 0.08);
-  --pv-chip: rgba(255, 255, 255, 0.12);
-  --pv-grip: rgba(255, 255, 255, 0.35);
+  --text: #f5ede1;
+  --text-2: #b5a48e;
+  --sep: #3b3026;
+  --fill: rgba(214, 170, 110, 0.14);
+  --bar: rgba(35, 28, 21, 0.82);
+  --pv-stage: #0e0b08;
+  --pv-bar: #1a140f;
+  --pv-float: #271f17;
+  --pv-text: #fbf5ec;
+  --pv-text-2: rgba(251, 245, 236, 0.7);
+  --pv-line: rgba(255, 240, 220, 0.08);
+  --pv-chip: rgba(255, 235, 205, 0.12);
+  --pv-grip: rgba(255, 240, 220, 0.35);
   --danger-text: #ff6961;
   --ok-text: #4cd964;
   --flag-text: #ffb340;
   --shadow: 0 1px 3px rgba(0, 0, 0, 0.5), 0 4px 14px rgba(0, 0, 0, 0.35);
   --shadow-float: 0 8px 28px rgba(0, 0, 0, 0.6);
   color-scheme: dark;
+}
+
+input,
+textarea,
+select {
+  font-family: inherit;
 }
 
 * {
@@ -125,7 +150,7 @@ button {
   min-width: 44px;
   padding: 0 16px;
   border: 0;
-  border-radius: 12px;
+  border-radius: 16px;
   background: var(--fill);
   color: var(--text);
   font-size: 16px;
@@ -139,10 +164,9 @@ button {
   cursor: default;
 }
 .btn-primary {
-  background: var(--accent-grad, var(--accent));
-  color: #fff;
+  background: var(--primary-bg);
+  color: var(--primary-text);
   font-weight: 600;
-  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.15);
 }
 .btn-plain {
   background: transparent;
@@ -158,7 +182,7 @@ button {
   min-width: 36px;
   min-height: 36px;
   padding: 0;
-  border-radius: 10px;
+  border-radius: 12px;
   font-size: 20px;
   line-height: 1;
   position: relative;
@@ -177,7 +201,7 @@ button {
   width: min(100%, 320px);
   padding: 0 32px;
   font-size: 20px;
-  border-radius: 14px;
+  border-radius: 16px;
 }
 
 /* ---------- home ---------- */
@@ -226,7 +250,7 @@ button {
 .home-docs-count {
   min-width: 22px;
   padding: 1px 7px;
-  border-radius: 10px;
+  border-radius: 12px;
   background: color-mix(in srgb, var(--accent) 16%, transparent);
   color: var(--accent);
   font-size: 12px;
@@ -247,7 +271,7 @@ button {
 }
 .duck-svg {
   display: block;
-  border-radius: 22px;
+  border-radius: 24px;
   box-shadow: var(--shadow);
 }
 /* each half of the beak turns around its hinge (the end nearest the head) */
@@ -271,7 +295,7 @@ button {
   left: 86px;
   top: 2px;
   padding: 5px 10px;
-  border-radius: 14px;
+  border-radius: 16px;
   /* always a white bubble, also in dark mode (a dark one vanishes on the black background) */
   background: #fff;
   color: #1c1c1e;
@@ -402,7 +426,7 @@ button {
   gap: 8px;
   margin: 8px max(12px, env(safe-area-inset-right)) 8px max(12px, env(safe-area-inset-left));
   padding: 10px 8px 10px 14px;
-  border-radius: 14px;
+  border-radius: 16px;
   font-size: 15px;
   overflow-wrap: anywhere;
 }
@@ -539,7 +563,7 @@ button.capsule.on {
   padding: 6px 16px;
   background: var(--card);
   border: 0;
-  border-radius: 14px;
+  border-radius: 16px;
   box-shadow: var(--shadow-float);
   text-align: left;
 }
@@ -563,7 +587,7 @@ button.capsule.on {
 .menu-rows {
   margin: 0 0 10px;
   overflow: hidden;
-  border-radius: 14px;
+  border-radius: 16px;
   background: var(--fill);
 }
 .menu-row {
@@ -593,7 +617,7 @@ button.capsule.on {
   place-items: center;
   width: 32px;
   height: 32px;
-  border-radius: 9px;
+  border-radius: 12px;
   background: var(--card);
   color: var(--accent);
 }
@@ -615,7 +639,7 @@ button.capsule.on {
   width: 32px;
   height: 32px;
   border: 0;
-  border-radius: 10px;
+  border-radius: 12px;
   background: var(--fill);
   color: var(--text);
   cursor: pointer;
@@ -787,7 +811,7 @@ button.capsule.on {
   border-radius: 50%;
   background: #34c759;
   color: #fff;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+  box-shadow: 0 2px 6px rgba(90, 60, 20, 0.135);
   animation: thumb-done-pop 0.36s cubic-bezier(0.3, 1.6, 0.5, 1);
 }
 @keyframes thumb-done-pop {
@@ -867,7 +891,7 @@ button.capsule.on {
   width: 100%;
   padding: 6px;
   border: 2px solid transparent;
-  border-radius: 8px;
+  border-radius: 12px;
   background: var(--card);
   box-shadow: var(--shadow);
   cursor: pointer;
@@ -927,8 +951,8 @@ button.capsule.on {
 img.thumb-frame {
   display: block;
   box-shadow:
-    0 0 0 1px rgba(0, 0, 0, 0.08),
-    0 1px 3px rgba(0, 0, 0, 0.18);
+    0 0 0 1px rgba(90, 60, 20, 0.06),
+    0 1px 3px rgba(90, 60, 20, 0.135);
 }
 .thumb-pending {
   width: 62%;
@@ -1055,7 +1079,7 @@ img.thumb-frame {
   gap: 4px;
   min-height: 120px;
   border: 2px dashed var(--sep);
-  border-radius: 8px;
+  border-radius: 12px;
   background: transparent;
   color: var(--accent);
   font-size: 15px;
@@ -1117,7 +1141,7 @@ img.thumb-frame {
   overflow: auto;
   white-space: pre-wrap;
   word-break: break-word;
-  border-radius: 14px;
+  border-radius: 16px;
   background: var(--card);
   box-shadow: var(--shadow);
   font-size: 13px;
@@ -1161,7 +1185,7 @@ body:has(.action-bar) .update-prompt {
   gap: 8px 12px;
   margin: 8px max(12px, env(safe-area-inset-right)) 8px max(12px, env(safe-area-inset-left));
   padding: 10px 12px 10px 14px;
-  border-radius: 14px;
+  border-radius: 16px;
   background: rgba(255, 159, 10, 0.16);
   color: var(--flag-text);
   font-size: 15px;
@@ -1243,9 +1267,9 @@ body:has(.action-bar) .update-prompt {
 .preview .preview-done {
   min-height: 38px;
   padding: 0 18px;
-  border-radius: 19px;
-  background: var(--accent);
-  color: #fff;
+  border-radius: 24px;
+  background: var(--primary-bg);
+  color: var(--primary-text);
   font-weight: 600;
 }
 .preview .btn-icon:disabled {
@@ -1348,11 +1372,11 @@ body:has(.action-bar) .update-prompt {
   width: 44px;
   height: 44px;
   margin-top: -22px;
-  border-radius: 22px;
+  border-radius: 24px;
   /* sits over a white page: dark disc so the white chevron stays visible */
   background: rgba(0, 0, 0, 0.55);
   color: #fff;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 1px 4px rgba(90, 60, 20, 0.225);
 }
 .preview .preview-nav:disabled {
   opacity: 0.35;
@@ -1409,14 +1433,14 @@ body:has(.action-bar) .update-prompt {
 .segmented {
   display: flex;
   padding: 2px;
-  border-radius: 9px;
+  border-radius: 12px;
   background: var(--fill);
 }
 .segmented button {
   flex: 1;
   min-height: 34px;
   border: 0;
-  border-radius: 7px;
+  border-radius: 12px;
   background: transparent;
   font-size: 13px;
   cursor: pointer;
@@ -1431,7 +1455,7 @@ body:has(.action-bar) .update-prompt {
 .segmented button[aria-pressed='true'] {
   background: var(--card);
   font-weight: 600;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
+  box-shadow: 0 1px 3px rgba(90, 60, 20, 0.135);
 }
 
 /* ---------- launch splash (installed app only) ---------- */
@@ -1458,7 +1482,7 @@ body:has(.action-bar) .update-prompt {
 }
 .splash .duck-svg {
   display: block;
-  border-radius: 29px;
+  border-radius: 24px;
   box-shadow: var(--shadow);
 }
 /* the home duck is hidden while the splash duck flies onto it */
@@ -1586,7 +1610,10 @@ body.splashing .home .duck {
 
 :root[data-palette='blue'] {
   --accent: #0a6fe0;
-  --accent-grad: linear-gradient(135deg, #2a8cff, #0061d6);
+  --primary-bg: var(--accent);
+  --primary-text: #fff;
+  --tool-bg: color-mix(in srgb, var(--accent) 14%, transparent);
+  --tool-ink: var(--accent);
   --glow-1: #8ec5ff;
   --glow-2: #b8e0ff;
   --glow-3: #7aa8ff;
@@ -1595,6 +1622,7 @@ body.splashing .home .duck {
 }
 :root[data-palette='blue'][data-theme='dark'] {
   --accent: #409cff;
+  --primary-text: #12100e;
   --glow-1: #0a5cc2;
   --glow-2: #1e3a8a;
   --glow-3: #0e7490;
@@ -1604,6 +1632,7 @@ body.splashing .home .duck {
 @media (prefers-color-scheme: dark) {
   :root[data-palette='blue']:not([data-theme='light']) {
     --accent: #409cff;
+    --primary-text: #12100e;
     --glow-1: #0a5cc2;
     --glow-2: #1e3a8a;
     --glow-3: #0e7490;
@@ -1614,7 +1643,10 @@ body.splashing .home .duck {
 
 :root[data-palette='mint'] {
   --accent: #0b7d62;
-  --accent-grad: linear-gradient(135deg, #17a884, #0b7d62);
+  --primary-bg: var(--accent);
+  --primary-text: #fff;
+  --tool-bg: color-mix(in srgb, var(--accent) 14%, transparent);
+  --tool-ink: var(--accent);
   --glow-1: #7fe0c0;
   --glow-2: #b8f2dc;
   --glow-3: #5ccfb0;
@@ -1623,6 +1655,7 @@ body.splashing .home .duck {
 }
 :root[data-palette='mint'][data-theme='dark'] {
   --accent: #3dd6a8;
+  --primary-text: #12100e;
   --glow-1: #0d9b78;
   --glow-2: #0f5e4c;
   --glow-3: #14b8a6;
@@ -1632,6 +1665,7 @@ body.splashing .home .duck {
 @media (prefers-color-scheme: dark) {
   :root[data-palette='mint']:not([data-theme='light']) {
     --accent: #3dd6a8;
+    --primary-text: #12100e;
     --glow-1: #0d9b78;
     --glow-2: #0f5e4c;
     --glow-3: #14b8a6;
@@ -1642,7 +1676,10 @@ body.splashing .home .duck {
 
 :root[data-palette='lavender'] {
   --accent: #6d3fd1;
-  --accent-grad: linear-gradient(135deg, #9466ff, #6a3bd0);
+  --primary-bg: var(--accent);
+  --primary-text: #fff;
+  --tool-bg: color-mix(in srgb, var(--accent) 14%, transparent);
+  --tool-ink: var(--accent);
   --glow-1: #c9b3ff;
   --glow-2: #e3d6ff;
   --glow-3: #b39cff;
@@ -1651,6 +1688,7 @@ body.splashing .home .duck {
 }
 :root[data-palette='lavender'][data-theme='dark'] {
   --accent: #b39cff;
+  --primary-text: #12100e;
   --glow-1: #7c3aed;
   --glow-2: #4c1d95;
   --glow-3: #a855f7;
@@ -1660,6 +1698,7 @@ body.splashing .home .duck {
 @media (prefers-color-scheme: dark) {
   :root[data-palette='lavender']:not([data-theme='light']) {
     --accent: #b39cff;
+    --primary-text: #12100e;
     --glow-1: #7c3aed;
     --glow-2: #4c1d95;
     --glow-3: #a855f7;
@@ -1691,7 +1730,7 @@ body.splashing .home .duck {
   width: 30px;
   height: 30px;
   border-radius: 50%;
-  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08);
+  box-shadow: inset 0 0 0 1px rgba(90, 60, 20, 0.06);
   transition: transform 0.2s cubic-bezier(0.34, 1.32, 0.64, 1);
 }
 .swatch[aria-pressed='true'] {
@@ -1822,7 +1861,7 @@ body.splashing .home .duck {
   height: 27px;
   border-radius: 50%;
   background: #fff;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.25);
+  box-shadow: 0 2px 4px rgba(90, 60, 20, 0.188);
   transition: transform 0.25s cubic-bezier(0.34, 1.32, 0.64, 1);
 }
 .switch[aria-checked='true'] {
@@ -1952,7 +1991,7 @@ body.splashing .home .duck {
 }
 .scan-edge::after {
   inset: 11px 9px;
-  border-radius: 6px;
+  border-radius: 12px;
 }
 .scan-actions {
   display: grid;
@@ -2016,7 +2055,7 @@ body.splashing .home .duck {
   max-height: 40vh;
   object-fit: contain;
   border: 2px solid #fff;
-  border-radius: 8px;
+  border-radius: 12px;
   background: #fff;
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.6);
   pointer-events: none;
@@ -2097,7 +2136,7 @@ body.splashing .home .duck {
   place-items: center;
   width: 48px;
   height: 48px;
-  border-radius: 8px;
+  border-radius: 12px;
   background: var(--fill);
   overflow: hidden;
 }
@@ -2116,7 +2155,7 @@ body.splashing .home .duck {
   flex: none;
   width: 24px;
   color: var(--accent);
-  font-weight: 800;
+  font-weight: 700;
   text-align: center;
 }
 .look-choice.on .sheet-option-label {
@@ -2132,7 +2171,7 @@ body.splashing .home .duck {
   aspect-ratio: 900 / 360;
   margin-top: 12px;
   border: 2px dashed var(--sep);
-  border-radius: 10px;
+  border-radius: 12px;
   background: #fff;
   touch-action: none;
 }
@@ -2154,7 +2193,7 @@ body.splashing .home .duck {
   max-width: 100%;
   max-height: 140px;
   background: #fff;
-  border-radius: 8px;
+  border-radius: 12px;
   padding: 6px;
 }
 .stamp {
@@ -2227,7 +2266,7 @@ body.splashing .home .duck {
   align-items: center;
   gap: 4px;
   padding: 0 12px;
-  border-radius: 10px;
+  border-radius: 12px;
   background: var(--fill);
 }
 .sheet-name input {
@@ -2255,7 +2294,7 @@ body.splashing .home .duck {
   max-height: 50vh;
   padding: 10px;
   border: 0;
-  border-radius: 10px;
+  border-radius: 12px;
   background: var(--fill);
   color: var(--text);
   font:
@@ -2312,9 +2351,9 @@ body.splashing .home .duck {
   width: 44px;
   height: 20px;
   padding: 2px 4px;
-  border-radius: 6px;
+  border-radius: 12px;
   background: rgba(255, 255, 255, 0.92);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+  box-shadow: 0 1px 3px rgba(90, 60, 20, 0.188);
   pointer-events: none;
 }
 .stamp-chip img {
@@ -2377,7 +2416,7 @@ body.splashing .home .duck {
   width: 100%;
   max-width: 420px;
   padding: 44px 18px 14px;
-  border-radius: 18px;
+  border-radius: 24px;
   background: var(--card);
   color: var(--text);
   box-shadow: var(--shadow-float);
@@ -2414,14 +2453,14 @@ body.splashing .home .duck {
   pointer-events: none;
 }
 .sig-crop img {
-  border-radius: 8px;
+  border-radius: 12px;
 }
 .sig-crop-dim {
   /* everything outside the frame is dimmed; clipped to the photo, the handles are not */
   position: absolute;
   inset: 0;
   overflow: hidden;
-  border-radius: 8px;
+  border-radius: 12px;
   pointer-events: none;
 }
 .sig-crop-dim > div {
@@ -2609,7 +2648,7 @@ body.splashing .home .duck {
   min-height: 48px;
   padding: 4px 2px;
   border: 0;
-  border-radius: 12px;
+  border-radius: 16px;
   background: transparent;
   color: var(--pv-text-2);
   font: inherit;
@@ -2657,7 +2696,7 @@ body.splashing .home .duck {
   height: 36px;
   padding: 0;
   border: 0;
-  border-radius: 10px;
+  border-radius: 12px;
   background: var(--pv-chip);
   color: var(--pv-text);
   font-size: 18px;
@@ -2699,7 +2738,7 @@ body.splashing .home .duck {
   max-width: 88px;
   padding: 6px 8px;
   border: 0;
-  border-radius: 12px;
+  border-radius: 16px;
   background: transparent;
   color: inherit;
   font: inherit;
@@ -2830,7 +2869,7 @@ body.splashing .home .duck {
   margin-top: 8px;
   padding: 10px 12px;
   border: 1px solid var(--sep);
-  border-radius: 12px;
+  border-radius: 16px;
   background: var(--bg);
   color: var(--text);
   font: inherit;
@@ -2857,10 +2896,10 @@ body.splashing .home .duck {
   min-height: 36px;
   padding: 0 16px;
   border: 0;
-  border-radius: 18px;
+  border-radius: 24px;
   background: var(--pv-float);
   color: var(--pv-text);
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 4px 14px rgba(90, 60, 20, 0.225);
   font: inherit;
   font-size: 14px;
   font-weight: 600;
@@ -2959,7 +2998,7 @@ body.splashing .home .duck {
   width: 44px;
   height: 44px;
   border: 0;
-  border-radius: 22px;
+  border-radius: 24px;
   background: rgba(0, 0, 0, 0.45);
   color: #fff;
   font-size: 20px;
@@ -3037,7 +3076,7 @@ span.live-camera-side {
   min-height: 44px;
   padding: 0 12px;
   border: 0;
-  border-radius: 10px;
+  border-radius: 12px;
   background: var(--fill);
   color: var(--text);
   font-size: 16px;
@@ -3071,7 +3110,7 @@ span.live-camera-side {
   width: 100%;
   height: 96px;
   margin: 0 0 10px;
-  border-radius: 12px;
+  border-radius: 16px;
   background: var(--fill);
   fill: none;
   stroke-linecap: round;
@@ -3309,9 +3348,9 @@ span.live-camera-side {
   flex-direction: column;
   gap: 10px;
   padding: 10px 16px calc(18px + env(safe-area-inset-bottom));
-  border-radius: 26px 26px 0 0;
+  border-radius: 24px 24px 0 0;
   background: var(--card);
-  box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.1);
+  box-shadow: 0 -8px 30px rgba(90, 60, 20, 0.075);
   text-align: left;
   animation: home-panel-up 0.6s cubic-bezier(0.22, 1.25, 0.36, 1) both;
 }
@@ -3341,7 +3380,7 @@ span.live-camera-side {
 .grid.deleting .thumb.selected {
   outline: 3px solid var(--danger);
   outline-offset: 2px;
-  border-radius: 6px;
+  border-radius: 12px;
 }
 .grid.deleting .check.on {
   background: var(--danger);
@@ -3443,7 +3482,7 @@ span.live-camera-side {
   min-height: 76px;
   padding: 10px 2px 8px;
   border: 0;
-  border-radius: 14px;
+  border-radius: 16px;
   background: var(--fill);
   color: var(--text);
   font: inherit;
@@ -3466,95 +3505,20 @@ span.live-camera-side {
   place-items: center;
   width: 34px;
   height: 34px;
-  border-radius: 10px;
+  border-radius: 12px;
 }
-/* "Popraw skan": the app's own colour (it is what DuckFix does) */
-.tint-0 {
-  /* the same soft look as the other tools, in the app's own colour */
-  background: color-mix(in srgb, var(--accent) 16%, transparent);
-  color: var(--accent);
-}
-.tint-1 {
-  background: rgba(255, 159, 64, 0.18);
-  color: #d46a00;
-}
-.tint-2 {
-  background: rgba(48, 209, 88, 0.16);
-  color: #1d8a3a;
-}
-.tint-3 {
-  background: rgba(10, 132, 255, 0.16);
-  color: #0a6ad6;
-}
-.tint-4 {
-  background: rgba(191, 90, 242, 0.16);
-  color: #8e3fc0;
-}
-.tint-5 {
-  background: rgba(255, 69, 58, 0.15);
-  color: #d0302a;
-}
-.tint-6 {
-  background: rgba(255, 204, 0, 0.2);
-  color: #a07800;
-}
-.tint-7 {
-  background: rgba(50, 173, 230, 0.16);
-  color: #1683b4;
-}
+/* tool icons: one warm colour for all (the duck's yellow), or the chosen colour set's own */
+.tint-0,
+.tint-1,
+.tint-2,
+.tint-3,
+.tint-4,
+.tint-5,
+.tint-6,
+.tint-7,
 .tint-8 {
-  background: rgba(172, 142, 104, 0.2);
-  color: #8a6a43;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) .tint-1 {
-    color: #ffb366;
-  }
-  :root:not([data-theme='light']) .tint-2 {
-    color: #5ce07f;
-  }
-  :root:not([data-theme='light']) .tint-3 {
-    color: #5aa9ff;
-  }
-  :root:not([data-theme='light']) .tint-4 {
-    color: #d08cf5;
-  }
-  :root:not([data-theme='light']) .tint-5 {
-    color: #ff7a70;
-  }
-  :root:not([data-theme='light']) .tint-6 {
-    color: #ffd84a;
-  }
-  :root:not([data-theme='light']) .tint-7 {
-    color: #7fd8ff;
-  }
-  :root:not([data-theme='light']) .tint-8 {
-    color: #d2b48c;
-  }
-}
-:root[data-theme='dark'] .tint-1 {
-  color: #ffb366;
-}
-:root[data-theme='dark'] .tint-2 {
-  color: #5ce07f;
-}
-:root[data-theme='dark'] .tint-3 {
-  color: #5aa9ff;
-}
-:root[data-theme='dark'] .tint-4 {
-  color: #d08cf5;
-}
-:root[data-theme='dark'] .tint-5 {
-  color: #ff7a70;
-}
-:root[data-theme='dark'] .tint-6 {
-  color: #ffd84a;
-}
-:root[data-theme='dark'] .tint-7 {
-  color: #7fd8ff;
-}
-:root[data-theme='dark'] .tint-8 {
-  color: #d2b48c;
+  background: var(--tool-bg);
+  color: var(--tool-ink);
 }
 .home-action {
   display: flex;
@@ -3593,7 +3557,7 @@ span.live-camera-side {
   justify-content: center;
   width: 44px;
   height: 44px;
-  border-radius: 12px;
+  border-radius: 16px;
   background: var(--card);
   color: var(--accent);
 }
@@ -3664,7 +3628,7 @@ span.live-camera-side {
 @media (min-width: 600px) {
   .home-panel {
     margin-bottom: 24px;
-    border-radius: 26px;
+    border-radius: 24px;
     padding-bottom: 18px;
   }
   .home-panel-grip {
@@ -3733,14 +3697,14 @@ span.live-camera-side {
 }
 .live-camera-auto {
   font-size: 16px;
-  font-weight: 800;
+  font-weight: 700;
 }
 .live-camera-hint {
   flex: 1;
   align-self: center;
   margin: 0;
   padding: 8px 12px;
-  border-radius: 18px;
+  border-radius: 24px;
   background: rgba(0, 0, 0, 0.55);
   color: #fff;
   font-size: 14px;
@@ -3760,7 +3724,7 @@ span.live-camera-side {
   height: 100%;
   object-fit: cover;
   border: 2px solid #fff;
-  border-radius: 8px;
+  border-radius: 12px;
 }
 .live-camera-count {
   position: absolute;
@@ -3769,11 +3733,11 @@ span.live-camera-side {
   min-width: 22px;
   height: 22px;
   padding: 0 5px;
-  border-radius: 11px;
+  border-radius: 16px;
   background: #ffd60a;
   color: #000;
   font-size: 13px;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 22px;
   text-align: center;
 }
@@ -3787,7 +3751,7 @@ span.live-camera-side {
   justify-self: end;
   padding: 10px 16px;
   border: 0;
-  border-radius: 20px;
+  border-radius: 24px;
   background: #ffd60a;
   color: #000;
   font: inherit;
@@ -3816,7 +3780,7 @@ span.live-camera-side {
   display: flex;
   gap: 4px;
   padding: 3px;
-  border-radius: 18px;
+  border-radius: 24px;
   background: rgba(0, 0, 0, 0.5);
   z-index: 1;
 }
@@ -3824,7 +3788,7 @@ span.live-camera-side {
   min-width: 78px;
   padding: 7px 14px;
   border: 0;
-  border-radius: 15px;
+  border-radius: 16px;
   background: transparent;
   color: #fff;
   font: inherit;
@@ -3870,7 +3834,7 @@ span.live-camera-side {
   width: 42px;
   height: 42px;
   border: 0;
-  border-radius: 21px;
+  border-radius: 24px;
   background: rgba(255, 255, 255, 0.14);
   color: #fff;
   font-size: 18px;
@@ -3910,13 +3874,13 @@ span.live-camera-side {
   gap: 4px;
   margin: 0;
   padding: 4px;
-  border-radius: 14px;
+  border-radius: 16px;
   background: rgba(255, 255, 255, 0.12);
 }
 .scan-d .scan-filters button {
   padding: 7px 14px;
   border: 0;
-  border-radius: 10px;
+  border-radius: 12px;
   background: transparent;
   color: #fff;
   font: inherit;
@@ -3936,7 +3900,7 @@ span.live-camera-side {
   width: 100%;
   max-width: 520px;
   padding: 6px;
-  border-radius: 22px;
+  border-radius: 24px;
   background: #1d1d22;
   box-shadow: 0 6px 24px rgba(0, 0, 0, 0.5);
 }
@@ -3949,7 +3913,7 @@ span.live-camera-side {
   gap: 3px;
   padding: 6px 2px;
   border: 0;
-  border-radius: 14px;
+  border-radius: 16px;
   background: transparent;
   color: #e6e6ea;
   font: inherit;
@@ -4007,7 +3971,7 @@ span.live-camera-side {
 }
 .scan-d .scan-filters {
   background: var(--pv-float);
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.15);
+  box-shadow: 0 2px 10px rgba(90, 60, 20, 0.112);
 }
 .scan-d .scan-filters button {
   color: var(--pv-text);
@@ -4018,7 +3982,7 @@ span.live-camera-side {
 }
 .scan-bar {
   background: var(--pv-float);
-  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.18);
+  box-shadow: 0 6px 24px rgba(90, 60, 20, 0.135);
 }
 .scan-tool {
   color: var(--pv-text);
@@ -4049,9 +4013,9 @@ span.live-camera-side {
 }
 .edit-tools {
   gap: 6px;
-  border-radius: 18px 18px 0 0;
+  border-radius: 24px 24px 0 0;
   border-top: 0;
-  box-shadow: 0 -4px 18px rgba(0, 0, 0, 0.08);
+  box-shadow: 0 -4px 18px rgba(90, 60, 20, 0.06);
 }
 .edit-options {
   gap: 8px;
@@ -4064,7 +4028,7 @@ span.live-camera-side {
   padding: 3px;
   overflow-x: auto;
   scrollbar-width: none;
-  border-radius: 12px;
+  border-radius: 16px;
   background: var(--pv-chip);
 }
 .edit-kinds::-webkit-scrollbar {
@@ -4079,7 +4043,7 @@ span.live-camera-side {
   min-height: 36px;
   padding: 0 8px;
   border: 0;
-  border-radius: 9px;
+  border-radius: 12px;
   background: transparent;
   color: var(--pv-text);
   font: inherit;
@@ -4089,7 +4053,7 @@ span.live-camera-side {
 .edit-kinds button[aria-pressed='true'] {
   background: var(--pv-float);
   font-weight: 600;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15);
+  box-shadow: 0 1px 4px rgba(90, 60, 20, 0.112);
 }
 .edit-tools .edit-hint {
   font-size: 12px;
@@ -4118,7 +4082,7 @@ span.live-camera-side {
   align-items: center;
   gap: 2px;
   padding: 0 4px;
-  border-radius: 14px;
+  border-radius: 16px;
   background: var(--pv-chip);
   flex: none;
 }
@@ -4155,7 +4119,7 @@ span.live-camera-side {
   max-width: none;
   gap: 3px;
   padding: 7px 0 6px;
-  border-radius: 12px;
+  border-radius: 16px;
   color: var(--pv-text);
   font-size: 10.5px;
   line-height: 1.1;
@@ -4210,7 +4174,7 @@ span.live-camera-side {
   justify-content: center;
   width: 40px;
   height: 40px;
-  border-radius: 12px;
+  border-radius: 16px;
   background: transparent;
   color: #fff;
 }
@@ -4239,7 +4203,7 @@ span.live-camera-side {
 }
 .mark-bubble-size {
   font-size: 15px;
-  font-weight: 800;
+  font-weight: 700;
 }
 .mark-bubble .size-steps {
   background: rgba(255, 255, 255, 0.12);
@@ -4254,7 +4218,7 @@ span.live-camera-side {
   min-height: 38px;
   padding: 0 12px;
   border: 0;
-  border-radius: 11px;
+  border-radius: 16px;
   background: rgba(255, 255, 255, 0.12);
   color: #fff;
   font: inherit;
@@ -4349,7 +4313,7 @@ span.live-camera-side {
   min-height: 40px;
   padding: 0 16px;
   border: 0;
-  border-radius: 12px;
+  border-radius: 16px;
   background: var(--pv-chip);
   color: var(--pv-text);
   font: inherit;
@@ -4407,7 +4371,7 @@ span.live-camera-side {
   gap: 6px;
   padding: 12px 8px 8px;
   border: 1px solid var(--sep);
-  border-radius: 14px;
+  border-radius: 16px;
   background: #fff;
   color: #1c1c1e;
   font: inherit;
@@ -4427,10 +4391,10 @@ span.live-camera-side {
   width: 30px;
   height: 30px;
   border: 0;
-  border-radius: 15px;
+  border-radius: 16px;
   background: var(--fill);
   color: var(--text);
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2);
+  box-shadow: 0 1px 4px rgba(90, 60, 20, 0.15);
   cursor: pointer;
 }
 .sig-all {
@@ -4495,7 +4459,7 @@ span.live-camera-side {
 .docs-title {
   margin: 0;
   font-size: 24px;
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: -0.3px;
 }
 .docs-summary {
@@ -4509,7 +4473,7 @@ span.live-camera-side {
   gap: 8px;
   height: 42px;
   padding: 0 12px;
-  border-radius: 12px;
+  border-radius: 16px;
   background: var(--fill);
   color: var(--text-2);
 }
@@ -4543,7 +4507,7 @@ span.live-camera-side {
 }
 .docs-sort-dir {
   margin-left: 4px;
-  font-weight: 800;
+  font-weight: 700;
 }
 .docs-sort button[aria-pressed='true'] {
   background: color-mix(in srgb, var(--accent) 16%, transparent);
@@ -4600,10 +4564,10 @@ span.live-camera-side {
   width: 46px;
   height: 60px;
   overflow: hidden;
-  border-radius: 7px;
+  border-radius: 12px;
   background: #fff;
   color: #888;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+  box-shadow: 0 1px 4px rgba(90, 60, 20, 0.188);
 }
 .doc-thumb img {
   width: 100%;
@@ -4677,10 +4641,10 @@ span.live-camera-side {
   height: 170px;
   margin-bottom: 5px;
   overflow: hidden;
-  border-radius: 14px;
+  border-radius: 16px;
   background: #fff;
   color: #888;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.18);
+  box-shadow: 0 2px 10px rgba(90, 60, 20, 0.135);
 }
 .doc-card-thumb img {
   width: 100%;
@@ -4693,7 +4657,7 @@ span.live-camera-side {
   right: 7px;
   bottom: 7px;
   padding: 2px 7px;
-  border-radius: 7px;
+  border-radius: 12px;
   background: rgba(20, 20, 25, 0.78);
   color: #fff;
   font-size: 11.5px;
@@ -4722,7 +4686,7 @@ span.live-camera-side {
   height: 32px;
   background: rgba(255, 255, 255, 0.92);
   color: #333;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+  box-shadow: 0 1px 4px rgba(90, 60, 20, 0.188);
 }
 /* 44 px tap target */
 .doc-card .doc-more::after {
@@ -4761,7 +4725,7 @@ span.live-camera-side {
   gap: 6px;
   padding: 12px 2px 10px;
   border: 0;
-  border-radius: 14px;
+  border-radius: 16px;
   background: var(--fill);
   color: var(--text);
   font: inherit;
@@ -4838,7 +4802,7 @@ span.live-camera-side {
   place-items: center;
   width: 46px;
   height: 46px;
-  border-radius: 12px;
+  border-radius: 16px;
   background: color-mix(in srgb, var(--accent) 13%, transparent);
   color: var(--accent);
 }
@@ -4884,7 +4848,7 @@ span.live-camera-side {
   margin: 0 0 2px -6px;
   padding: 4px 6px;
   border: 0;
-  border-radius: 8px;
+  border-radius: 12px;
   background: none;
   color: var(--accent);
   font: inherit;
@@ -4929,7 +4893,7 @@ span.live-camera-side {
   min-width: 190px;
   padding: 6px 0;
   border: 1px solid var(--sep);
-  border-radius: 14px;
+  border-radius: 16px;
   background: var(--pv-float);
   box-shadow: var(--shadow-float);
 }
@@ -4975,7 +4939,7 @@ span.live-camera-side {
   align-items: center;
   gap: 6px;
   padding: 0 10px;
-  border-radius: 12px;
+  border-radius: 16px;
   background: var(--fill);
   font-size: 13px;
   color: var(--text-2);
@@ -5034,7 +4998,7 @@ span.live-camera-side {
   gap: 6px;
   margin: 2px 0 12px;
   padding: 4px;
-  border-radius: 12px;
+  border-radius: 16px;
   background: var(--fill);
 }
 .stamp-ink {
@@ -5045,7 +5009,7 @@ span.live-camera-side {
   gap: 7px;
   padding: 8px 0;
   border: 0;
-  border-radius: 9px;
+  border-radius: 12px;
   background: none;
   color: var(--text);
   font: inherit;
@@ -5077,7 +5041,7 @@ span.live-camera-side {
   min-height: 86px;
   padding: 10px;
   border: 1px solid var(--sep);
-  border-radius: 14px;
+  border-radius: 16px;
   background: #fff; /* stamps are seen on paper */
   cursor: pointer;
 }
@@ -5111,7 +5075,7 @@ span.live-camera-side {
   grid-template-columns: repeat(2, 1fr);
   gap: 4px;
   padding: 4px;
-  border-radius: 12px;
+  border-radius: 16px;
   background: var(--fill);
 }
 .size-options button {
@@ -5123,7 +5087,7 @@ span.live-camera-side {
   min-height: 48px;
   padding: 6px 4px;
   border: 0;
-  border-radius: 9px;
+  border-radius: 12px;
   background: none;
   color: var(--text);
   font: inherit;
@@ -5173,7 +5137,7 @@ span.live-camera-side {
   margin-top: 4px;
   padding: 0 14px;
   border: 0;
-  border-radius: 12px;
+  border-radius: 16px;
   background: var(--fill);
   color: var(--text);
   font: inherit;
@@ -5242,7 +5206,7 @@ span.live-camera-side {
   min-height: 62px;
   padding: 8px 4px;
   border: 0;
-  border-radius: 14px;
+  border-radius: 16px;
   background: var(--pv-chip);
   color: var(--pv-text);
   font: inherit;
@@ -5272,14 +5236,14 @@ span.live-camera-side {
   place-items: center;
   min-height: 150px;
   margin: 6px 0 2px;
-  border-radius: 14px;
+  border-radius: 16px;
   background: var(--fill);
 }
 .qr-preview img {
   width: 140px;
   height: 140px;
   image-rendering: pixelated;
-  border-radius: 6px;
+  border-radius: 12px;
 }
 
 /* the tool panel is swiped down (put away) or up (unfold) with a finger */
@@ -5331,7 +5295,7 @@ button.live-camera-thumb {
   position: relative;
   aspect-ratio: 3 / 4;
   overflow: hidden;
-  border-radius: 10px;
+  border-radius: 12px;
   background: #222;
 }
 .shot-tile img {
@@ -5345,7 +5309,7 @@ button.live-camera-thumb {
   bottom: 6px;
   min-width: 22px;
   padding: 1px 6px;
-  border-radius: 11px;
+  border-radius: 16px;
   background: rgba(0, 0, 0, 0.6);
   font-size: 12px;
   font-weight: 700;
@@ -5395,7 +5359,7 @@ button.live-camera-thumb {
   background: var(--cam-panel);
   color: var(--cam-text);
   font-size: 17px;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 2px 10px rgba(90, 60, 20, 0.225);
   -webkit-backdrop-filter: blur(12px);
   backdrop-filter: blur(12px);
 }
@@ -5412,13 +5376,13 @@ button.live-camera-thumb {
   margin: 3px auto 0;
   max-width: calc(100% - 110px);
   padding: 8px 13px;
-  border-radius: 18px;
+  border-radius: 24px;
   background: var(--cam-panel);
   color: var(--cam-text);
   font-size: 13px;
   font-weight: 600;
   line-height: 1.25;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 2px 10px rgba(90, 60, 20, 0.225);
   -webkit-backdrop-filter: blur(12px);
   backdrop-filter: blur(12px);
 }
@@ -5443,7 +5407,7 @@ button.live-camera-thumb {
   top: calc(64px + env(safe-area-inset-top));
   background: var(--cam-panel);
   color: var(--cam-text);
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 2px 10px rgba(90, 60, 20, 0.225);
 }
 /* the found sheet: a faint shape and four corner marks in the app's colour */
 .live-camera-outline polygon {
@@ -5470,7 +5434,7 @@ button.live-camera-thumb {
   right: max(10px, env(safe-area-inset-right));
   bottom: calc(12px + env(safe-area-inset-bottom));
   padding: 8px 10px 12px;
-  border-radius: 26px;
+  border-radius: 24px;
   background: var(--cam-panel);
   color: var(--cam-text);
   box-shadow: 0 8px 28px rgba(0, 0, 0, 0.38);
@@ -5483,7 +5447,7 @@ button.live-camera-thumb {
   gap: 2px;
   margin: 0 0 10px;
   padding: 3px;
-  border-radius: 14px;
+  border-radius: 16px;
   background: var(--cam-chip);
   transform: none;
 }
@@ -5492,7 +5456,7 @@ button.live-camera-thumb {
   min-width: 0;
   padding: 7px 2px;
   border: 0;
-  border-radius: 11px;
+  border-radius: 16px;
   background: none;
   color: var(--cam-text-2);
   font: inherit;
@@ -5504,7 +5468,7 @@ button.live-camera-thumb {
 .live-camera-panel .live-camera-modes button[aria-pressed='true'] {
   background: var(--card);
   color: var(--accent);
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18);
+  box-shadow: 0 1px 4px rgba(90, 60, 20, 0.135);
 }
 .live-camera-panel .live-camera-bottom {
   position: static;
@@ -5525,7 +5489,7 @@ button.live-camera-thumb {
   inset: 6px;
   border-radius: 50%;
   background: #fff; /* white in both themes, like a camera's shutter */
-  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.25);
+  box-shadow: 0 1px 6px rgba(90, 60, 20, 0.188);
 }
 .live-camera-panel .live-camera-shutter .live-camera-progress {
   position: absolute;
@@ -5537,13 +5501,13 @@ button.live-camera-thumb {
   width: 46px;
   height: 58px;
   border: 2px solid var(--card);
-  border-radius: 10px;
+  border-radius: 12px;
   box-shadow:
     4px -4px 0 -1px var(--cam-panel),
     4px -4px 0 1px color-mix(in srgb, var(--text) 18%, transparent);
 }
 .live-camera-panel .live-camera-thumb img {
-  border-radius: 8px;
+  border-radius: 12px;
 }
 .live-camera-panel .live-camera-count {
   background: var(--accent);
@@ -5553,9 +5517,9 @@ button.live-camera-thumb {
   justify-self: end;
   padding: 11px 14px;
   border: 0;
-  border-radius: 15px;
-  background: var(--accent-grad);
-  color: #fff;
+  border-radius: 16px;
+  background: var(--primary-bg);
+  color: var(--primary-text);
   font: inherit;
   font-size: 14px;
   font-weight: 700;
@@ -5668,7 +5632,7 @@ button.live-camera-thumb {
   align-items: center;
   gap: 12px;
   padding: 10px 4px 10px 10px;
-  border-radius: 14px;
+  border-radius: 16px;
   background: var(--card);
   box-shadow: var(--shadow);
   text-align: left;
@@ -5705,8 +5669,8 @@ button.live-camera-thumb {
   border-radius: 4px;
   background: #fff;
   box-shadow:
-    0 0 0 1px rgba(0, 0, 0, 0.08),
-    0 1px 3px rgba(0, 0, 0, 0.18);
+    0 0 0 1px rgba(90, 60, 20, 0.06),
+    0 1px 3px rgba(90, 60, 20, 0.135);
 }
 .merge-thumb-pending {
   width: 44px;
@@ -5721,8 +5685,8 @@ button.live-camera-thumb {
   border-radius: 4px;
   background: #fff;
   box-shadow:
-    0 0 0 1px rgba(0, 0, 0, 0.08),
-    0 1px 3px rgba(0, 0, 0, 0.18);
+    0 0 0 1px rgba(90, 60, 20, 0.06),
+    0 1px 3px rgba(90, 60, 20, 0.135);
   transform: rotate(5deg);
 }
 .merge-meta {
@@ -5748,7 +5712,7 @@ button.live-camera-thumb {
   place-items: center;
   min-width: 24px;
   height: 24px;
-  border-radius: 12px;
+  border-radius: 16px;
   background: color-mix(in srgb, var(--accent) 14%, transparent);
   color: var(--accent);
   font-size: 13px;
@@ -5780,7 +5744,7 @@ button.live-camera-thumb {
   width: 100%;
   height: 56px;
   border: 2px dashed var(--sep);
-  border-radius: 14px;
+  border-radius: 16px;
   background: none;
   color: var(--accent);
   font: inherit;
@@ -5876,7 +5840,7 @@ button.live-camera-thumb {
 }
 .split-cut.on span {
   background: var(--accent);
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+  box-shadow: 0 1px 4px rgba(90, 60, 20, 0.188);
 }
 .split-cut.on::before {
   content: '';
@@ -5900,7 +5864,7 @@ button.live-camera-thumb {
   gap: 6px;
   height: 28px;
   padding: 0 10px;
-  border-radius: 14px;
+  border-radius: 16px;
   background: color-mix(in srgb, var(--c) 14%, transparent);
   color: var(--c);
   font-size: 12.5px;
@@ -5967,7 +5931,7 @@ button.live-camera-thumb {
   align-items: stretch;
   min-height: 120px;
   border: 2px dashed color-mix(in srgb, var(--accent) 28%, var(--sep));
-  border-radius: 12px;
+  border-radius: 16px;
 }
 .add-half {
   flex: 1;
@@ -6112,7 +6076,7 @@ button.live-camera-thumb {
   background: color-mix(in srgb, var(--card) 92%, transparent);
   -webkit-backdrop-filter: blur(14px);
   backdrop-filter: blur(14px);
-  box-shadow: 0 8px 26px color-mix(in srgb, var(--accent) 24%, rgba(0, 0, 0, 0.12));
+  box-shadow: 0 8px 26px color-mix(in srgb, var(--accent) 24%, rgba(90, 60, 20, 0.09));
 }
 .quick-item {
   display: inline-flex;
@@ -6121,7 +6085,7 @@ button.live-camera-thumb {
   height: 40px;
   padding: 0 15px;
   border: 0;
-  border-radius: 20px;
+  border-radius: 24px;
   background: transparent;
   color: var(--text);
   font: inherit;
@@ -6158,7 +6122,7 @@ button.live-camera-thumb {
   place-items: center;
   background: var(--card);
   color: var(--accent);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+  box-shadow: 0 2px 8px rgba(90, 60, 20, 0.135);
   pointer-events: none;
 }
 .action-bar-rotate .rotate-btn {
@@ -6179,7 +6143,7 @@ button.live-camera-thumb {
   height: 52px;
   padding: 0 10px 0 14px;
   border: 2px solid var(--accent);
-  border-radius: 14px;
+  border-radius: 16px;
   background: var(--card);
 }
 .rename-field input {
@@ -6257,7 +6221,7 @@ button.live-camera-thumb {
   flex: none;
   width: 34px;
   height: 34px;
-  border-radius: 11px;
+  border-radius: 16px;
   background: color-mix(in srgb, var(--accent) 13%, transparent);
   color: var(--accent);
 }
@@ -6280,7 +6244,7 @@ button.live-camera-thumb {
   /* dark and neutral in every look; the accent of the chosen colour set marks "Jasne" */
   background: #232327;
   color: #fff;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 12px 32px rgba(90, 60, 20, 0.225);
   animation: preview-fade 0.25s ease-out both;
 }
 .coach-arrow {
@@ -6322,7 +6286,7 @@ button.live-camera-thumb {
 
 .duck-note .duck-svg {
   flex: none;
-  border-radius: 10px;
+  border-radius: 12px;
 }
 .duck-note {
   gap: 10px;
@@ -6411,7 +6375,7 @@ button.live-camera-thumb {
   width: 44px;
   height: 40px;
   border: 0;
-  border-radius: 11px;
+  border-radius: 16px;
   background: rgba(255, 255, 255, 0.12);
   color: #fff;
   cursor: pointer;
@@ -6459,7 +6423,7 @@ button.live-camera-thumb {
   place-items: center;
   min-height: 48px;
   border: 1px solid var(--sep);
-  border-radius: 12px;
+  border-radius: 16px;
   background: var(--fill);
   color: var(--text);
   font: inherit;
@@ -6497,7 +6461,7 @@ button.live-camera-thumb {
   width: 36px;
   height: 36px;
   border: 0;
-  border-radius: 18px;
+  border-radius: 24px;
   background: var(--fill);
   color: var(--text);
   cursor: pointer;
@@ -6514,8 +6478,8 @@ button.live-camera-thumb {
   border-radius: 4px;
   background: #fff;
   box-shadow:
-    0 10px 28px rgba(0, 0, 0, 0.14),
-    0 1px 3px rgba(0, 0, 0, 0.1);
+    0 10px 28px rgba(90, 60, 20, 0.105),
+    0 1px 3px rgba(90, 60, 20, 0.075);
 }
 .footer-page img {
   display: block;
@@ -6539,7 +6503,7 @@ button.live-camera-thumb {
   width: 30%;
   height: 18px;
   border: 1.5px dashed color-mix(in srgb, var(--accent) 45%, transparent);
-  border-radius: 6px;
+  border-radius: 12px;
   background: rgba(255, 255, 255, 0.82);
   color: color-mix(in srgb, var(--accent) 80%, transparent);
   font:
@@ -6593,14 +6557,14 @@ button.live-camera-thumb {
   display: flex;
   gap: 4px;
   padding: 4px;
-  border-radius: 14px;
+  border-radius: 16px;
   background: var(--fill);
 }
 .footer-tabs button {
   flex: 1;
   min-height: 36px;
   border: 0;
-  border-radius: 11px;
+  border-radius: 16px;
   background: none;
   color: var(--text-2);
   font: inherit;
@@ -6611,7 +6575,7 @@ button.live-camera-thumb {
 .footer-tabs button[aria-selected='true'] {
   background: var(--card);
   color: var(--text);
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+  box-shadow: 0 1px 4px rgba(90, 60, 20, 0.09);
 }
 .footer-panel {
   min-height: 190px;
@@ -6651,9 +6615,9 @@ button.live-camera-thumb {
   height: 64px;
   margin: 10px 10px 0;
   overflow: hidden;
-  border-radius: 6px 6px 0 0;
+  border-radius: 12px 12px 0 0;
   background: #fff;
-  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.08);
+  box-shadow: 0 1px 6px rgba(90, 60, 20, 0.06);
 }
 .footer-style-page i {
   display: block;
@@ -6713,7 +6677,7 @@ button.live-camera-thumb {
   right: 6px;
   width: 22px;
   height: 22px;
-  border-radius: 11px;
+  border-radius: 16px;
   background: var(--accent);
   color: #fff;
   font: 800 13px/22px system-ui;
@@ -6732,8 +6696,8 @@ button.live-camera-thumb {
   width: 34px;
   height: 34px;
   border: 0;
-  border-radius: 17px;
-  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12);
+  border-radius: 24px;
+  box-shadow: inset 0 0 0 1px rgba(90, 60, 20, 0.09);
   cursor: pointer;
 }
 .footer-swatch[aria-pressed='true'] {
@@ -6759,7 +6723,7 @@ button.live-camera-thumb {
   min-height: 36px;
   padding: 0 13px;
   border: 0;
-  border-radius: 18px;
+  border-radius: 24px;
   background: var(--fill);
   color: var(--text);
   font: inherit;
@@ -6794,7 +6758,7 @@ button.live-camera-thumb {
 .footer-places-row button {
   min-height: 36px;
   border: 0;
-  border-radius: 10px;
+  border-radius: 12px;
   background: var(--fill);
   color: var(--text);
   font: inherit;
@@ -6813,7 +6777,7 @@ button.live-camera-thumb {
   height: 46px;
   padding: 0 14px;
   border: 0;
-  border-radius: 12px;
+  border-radius: 16px;
   background: var(--fill);
   color: var(--text);
   font: inherit;
@@ -6840,7 +6804,7 @@ button.live-camera-thumb {
 .footer-stepper {
   display: inline-flex;
   align-items: center;
-  border-radius: 12px;
+  border-radius: 16px;
   background: var(--card);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 12%, transparent);
 }
@@ -6871,7 +6835,7 @@ button.live-camera-thumb {
   margin: 12px -16px calc(-16px - env(safe-area-inset-bottom));
   padding: 10px 16px calc(16px + env(safe-area-inset-bottom));
   background: var(--card);
-  box-shadow: 0 -8px 16px -12px rgba(0, 0, 0, 0.25);
+  box-shadow: 0 -8px 16px -12px rgba(90, 60, 20, 0.188);
 }
 
 /* ---------- "Tekst całego dokumentu" ---------- */
@@ -6942,7 +6906,7 @@ button.live-camera-thumb {
   place-items: center;
   width: 44px;
   height: 44px;
-  border-radius: 12px;
+  border-radius: 16px;
   background: color-mix(in srgb, var(--accent) 13%, transparent);
   color: var(--accent);
 }
@@ -6980,7 +6944,7 @@ button.live-camera-thumb {
   place-items: center;
   width: 26px;
   height: 26px;
-  border-radius: 13px;
+  border-radius: 16px;
   background: color-mix(in srgb, #2b8a3e 16%, transparent);
   color: #2b8a3e;
 }
@@ -6989,7 +6953,7 @@ button.live-camera-thumb {
   min-height: 34px;
   padding: 0 14px;
   border: 0;
-  border-radius: 17px;
+  border-radius: 24px;
   background: var(--accent);
   color: #fff;
   font: inherit;
@@ -7052,7 +7016,7 @@ button.live-camera-thumb {
 .footer-page-chip {
   min-height: 40px;
   border: 0;
-  border-radius: 10px;
+  border-radius: 12px;
   background: var(--card);
   color: var(--text-2);
   font: inherit;
@@ -7202,7 +7166,7 @@ button.live-camera-thumb {
 }
 .zoom-dock.dragging .zoom-panel,
 .zoom-dock.dragging .zoom-lens {
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.24);
+  box-shadow: 0 16px 40px rgba(90, 60, 20, 0.18);
 }
 /* a floating capsule of frosted glass, the level lit in the accent colour */
 .zoom-panel,
@@ -7214,8 +7178,8 @@ button.live-camera-thumb {
   -webkit-backdrop-filter: blur(18px) saturate(1.6);
   backdrop-filter: blur(18px) saturate(1.6);
   box-shadow:
-    0 10px 30px rgba(0, 0, 0, 0.16),
-    0 2px 6px rgba(0, 0, 0, 0.06);
+    0 10px 30px rgba(90, 60, 20, 0.12),
+    0 2px 6px rgba(90, 60, 20, 0.045);
 }
 .zoom-panel {
   display: flex;
@@ -7224,7 +7188,7 @@ button.live-camera-thumb {
   gap: 2px;
   width: 50px;
   padding: 4px 0 6px;
-  border-radius: 25px;
+  border-radius: 24px;
 }
 .zoom-panel button {
   display: grid;
@@ -7243,7 +7207,7 @@ button.live-camera-thumb {
 }
 .zoom-panel .zoom-hide {
   height: 28px;
-  border-radius: 12px;
+  border-radius: 16px;
   color: var(--pv-text-2);
 }
 .zoom-grip {
@@ -7262,9 +7226,9 @@ button.live-camera-thumb {
   width: 40px;
   margin: 3px 0;
   padding: 5px 0;
-  border-radius: 12px;
+  border-radius: 16px;
   font-size: 12px;
-  font-weight: 800;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
   text-align: center;
   color: var(--pv-text);
@@ -7304,13 +7268,13 @@ button.live-camera-thumb {
   right: -8px;
   min-width: 34px;
   padding: 2px 5px;
-  border-radius: 10px;
+  border-radius: 12px;
   font-size: 10.5px;
-  font-weight: 800;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
   color: #fff;
   background: var(--accent);
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+  box-shadow: 0 2px 6px rgba(90, 60, 20, 0.15);
 }
 .zoom-dock.left .zoom-badge {
   right: auto;
@@ -7370,7 +7334,7 @@ button.live-camera-thumb {
   position: relative;
   max-height: 90px;
   overflow: hidden;
-  border-radius: 10px;
+  border-radius: 12px;
   background: #fff;
   container-type: inline-size;
 }
@@ -7443,7 +7407,7 @@ button.live-camera-thumb {
   height: 34px;
   padding: 0 12px;
   border: 0;
-  border-radius: 17px;
+  border-radius: 24px;
   font: inherit;
   font-size: 14px;
   font-weight: 600;
@@ -7461,7 +7425,7 @@ button.live-camera-thumb {
 }
 .ruler-value {
   font-size: 26px;
-  font-weight: 800;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.02em;
 }
@@ -7477,7 +7441,7 @@ button.live-camera-thumb {
   width: 36px;
   height: 46px;
   border: 0;
-  border-radius: 12px;
+  border-radius: 16px;
   background: transparent;
   color: var(--text-2);
   cursor: pointer;
@@ -7786,14 +7750,14 @@ button.live-camera-thumb {
 }
 .size-meter-now {
   font-size: 18px;
-  font-weight: 800;
+  font-weight: 700;
 }
 .size-meter-less {
   margin-left: auto;
   padding: 2px 8px;
-  border-radius: 10px;
+  border-radius: 12px;
   font-size: 13px;
-  font-weight: 800;
+  font-weight: 700;
   color: #fff;
   background: var(--accent);
 }
@@ -7807,7 +7771,7 @@ button.live-camera-thumb {
   display: block;
   height: 100%;
   border-radius: 3px;
-  background: var(--accent-grad, var(--accent));
+  background: var(--primary-bg);
 }
 
 /* scan: after "Gotowe" the straightened page grows out of the outline; the photo fades behind it */
@@ -7982,8 +7946,8 @@ button.live-camera-thumb {
   background: var(--card);
   color: var(--text);
   box-shadow:
-    0 10px 30px rgba(0, 0, 0, 0.16),
-    0 2px 6px rgba(0, 0, 0, 0.06);
+    0 10px 30px rgba(90, 60, 20, 0.12),
+    0 2px 6px rgba(90, 60, 20, 0.045);
   pointer-events: auto;
   touch-action: pan-y;
   overflow-wrap: normal;
@@ -8003,7 +7967,7 @@ button.live-camera-thumb {
 }
 .note-card .duck-svg {
   flex: none;
-  border-radius: 10px;
+  border-radius: 12px;
 }
 .note-text {
   display: flex;
@@ -8014,7 +7978,7 @@ button.live-camera-thumb {
 }
 .note-title {
   font-size: 15px;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1.3;
 }
 .note-detail {
@@ -8032,7 +7996,7 @@ button.live-camera-thumb {
   height: 34px;
   padding: 0 13px;
   border: 0;
-  border-radius: 17px;
+  border-radius: 24px;
   background: var(--accent);
   color: #fff;
   font: inherit;
@@ -8069,8 +8033,8 @@ button.live-camera-thumb {
   position: relative;
   overflow: hidden;
   opacity: 1;
-  background: color-mix(in srgb, var(--accent) 45%, var(--card));
-  color: #fff;
+  background: color-mix(in srgb, var(--primary-bg) 40%, var(--card));
+  color: var(--primary-text);
   isolation: isolate;
 }
 .btn.btn-primary.progressing::before {
@@ -8079,7 +8043,7 @@ button.live-camera-thumb {
   inset: 0;
   z-index: -1;
   width: var(--progress, 0%);
-  background: var(--accent-grad, var(--accent));
+  background: var(--primary-bg);
   transition: width 0.35s ease;
 }
 /* before the first page is done: a light keeps going over it */
@@ -8117,7 +8081,7 @@ button.live-camera-thumb {
   position: absolute;
   display: grid;
   place-items: center;
-  border-radius: 14px;
+  border-radius: 16px;
   background: var(--card);
   box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
   overflow: hidden;
@@ -8125,7 +8089,7 @@ button.live-camera-thumb {
 .page-menu-page img {
   max-width: 88%;
   max-height: 88%;
-  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.08);
+  box-shadow: 0 0 0 1px rgba(90, 60, 20, 0.06);
 }
 .page-menu-list {
   position: absolute;
@@ -8135,7 +8099,7 @@ button.live-camera-thumb {
   background: color-mix(in srgb, var(--card) 92%, transparent);
   -webkit-backdrop-filter: blur(20px);
   backdrop-filter: blur(20px);
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.25);
+  box-shadow: 0 16px 40px rgba(90, 60, 20, 0.188);
   transform-origin: top left;
 }
 .page-menu-list button {
@@ -8146,7 +8110,7 @@ button.live-camera-thumb {
   height: 48px;
   padding: 0 14px;
   border: 0;
-  border-radius: 11px;
+  border-radius: 16px;
   background: transparent;
   color: var(--text);
   font: inherit;
@@ -8174,7 +8138,7 @@ button.live-camera-thumb {
   gap: 10px;
   margin: 4px 16px 10px;
   padding: 10px 10px 10px 14px;
-  border-radius: 14px;
+  border-radius: 16px;
   background: color-mix(in srgb, var(--accent) 12%, var(--card));
   color: var(--text);
   font-size: 15px;
@@ -8204,12 +8168,12 @@ button.live-camera-thumb {
   animation: duck-sway 3.2s ease-in-out infinite;
 }
 .empty-duck .duck-svg {
-  border-radius: 20px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+  border-radius: 24px;
+  box-shadow: 0 8px 24px rgba(90, 60, 20, 0.09);
 }
 .empty-title {
   font-size: 17px;
-  font-weight: 800;
+  font-weight: 700;
   color: var(--text);
 }
 .empty-text {
@@ -8222,7 +8186,7 @@ button.live-camera-thumb {
 .btn.empty-action {
   margin-top: 8px;
   padding: 0 20px;
-  border-radius: 22px;
+  border-radius: 24px;
   font-weight: 700;
   color: var(--accent);
   background: color-mix(in srgb, var(--accent) 12%, transparent);
@@ -8316,7 +8280,7 @@ button.live-camera-thumb {
 }
 .ios-rows {
   overflow: hidden;
-  border-radius: 12px;
+  border-radius: 16px;
   background: var(--card);
 }
 .ios-row {
@@ -8357,7 +8321,7 @@ button.live-camera-thumb {
   place-items: center;
   width: 30px;
   height: 30px;
-  border-radius: 8px;
+  border-radius: 12px;
   color: #fff;
 }
 .ios-label {
@@ -8389,7 +8353,7 @@ button.live-camera-thumb {
   width: 24px;
   height: 24px;
   border-radius: 50%;
-  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08);
+  box-shadow: inset 0 0 0 1px rgba(90, 60, 20, 0.06);
 }
 .ios-dot.small {
   width: 12px;
@@ -8434,7 +8398,7 @@ button.live-camera-thumb {
   height: 27px;
   border-radius: 50%;
   background: #fff;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.22);
+  box-shadow: 0 2px 6px rgba(90, 60, 20, 0.165);
   transition: transform 0.28s cubic-bezier(0.3, 1.3, 0.5, 1);
 }
 .ios-switch:checked {
@@ -8520,7 +8484,7 @@ button.live-camera-thumb {
   margin: 0;
   border-radius: 3px;
   background: #fff;
-  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.28);
+  box-shadow: 0 10px 24px rgba(90, 60, 20, 0.21);
   pointer-events: none;
   will-change: transform, opacity;
 }
@@ -8532,7 +8496,7 @@ button.live-camera-thumb {
   max-width: 100%;
   margin: 4px auto 14px;
   overflow: hidden;
-  border-radius: 12px;
+  border-radius: 16px;
   background: #fff;
   box-shadow:
     0 0 0 1px var(--sep),
@@ -8573,7 +8537,7 @@ button.live-camera-thumb {
   width: 2px;
   margin-left: -1px;
   background: #fff;
-  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.12);
+  box-shadow: 0 0 0 1px rgba(90, 60, 20, 0.09);
   pointer-events: none;
 }
 .look-compare-knob {
@@ -8587,7 +8551,7 @@ button.live-camera-thumb {
   border-radius: 50%;
   background: #fff;
   color: var(--accent);
-  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.28);
+  box-shadow: 0 3px 12px rgba(90, 60, 20, 0.21);
   transform: translate(-50%, -50%);
 }
 .look-compare-tag {
@@ -8647,7 +8611,7 @@ button.live-camera-thumb {
   transition: none;
 }
 .doc-swipe-row.sliding .doc-slide {
-  box-shadow: 6px 0 14px rgba(0, 0, 0, 0.08);
+  box-shadow: 6px 0 14px rgba(90, 60, 20, 0.06);
 }
 .doc-swipe {
   position: absolute;
@@ -8790,9 +8754,9 @@ button.live-camera-thumb {
   margin: 0;
   object-fit: cover;
   object-position: top;
-  border-radius: 8px;
+  border-radius: 12px;
   background: #fff;
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 16px 40px rgba(90, 60, 20, 0.225);
   pointer-events: none;
   will-change: transform, opacity;
 }
@@ -8939,12 +8903,12 @@ img.thumb-frame {
   display: block;
   height: 36px;
   width: 36px;
-  border-radius: 12px;
+  border-radius: 16px;
   background: var(--fill);
 }
 .sk-pill.wide {
   width: 130px;
-  border-radius: 18px;
+  border-radius: 24px;
 }
 .sk-line {
   display: flex;
@@ -8954,7 +8918,7 @@ img.thumb-frame {
 .sk-line i {
   height: 14px;
   width: 46%;
-  border-radius: 7px;
+  border-radius: 12px;
 }
 .sk-line i.short {
   width: 16%;
@@ -8969,7 +8933,7 @@ img.thumb-frame {
   display: grid;
   place-items: center;
   aspect-ratio: 1 / 1;
-  border-radius: 12px;
+  border-radius: 16px;
   background: var(--card);
   box-shadow: var(--shadow);
   animation: tile-in 0.4s cubic-bezier(0.3, 1.3, 0.5, 1) both;
@@ -9025,7 +8989,7 @@ img.thumb-frame {
   margin: 4px 0 6px;
   padding: 0 14px;
   border: 0;
-  border-radius: 12px;
+  border-radius: 16px;
   background: var(--fill);
   color: var(--text);
   font: inherit;
@@ -9057,7 +9021,7 @@ img.thumb-frame {
   place-items: center;
   width: 40px;
   height: 40px;
-  border-radius: 11px;
+  border-radius: 16px;
   color: #fff;
 }
 .tpl-text {
@@ -9093,7 +9057,7 @@ img.thumb-frame {
   margin: 0 -16px 12px;
   padding: 8px 0;
   background: var(--bg);
-  box-shadow: 0 6px 10px -8px rgba(0, 0, 0, 0.25);
+  box-shadow: 0 6px 10px -8px rgba(90, 60, 20, 0.188);
 }
 /* the page, small: A4 proportions, serif like the PDF */
 .tpl-page {
@@ -9105,8 +9069,8 @@ img.thumb-frame {
   border-radius: 3px;
   background: #fff;
   box-shadow:
-    0 0 0 1px rgba(0, 0, 0, 0.08),
-    0 8px 22px rgba(0, 0, 0, 0.14);
+    0 0 0 1px rgba(90, 60, 20, 0.06),
+    0 8px 22px rgba(90, 60, 20, 0.105);
   color: #1c1c1e;
   font-family: Georgia, 'Times New Roman', serif;
   font-size: 4.2px;
@@ -9187,7 +9151,7 @@ img.thumb-frame {
   min-height: 46px;
   padding: 12px 14px;
   border: 0;
-  border-radius: 12px;
+  border-radius: 16px;
   background: var(--fill);
   color: var(--text);
   font: inherit;
@@ -9212,7 +9176,7 @@ img.thumb-frame {
   width: 34px;
   height: 34px;
   border: 0;
-  border-radius: 9px;
+  border-radius: 12px;
   background: color-mix(in srgb, var(--accent) 14%, transparent);
   color: var(--accent);
   cursor: pointer;
@@ -9230,7 +9194,7 @@ img.thumb-frame {
   border-radius: 16px;
   background: var(--card);
   box-shadow:
-    0 14px 40px rgba(0, 0, 0, 0.25),
+    0 14px 40px rgba(90, 60, 20, 0.188),
     0 0 0 1px var(--sep);
   animation: tile-in 0.22s cubic-bezier(0.3, 1.3, 0.5, 1) both;
 }
@@ -9240,7 +9204,7 @@ img.thumb-frame {
   min-height: 44px;
   padding: 0 12px;
   border: 0;
-  border-radius: 10px;
+  border-radius: 12px;
   background: none;
   color: var(--text);
   font: inherit;
@@ -9292,7 +9256,7 @@ img.thumb-frame {
   min-height: 46px;
   padding: 0 14px;
   border: 1.5px dashed var(--sep);
-  border-radius: 12px;
+  border-radius: 16px;
   background: none;
   color: var(--text-2);
   font: inherit;
@@ -9313,7 +9277,7 @@ img.thumb-frame {
   gap: 10px;
   margin: 2px 0 10px;
   padding: 12px;
-  border-radius: 14px;
+  border-radius: 16px;
   background: var(--fill);
 }
 .wm-top {
@@ -9325,8 +9289,8 @@ img.thumb-frame {
   flex: none;
   border-radius: 3px;
   box-shadow:
-    0 0 0 1px rgba(0, 0, 0, 0.08),
-    0 6px 16px rgba(0, 0, 0, 0.14);
+    0 0 0 1px rgba(90, 60, 20, 0.06),
+    0 6px 16px rgba(90, 60, 20, 0.105);
 }
 .wm-fields {
   flex: 1;
@@ -9347,7 +9311,7 @@ img.thumb-frame {
 .wm-chips button {
   padding: 5px 10px;
   border: 0;
-  border-radius: 14px;
+  border-radius: 16px;
   background: var(--card);
   color: var(--text);
   font: inherit;
@@ -9406,7 +9370,7 @@ img.thumb-frame {
 .redact-list {
   overflow: hidden;
   margin: 4px 0 10px;
-  border-radius: 12px;
+  border-radius: 16px;
   background: var(--fill);
 }
 .redact-row {
@@ -9443,7 +9407,7 @@ img.thumb-frame {
   min-width: 20px;
   margin-left: 4px;
   padding: 0 6px;
-  border-radius: 10px;
+  border-radius: 12px;
   background: #1c1c1e;
   color: #fff;
   font-size: 12px;
@@ -9478,9 +9442,9 @@ img.thumb-frame {
   height: 38px;
   padding: 0 16px;
   border: 0;
-  border-radius: 19px;
+  border-radius: 24px;
   background: var(--pv-float);
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
+  box-shadow: 0 6px 18px rgba(90, 60, 20, 0.135);
   color: var(--accent);
   font: inherit;
   font-size: 14px;
@@ -9499,8 +9463,8 @@ img.thumb-frame {
   border-radius: 24px;
   background: var(--pv-float);
   box-shadow:
-    0 18px 44px rgba(0, 0, 0, 0.24),
-    0 0 0 1px rgba(0, 0, 0, 0.04);
+    0 18px 44px rgba(90, 60, 20, 0.18),
+    0 0 0 1px rgba(90, 60, 20, 0.03);
   color: var(--pv-text);
   /* the whole card is pulled down by the finger (no page scroll or zoom from it) */
   touch-action: none;
@@ -9564,7 +9528,7 @@ img.thumb-frame {
   height: 74px;
   padding: 4px;
   border: 0;
-  border-radius: 14px;
+  border-radius: 16px;
   background: var(--pv-chip);
   color: var(--pv-text);
   font: inherit;
@@ -9653,7 +9617,7 @@ img.thumb-frame {
   height: 46px;
   padding: 0 14px;
   border: 0;
-  border-radius: 12px;
+  border-radius: 16px;
   background: var(--card);
   color: var(--text);
   font: inherit;
@@ -9676,8 +9640,8 @@ img.thumb-frame {
 }
 .quick-row.lifted {
   z-index: 2;
-  border-radius: 12px;
-  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.2);
+  border-radius: 16px;
+  box-shadow: 0 10px 26px rgba(90, 60, 20, 0.15);
 }
 .quick-handle {
   display: grid;
@@ -9723,7 +9687,7 @@ img.thumb-frame {
   height: 48px;
   margin: 14px 0 6px;
   border: 1.5px dashed var(--sep);
-  border-radius: 12px;
+  border-radius: 16px;
   background: none;
   color: var(--accent);
   font: inherit;

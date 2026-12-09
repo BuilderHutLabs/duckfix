@@ -36,14 +36,14 @@ describe('theme choice', () => {
     fireEvent.click(option(strings.themeDark));
     expect(themeAttr()).toBe('dark');
     expect(localStorage.getItem(THEME_KEY)).toBe('dark');
-    expect(metaColor()).toBe('#000000');
+    expect(metaColor()).toBe('#15110c');
     expect(option(strings.themeDark).getAttribute('aria-pressed')).toBe('true');
     // choosing a theme keeps the list open
     expect(option(strings.themeLight)).toBeTruthy();
 
     fireEvent.click(option(strings.themeLight));
     expect(themeAttr()).toBe('light');
-    expect(metaColor()).toBe('#f2f2f7');
+    expect(metaColor()).toBe('#f7f1e6');
 
     fireEvent.click(option(strings.themeAuto));
     expect(themeAttr()).toBeNull();

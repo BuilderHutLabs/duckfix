@@ -4,7 +4,7 @@ import { storageKey } from '../config';
 export type ThemeChoice = 'auto' | 'light' | 'dark';
 
 export const THEME_KEY = storageKey('wduck-theme');
-const BAR_COLOR = { light: '#f2f2f7', dark: '#000000' } as const;
+const BAR_COLOR = { light: '#f7f1e6', dark: '#15110c' } as const;
 
 export function loadTheme(): ThemeChoice {
   try {
