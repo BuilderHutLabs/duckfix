@@ -180,7 +180,7 @@ describe('signature', () => {
     expect(sheet.parentElement?.parentElement).toBe(document.body);
   });
 
-  it('a rotated signature is shown turned; tapping the turn handle turns it 90° (undoable)', () => {
+  it('a rotated signature is shown turned; in Edytuj tapping the turn handle turns it 90° (undoable)', () => {
     const store = createAppStore(fakeDeps());
     store.load(addStamp(docWithFlags(1), 'p1', { id: 's1', src: SIG.src, x: 0.1, y: 0.1, w: 0.3, h: 0.1, rot: 45 }), [source]);
     render(<App store={store} />);
@@ -189,6 +189,7 @@ describe('signature', () => {
     const preview = screen.getByRole('dialog', { name: strings.preview(1) });
     const stamp = within(preview).getByRole('img', { name: strings.signature }).parentElement!;
     expect(stamp.style.transform).toBe('rotate(45deg)');
+    fireEvent.click(stamp); // a tap in the preview: Edytuj, with this signature chosen
     const handle = within(preview).getByRole('button', { name: strings.rotateSignature });
     fireEvent.pointerDown(handle, { clientX: 0, clientY: 0, pointerId: 1 });
     fireEvent.pointerUp(handle, { clientX: 0, clientY: 0, pointerId: 1 });

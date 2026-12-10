@@ -14,8 +14,10 @@ type Box = Pick<Stamp, 'x' | 'y' | 'w' | 'h' | 'rot'>;
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
 /**
- * Signatures on the page in the preview: drag to move, corner to resize, ↻ to turn, × to remove.
- * In "Edytuj" (`onSelect` given) the handles show only on the touched signature, with a bubble instead of ×.
+ * Signatures and stamps on the page. In the preview they are part of the page, as everything else
+ * on it: nothing to drag or remove by chance; a tap opens "Edytuj" with it chosen (`onOpen`). In
+ * "Edytuj" (`onSelect` given) the touched one has its handles (drag, corner to resize, ↻ to turn)
+ * and a bubble.
  */
 export function StampLayer({
   page,
@@ -27,6 +29,7 @@ export function StampLayer({
   bubble,
   bubbleHost,
   seeThrough,
+  onOpen,
 }: {
   page: Page;
   rect: Rect | PageBox | null;
@@ -40,8 +43,10 @@ export function StampLayer({
   bubbleHost?: HTMLElement | null;
   /** "Przezroczystość" of one signature while its slider moves. */
   seeThrough?: { id: string; opacity: number } | null;
+  /** The preview (not editing): a tap on a signature opens "Edytuj" with it chosen. */
+  onOpen?(id: string): void;
 }) {
-  const { moveStamp, removeStamp } = useAppStore();
+  const { moveStamp } = useAppStore();
   const [live, setLive] = useState<{ id: string; box: Box } | null>(null);
 
   const startDrag = (s: Stamp, kind: 'move' | 'size') => (e: ReactPointerEvent<HTMLElement>) => {
@@ -139,11 +144,12 @@ export function StampLayer({
       {(page.stamps ?? []).map((s) => {
         const b = live?.id === s.id ? live.box : s;
         const selected = s.id === selectedId;
-        const handles = (!editing || selected) && !s.locked;
+        const handles = editing && selected && !s.locked;
         const opacity = seeThrough?.id === s.id ? seeThrough.opacity : s.opacity;
         const cls = [
           'stamp',
           !handles && 'quiet',
+          !editing && 'still',
           !handles && passive && 'passive',
           // "Pod spód": under the drawings (over them again while selected, so it can be moved)
           s.under && !selected && 'under',
@@ -162,7 +168,8 @@ export function StampLayer({
               height: b.h * r.height,
               transform: b.rot ? `rotate(${b.rot}deg)` : undefined,
             }}
-            onPointerDown={startDrag(s, 'move')}
+            onPointerDown={editing ? startDrag(s, 'move') : undefined}
+            onClick={editing ? undefined : () => onOpen?.(s.id)}
           >
             <img
               src={s.src}
@@ -171,18 +178,6 @@ export function StampLayer({
               style={opacity !== undefined && opacity < 1 ? { opacity } : undefined}
             />
             {editing && s.locked && <LockBadge />}
-            {/* "Zablokuj": a locked one cannot be removed until it is unlocked (in Edytuj) */}
-            {!editing && !s.locked && (
-              <button
-                type="button"
-                className="stamp-remove"
-                aria-label={strings.removeSignature}
-                onPointerDown={(e) => e.stopPropagation()}
-                onClick={() => removeStamp(page.id, s.id)}
-              >
-                ×
-              </button>
-            )}
             {handles && (
               <>
                 <span className="stamp-resize" aria-hidden="true" onPointerDown={startDrag(s, 'size')} />

@@ -909,3 +909,9 @@ button.ios-row:disabled {
   font: inherit;
   font-size: 16px;
 }
+
+/* the preview: a signature is part of the page (a tap opens Edytuj with it chosen) */
+.stamp.still {
+  cursor: pointer;
+  touch-action: none; /* the page swipes and zooms itself, as around it */
+}

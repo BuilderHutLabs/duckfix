@@ -1176,6 +1176,12 @@ export function PagePreview({ pageIds, render = renderNow, cache }: Props) {
                 onSelect={editing ? setSelectedId : undefined}
                 passive={editing && tool !== null && tool !== 'crop'}
                 seeThrough={seeThrough}
+                onOpen={(id) =>
+                  guarded(() => {
+                    startEdit();
+                    setSelectedId(id);
+                  })()
+                }
                 bubble={(s) => (
                   <StampBubble
                     key={s.id}

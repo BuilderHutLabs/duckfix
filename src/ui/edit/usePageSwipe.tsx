@@ -44,7 +44,10 @@ export function usePageSwipe(o: Options) {
   const width = () => o.stageRef.current?.clientWidth || window.innerWidth;
 
   const onSwipeStart = (e: ReactPointerEvent<HTMLDivElement>) => {
-    if (o.blocked || !e.isPrimary || (e.target !== e.currentTarget && e.target !== o.imgRef.current)) return;
+    const t = e.target as Element;
+    // the page, its picture, or a signature on it (in the preview a signature is part of the page)
+    const onPage = t === e.currentTarget || t === o.imgRef.current || !!t.closest?.('.stamp.still');
+    if (o.blocked || !e.isPrimary || !onPage) return;
     swipe.current = { x: e.clientX, y: e.clientY, id: e.pointerId, t: Date.now(), sideways: false };
   };
   const onSwipeMove = (e: ReactPointerEvent<HTMLDivElement>) => {

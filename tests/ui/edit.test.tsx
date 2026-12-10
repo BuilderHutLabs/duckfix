@@ -747,12 +747,19 @@ describe('Edytuj: gumka, grubość, na wszystkie strony, podpis, powiększanie',
     expect(store.getState().doc.pages.map((p) => p.marks?.length ?? 0)).toEqual([1, 0, 0]);
   });
 
-  it('a locked signature has no ✕ in the preview (it cannot be removed until unlocked)', () => {
+  it('in the preview a signature is part of the page: no ✕, no handles, a drag does not move it; a tap opens Edytuj with it chosen', () => {
     const store = openPreview();
-    act(() => store.addStamp('p1', { id: 's1', src: 'data:image/png;base64,AA', x: 0.5, y: 0.7, w: 0.3, h: 0.1, locked: true }));
+    act(() => store.addStamp('p1', { id: 's1', src: 'data:image/png;base64,AA', x: 0.5, y: 0.7, w: 0.3, h: 0.1 }));
     expect(screen.queryByRole('button', { name: strings.removeSignature })).toBeNull();
-    act(() => store.addStamp('p1', { id: 's2', src: 'data:image/png;base64,AA', x: 0.1, y: 0.1, w: 0.3, h: 0.1 }));
-    expect(screen.getAllByRole('button', { name: strings.removeSignature })).toHaveLength(1);
+    expect(screen.queryByRole('button', { name: strings.rotateSignature })).toBeNull();
+    const stamp = document.querySelector('.stamp') as HTMLElement;
+    fireEvent.pointerDown(stamp, { clientX: 300, clientY: 500, pointerId: 1 });
+    fireEvent.pointerMove(stamp, { clientX: 200, clientY: 400, pointerId: 1 });
+    fireEvent.pointerUp(stamp, { clientX: 200, clientY: 400, pointerId: 1 });
+    expect(store.getState().doc.pages[0].stamps![0]).toMatchObject({ x: 0.5, y: 0.7 });
+    fireEvent.click(stamp);
+    expect(screen.getByRole('button', { name: strings.editDone })).toBeTruthy(); // in Edytuj
+    expect(screen.getByRole('button', { name: strings.rotateSignature })).toBeTruthy(); // chosen: its handles
   });
 
   it('a signature in Edytuj: handles only when touched; its bubble duplicates it and puts it on all pages', async () => {
