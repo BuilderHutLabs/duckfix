@@ -202,18 +202,18 @@ export function Diagnostics({ onClose }: { onClose(): void }) {
     inApp ? strings.diagInstalled : strings.diagInBrowser,
     '',
     `${strings.diagDocs}: ${strings.diagDocsValue(stats.docs, stats.folders)}`,
-    found?.usage !== undefined ? `${strings.diagUsed}: ${mb(found.usage)} / ${mb(found.quota ?? 0)}` : '',
+    found?.usage !== undefined ? `${strings.diagUsed}: ${sizeText(found.usage, lang)}` : '',
     `${strings.diagPersist}: ${yesNo(found?.persisted)}`,
     `${strings.diagLastBackup}: ${lastBackup ? day(lastBackup) : strings.diagNever}`,
     `${strings.diagOcrOffline}: ${found?.ocrMissing === undefined ? strings.diagUnknown : ocrReady ? strings.diagOcrReady(found.ocrFiles ?? 0) : strings.diagOcrMissing(found.ocrMissing.length)}`,
-    `${strings.diagSimd}: ${yesNo(found?.simd)}`,
     `${strings.diagSystem}: ${parseUA(ua, found?.hints)}`,
-    `${strings.diagScreen}: ${strings.diagScreenValue(screen.width, screen.height, String(window.devicePixelRatio || 1))}`,
-    `${strings.diagPower}: ${isWeakDevice() ? strings.diagPowerLow : strings.diagPowerFull}${nav.hardwareConcurrency && nav.deviceMemory ? ` (${strings.diagPowerDetail(String(nav.hardwareConcurrency), strings.diagMemoryAtLeast(nav.deviceMemory))})` : ''}`,
     `${strings.afterOpening}: ${switches.join(', ') || strings.diagNone}`,
     `${strings.theme}: ${themeName} · ${paletteName} · ${sizeName} · ${lang}`,
     '',
     `— ${strings.diagTech} —`,
+    `${strings.diagScreen}: ${strings.diagScreenValue(screen.width, screen.height, String(window.devicePixelRatio || 1))}`,
+    `${strings.diagPower}: ${isWeakDevice() ? strings.diagPowerLow : strings.diagPowerFull}${nav.hardwareConcurrency && nav.deviceMemory ? ` (${strings.diagPowerDetail(String(nav.hardwareConcurrency), strings.diagMemoryAtLeast(nav.deviceMemory))})` : ''}`,
+    `${strings.diagSimd}: ${yesNo(found?.simd)}`,
     `ANALYSIS_MAX_SIDE: ${ANALYSIS_MAX_SIDE}`,
     `DEFAULT_THRESHOLDS: minConfidence=${DEFAULT_THRESHOLDS.minConfidence}, minInk=${DEFAULT_THRESHOLDS.minInk}`,
     metricsReport(ua),
@@ -307,13 +307,7 @@ export function Diagnostics({ onClose }: { onClose(): void }) {
 
         <SettingsGroup title={strings.diagData}>
           <Row label={strings.diagDocs} value={strings.diagDocsValue(stats.docs, stats.folders)} />
-          {found?.usage !== undefined && (
-            <Row
-              label={strings.diagUsed}
-              sub={found.quota ? strings.diagOfQuota(sizeText(found.quota, lang)) : undefined}
-              value={sizeText(found.usage, lang)}
-            />
-          )}
+          {found?.usage !== undefined && <Row label={strings.diagUsed} value={sizeText(found.usage, lang)} />}
           {found?.persisted && <Row dot="ok" label={strings.diagPersist} value={strings.diagPersistOn} />}
           <Row label={strings.diagLastBackup} value={lastBackup ? day(lastBackup) : strings.diagNever} />
         </SettingsGroup>
@@ -330,31 +324,11 @@ export function Diagnostics({ onClose }: { onClose(): void }) {
                   : strings.diagOcrMissing(found.ocrMissing.length)
             }
           />
-          <Row label={strings.diagSimd} value={yesNo(found?.simd)} />
           <Row label={strings.diagOcrLangs} value={strings.diagLangNames[lang]} />
         </SettingsGroup>
 
         <SettingsGroup title={strings.diagDevice}>
           <Row label={strings.diagSystem} value={parseUA(ua, found?.hints)} />
-          <Row
-            label={strings.diagScreen}
-            value={strings.diagScreenValue(
-              screen.width,
-              screen.height,
-              (window.devicePixelRatio || 1).toLocaleString(lang, { maximumFractionDigits: 2 }),
-            )}
-          />
-          <Row
-            label={strings.diagPower}
-            // only where the browser tells both (Chrome): Safari gives no memory and a made-up core count
-            sub={
-              nav.hardwareConcurrency && nav.deviceMemory
-                ? strings.diagPowerDetail(String(nav.hardwareConcurrency), strings.diagMemoryAtLeast(nav.deviceMemory))
-                : undefined
-            }
-            value={isWeakDevice() ? strings.diagPowerLow : strings.diagPowerFull}
-          />
-          {heap && <Row label={strings.diagMemoryNow} value={`${Math.round(heap.usedJSHeapSize / 1e6)} MB`} />}
         </SettingsGroup>
 
         <SettingsGroup title={strings.diagLast} note={m.pages ? undefined : strings.diagNothingYet}>

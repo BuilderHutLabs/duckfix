@@ -432,18 +432,19 @@ describe('Diagnostyka, like the settings', () => {
     expect(screen.getByText(strings.diagFullReport)).toBeTruthy();
   });
 
-  it('Moc telefonu: the cores and memory only where the browser tells both (Safari: neither, honestly)', async () => {
-    window.location.hash = '#diag';
-    const { unmount } = render(<App store={createAppStore(fakeDeps())} />);
-    await screen.findByText(strings.diagPower);
-    expect(screen.queryByText(/rdzeni|rdzeń/)).toBeNull(); // jsdom, like Safari: no memory given
-    unmount();
+  it('technical details (cores, memory, screen, SIMD) are only in the copied report, not on the screen', async () => {
     Object.defineProperty(navigator, 'deviceMemory', { configurable: true, value: 4 });
     onTestFinished(() => void delete (navigator as { deviceMemory?: number }).deviceMemory);
+    window.location.hash = '#diag';
     render(<App store={createAppStore(fakeDeps())} />);
-    expect(
-      await screen.findByText(strings.diagPowerDetail(String(navigator.hardwareConcurrency), strings.diagMemoryAtLeast(4))),
-    ).toBeTruthy();
+    const report = await screen.findByTestId('diag-report');
+    const visible = document.querySelector('.diag-body')!.textContent!.replace(report.textContent!, '');
+    for (const t of [strings.diagPower, strings.diagScreen, strings.diagSimd]) {
+      expect(visible).not.toContain(t);
+      expect(report.textContent).toContain(t);
+    }
+    expect(report.textContent).toContain(strings.diagMemoryAtLeast(4));
+    expect(visible).toContain(strings.diagSystem); // the system stays: useful when someone reports a fault
   });
 
   it('Dokumenty: counted in Moje dokumenty now, with the folders', async () => {

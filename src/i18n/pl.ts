@@ -835,7 +835,6 @@ export const pl = {
   diagDocsValue: (docs: number, folders: number) =>
     folders ? `${docs} · ${folders} ${plural(folders, 'folder', 'foldery', 'folderów')}` : String(docs),
   diagUsed: 'Zajęte miejsce',
-  diagOfQuota: (quota: string) => `z ${quota} dostępnych dla aplikacji`,
   diagPersist: 'Trwały zapis',
   diagPersistOn: 'włączony',
   diagPersistOff: 'Bez niego przeglądarka może sama usunąć dokumenty',
@@ -869,7 +868,6 @@ export const pl = {
   diagPowerDetail: (cores: string, memory: string) => `${cores} ${cores === '1' ? 'rdzeń' : 'rdzeni'}, ${memory} pamięci`,
   // the browser rounds the memory down and caps it (privacy): only a floor is known
   diagMemoryAtLeast: (gb: number) => `co najmniej ${gb} GB`,
-  diagMemoryNow: 'Pamięć aplikacji teraz',
   diagLast: 'Ostatnie otwarcie pliku',
   diagNothingYet: 'W tej wizycie nie otwarto jeszcze pliku.',
   diagPages: 'Strony',
