@@ -76,11 +76,31 @@ async function gather(): Promise<Found> {
   return f;
 }
 
-/** A row of Diagnostyka: a name (with a grey line under it), its value or a button, a coloured dot. */
+/** ✓ (all right) or ! (to fix): drawn like the app's other icons, no coloured dot or badge. */
+function StateIcon({ kind }: { kind: 'ok' | 'warn' }) {
+  return (
+    <svg
+      className={`diag-icon ${kind}`}
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.4"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      {kind === 'ok' ? <path d="M5 12.5l4.5 4.5L19 7.5" /> : <path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7.5v5.5M12 16.5h.01" />}
+    </svg>
+  );
+}
+
+/** A row of Diagnostyka: a name (with a grey line under it), its value or a button, and ✓ or ! in front. */
 function Row({ label, sub, value, dot }: { label: string; sub?: string; value?: ReactNode; dot?: 'ok' | 'warn' }) {
   return (
     <div className={sub ? 'ios-row ios-row-two diag-row' : 'ios-row diag-row'}>
-      {dot && <span className={`diag-dot ${dot}`} aria-hidden="true" />}
+      {dot && <StateIcon kind={dot} />}
       <span className="ios-label">
         {label}
         {sub && <span className="ios-sub">{sub}</span>}
@@ -261,6 +281,7 @@ export function Diagnostics({ onClose }: { onClose(): void }) {
             <span>{inApp ? strings.diagInstalled : strings.diagInBrowser}</span>
             {found && (
               <span className={issues.length ? 'diag-state warn' : 'diag-state ok'} role="status">
+                <StateIcon kind={issues.length ? 'warn' : 'ok'} />
                 {issues.length ? strings.diagIssues(issues.length) : strings.diagOk}
               </span>
             )}

@@ -690,45 +690,33 @@ img.thumb-frame {
   font-size: calc(13.5px * var(--ts));
 }
 .diag-hero .diag-state {
-  margin-top: 7px;
-  padding: 2px 10px;
-  border-radius: 999px;
-  font-size: calc(12.5px * var(--ts));
-  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 6px;
+  font-size: calc(13.5px * var(--ts));
+  font-weight: 600;
 }
-.diag-state::before {
-  content: '● ';
+/* all right: plain grey words after an accent ✓; to fix: a quiet amber, as the editor's "do sprawdzenia" */
+.diag-hero .diag-state.ok {
+  color: var(--text-2);
 }
-.diag-state.ok {
-  background: color-mix(in srgb, #3aa35b 16%, transparent);
-  color: #2f7d4a;
+.diag-hero .diag-state.warn {
+  color: var(--flag-text);
 }
-.diag-state.warn {
-  background: color-mix(in srgb, #e39b16 18%, transparent);
-  color: #9a5b00;
+.diag-icon {
+  flex: none;
 }
-:root[data-theme='dark'] .diag-state.ok {
-  color: #7fd59a;
+.diag-icon.ok {
+  color: var(--accent);
 }
-:root[data-theme='dark'] .diag-state.warn {
-  color: #f3c26b;
+.diag-icon.warn {
+  color: var(--flag-text);
 }
 .diag-row .ios-value {
   white-space: normal;
   text-align: right;
   max-width: 60%;
-}
-.diag-dot {
-  flex: none;
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-}
-.diag-dot.ok {
-  background: #3aa35b;
-}
-.diag-dot.warn {
-  background: #e39b16;
 }
 .diag-fix {
   flex: none;
