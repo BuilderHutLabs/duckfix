@@ -842,3 +842,70 @@ button.ios-row:disabled {
   background: var(--accent);
   opacity: 0.55;
 }
+
+/* ---------- "Moje podpisy": Dodaj miejscowość i datę ---------- */
+.sig-date {
+  margin: 4px 0 12px;
+  padding: 10px 12px;
+  border-radius: 16px;
+  background: var(--card);
+  border: 1px solid var(--border, rgba(0, 0, 0, 0.08));
+}
+.sig-date-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+}
+.sig-date-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  color: var(--accent);
+}
+.sig-date-text {
+  flex: 1;
+  min-width: 0;
+}
+.sig-date-text b {
+  display: block;
+  font-size: calc(15px * var(--ts));
+}
+.sig-date-text small {
+  display: block;
+  margin-top: 1px;
+  color: var(--text-2);
+  font-size: calc(13px * var(--ts));
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sig-date-change {
+  margin: 6px 0 0 42px;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-weight: 600;
+  font-size: calc(14px * var(--ts));
+  cursor: pointer;
+}
+.sig-date-city {
+  margin: 8px 0 0 42px;
+}
+.sig-date-city input {
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 1.5px solid var(--accent);
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 16px;
+}

@@ -846,6 +846,11 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
       if (existing([pageId]).length) commit(addMarkTo(history.present, pageId, mark));
     },
 
+    /** "Podpis z datą": the signature and the place-and-date text together (one "Cofnij" takes both back). */
+    addSignWithDate(pageId: string, stamp: Stamp, mark: Mark) {
+      if (existing([pageId]).length) commit(addMarkTo(addStampTo(history.present, pageId, stamp), pageId, mark));
+    },
+
     updateMark(pageId: string, markId: string, patch: MarkPatch) {
       commit(updateMarkOn(history.present, pageId, markId, patch));
     },

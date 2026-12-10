@@ -35,7 +35,9 @@ export function loadSignatures(): StoredSignature[] {
     if (raw) {
       const list = JSON.parse(raw) as Array<Partial<SavedSignature>>;
       return Array.isArray(list)
-        ? list.filter(valid).map((s) => ({ ...s, id: s.id ?? crypto.randomUUID(), kind: s.kind && KINDS.includes(s.kind) ? s.kind : 'signature' }))
+        ? list
+            .filter(valid)
+            .map((s) => ({ ...s, id: s.id ?? crypto.randomUUID(), kind: s.kind && KINDS.includes(s.kind) ? s.kind : 'signature' }))
         : [];
     }
     // an earlier version kept one signature: keep it as the first of the list
@@ -59,4 +61,22 @@ export function addSignature(s: SavedSignature, kind: SignatureKind): StoredSign
 
 export function removeSignature(id: string): void {
   write(loadSignatures().filter((s) => s.id !== id));
+}
+
+/** "Dodaj miejscowość i datę" in "Moje podpisy": a chosen signature comes with "Wrocław, dnia …". */
+const WITH_DATE_KEY = storageKey('duckfix-sign-date');
+export function loadSignWithDate(): boolean {
+  try {
+    return localStorage.getItem(WITH_DATE_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+export function saveSignWithDate(on: boolean): void {
+  try {
+    if (on) localStorage.setItem(WITH_DATE_KEY, '1');
+    else localStorage.removeItem(WITH_DATE_KEY);
+  } catch {
+    // private mode: for this visit only
+  }
 }

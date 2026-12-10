@@ -41,6 +41,7 @@ export class BackupError extends Error {
 export const BACKUP_SETTINGS = [
   'duckfix-signatures',
   'duckfix-signature',
+  'duckfix-sign-date',
   'duckfix-my-data',
   'duckfix-quick',
   'duckfix-stamp-ink',

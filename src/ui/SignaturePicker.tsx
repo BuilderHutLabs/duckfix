@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useBackdropClose } from './backdrop';
 import type { SignatureKind, StoredSignature } from '../signature/storage';
 import { strings } from './strings';
@@ -14,6 +14,11 @@ export function SignaturePicker({
   onNew,
   onRemove,
   onClose,
+  withDate,
+  dateLine,
+  city,
+  onWithDate,
+  onCity,
 }: {
   items: StoredSignature[];
   onPick(s: StoredSignature): void;
@@ -22,7 +27,14 @@ export function SignaturePicker({
   onNew(kind: SignatureKind): void;
   onRemove(id: string): void;
   onClose(): void;
+  /** "Dodaj miejscowość i datę": a chosen signature comes with this line (e.g. "Wrocław, dnia 10.12.2026"). */
+  withDate: boolean;
+  dateLine: string;
+  city: string;
+  onWithDate(on: boolean): void;
+  onCity(city: string): void;
 }) {
+  const [editingCity, setEditingCity] = useState(false);
   const backdrop = useBackdropClose(onClose);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
@@ -60,6 +72,57 @@ export function SignaturePicker({
               </button>
             </div>
           ))}
+        </div>
+        <div className="sig-date">
+          <label className="sig-date-row">
+            <span className="sig-date-icon" aria-hidden="true">
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11zM12 10h.01" />
+              </svg>
+            </span>
+            <span className="sig-date-text">
+              <b>{strings.signDateRow}</b>
+              <small>{dateLine}</small>
+            </span>
+            <input
+              type="checkbox"
+              className="ios-switch"
+              aria-label={strings.signDateRow}
+              checked={withDate}
+              onChange={(e) => onWithDate(e.target.checked)}
+            />
+          </label>
+          {editingCity ? (
+            <form
+              className="sig-date-city"
+              onSubmit={(e) => {
+                e.preventDefault();
+                setEditingCity(false);
+              }}
+            >
+              <input
+                autoFocus
+                aria-label={strings.signDateCity}
+                placeholder={strings.signDateCityPlaceholder}
+                value={city}
+                onChange={(e) => onCity(e.target.value)}
+                onBlur={() => setEditingCity(false)}
+              />
+            </form>
+          ) : (
+            <button type="button" className="sig-date-change" onClick={() => setEditingCity(true)}>
+              {city ? strings.signDateChange : strings.signDateAddCity}
+            </button>
+          )}
         </div>
         {initials && onAllPages && (
           <button type="button" className="btn sig-all" onClick={() => onAllPages(initials)}>

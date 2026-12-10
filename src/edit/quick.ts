@@ -4,7 +4,7 @@ import type { StampKind } from './stamps';
  * "Szybko wstaw": ready things put on the page with one tap. The person chooses which (at most
  * QUICK_LIMIT), in which order, and may add texts of their own.
  */
-export type QuickKind = 'date' | 'check' | 'cross' | 'initials' | 'name' | 'placeDate' | 'stamp' | 'text';
+export type QuickKind = 'date' | 'check' | 'cross' | 'initials' | 'name' | 'placeDate' | 'signDate' | 'stamp' | 'text';
 
 export interface QuickItem {
   id: string;
@@ -25,6 +25,8 @@ export const BUILT_IN: QuickItem[] = [
   { id: 'initials', kind: 'initials' },
   { id: 'name', kind: 'name' },
   { id: 'placeDate', kind: 'placeDate' },
+  /** "Podpis z datą": the saved signature and "Wrocław, dnia …" together. */
+  { id: 'signDate', kind: 'signDate' },
   { id: 'stamp-certified', kind: 'stamp', stamp: 'certified' },
   { id: 'stamp-paid', kind: 'stamp', stamp: 'paid' },
   { id: 'stamp-received', kind: 'stamp', stamp: 'received' },
@@ -32,7 +34,9 @@ export const BUILT_IN: QuickItem[] = [
 ];
 
 /** On at first: few, so the card is not crowded. */
-export const DEFAULT_ON = ['date', 'check', 'initials', 'stamp-certified', 'stamp-paid'];
+export const DEFAULT_ON = ['date', 'signDate', 'check', 'initials', 'stamp-certified', 'stamp-paid'];
+/** Items added after the first version, offered once to people with a card of their own: [id, place]. */
+export const NEW_ITEMS: Array<[string, number]> = [['signDate', 1]];
 
 export interface QuickConfig {
   /** The chosen ones, in their order on the card. */
@@ -41,9 +45,23 @@ export interface QuickConfig {
   custom: Array<{ id: string; text: string }>;
   /** The card was left open last time. */
   open: boolean;
+  /** The NEW_ITEMS already offered (put on the card once; turned off later, they stay off). */
+  offered?: string[];
 }
 
-export const defaultQuick = (): QuickConfig => ({ on: [...DEFAULT_ON], custom: [], open: false });
+export const defaultQuick = (): QuickConfig => ({ on: [...DEFAULT_ON], custom: [], open: false, offered: NEW_ITEMS.map(([id]) => id) });
+
+/** A card set up before an item existed gets it once, at its place, when there is room. */
+export function offerNew(c: QuickConfig, items: Array<[string, number]> = NEW_ITEMS): QuickConfig {
+  let on = c.on;
+  const offered = new Set(c.offered ?? []);
+  for (const [id, at] of items) {
+    if (offered.has(id)) continue;
+    offered.add(id);
+    if (!on.includes(id) && on.length < QUICK_LIMIT) on = [...on.slice(0, at), id, ...on.slice(at)];
+  }
+  return on === c.on && offered.size === (c.offered ?? []).length ? c : { ...c, on, offered: [...offered] };
+}
 
 /** Every item there is: the ready ones and the person's own texts. */
 export function allItems(c: QuickConfig): QuickItem[] {

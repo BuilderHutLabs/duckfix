@@ -10,6 +10,7 @@ import {
   editCustom,
   initialsOf,
   moveQuick,
+  offerNew,
   toggleQuick,
   type QuickConfig,
   type QuickItem,
@@ -25,7 +26,13 @@ import { loadMyData, setMyData } from '../TemplateSheet';
 const KEY = storageKey('duckfix-quick');
 export function loadQuick(): QuickConfig {
   try {
-    return { ...defaultQuick(), ...(JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<QuickConfig>) };
+    const raw = localStorage.getItem(KEY);
+    if (!raw) return defaultQuick();
+    // a card of one's own from before an item existed gets it once ("Podpis z datą")
+    const saved: QuickConfig = { ...defaultQuick(), offered: [], ...(JSON.parse(raw) as Partial<QuickConfig>) };
+    const c = offerNew(saved);
+    if (c !== saved) saveQuick(c);
+    return c;
   } catch {
     return defaultQuick();
   }
@@ -59,6 +66,7 @@ const ICON: Record<string, string> = {
   initials: 'M3 17c3-6 5-9 6-7s-2 7 0 7 3-5 5-5 1 4 3 4',
   name: 'M15 7a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM5 21v-1a7 7 0 0 1 14 0v1',
   placeDate: 'M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11zM12 10h.01',
+  signDate: 'M3 17c3-6 5-9 6-7s-2 7 0 7 3-5 5-5 1 4 3 4M3 21h18',
   stamp: 'M9.5 3h5v5l-1 3h4.5a2 2 0 0 1 2 2v3H4v-3a2 2 0 0 1 2-2h4.5l-1-3zM4 20h16',
   text: 'M5 6V4h14v2M12 4v16M9 20h6',
 };
@@ -81,6 +89,7 @@ function quickLabel(i: QuickItem): { main: string; sub: string } {
   if (i.kind === 'check') return { main: '✓', sub: strings.quickMark };
   if (i.kind === 'cross') return { main: '✗', sub: strings.quickMark };
   if (i.kind === 'stamp') return { main: strings.quickStamps[i.stamp!], sub: strings.quickStamp };
+  if (i.kind === 'signDate') return { main: strings.quickSignDateMain, sub: strings.quickSignDateSub };
   const text = quickText(i);
   const sub = {
     date: strings.quickToday,
@@ -161,7 +170,7 @@ export function QuickInsert({ onPick }: { onPick(i: QuickItem): void }) {
                   key={i.id}
                   type="button"
                   className="quick-tile"
-                  aria-label={`${l.sub}: ${l.main}`}
+                  aria-label={i.kind === 'signDate' ? strings.quickSignDate : `${l.sub}: ${l.main}`}
                   onClick={() => {
                     // initials or a name not known yet: asked for in "Dostosuj"
                     if ((i.kind === 'initials' || i.kind === 'name') && !quickText(i)) return setCustomizing(true);

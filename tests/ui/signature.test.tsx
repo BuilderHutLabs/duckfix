@@ -86,6 +86,65 @@ describe('signature', () => {
     expect(stamps()).toHaveLength(1);
   });
 
+  /** The preview of page 1 in Edytuj, a signature saved, the town known. */
+  const editWithSignature = () => {
+    addSignature(SIG, 'signature');
+    localStorage.setItem('duckfix-my-data', JSON.stringify({ city: 'Wrocław' }));
+    const store = createAppStore(fakeDeps());
+    store.load(docWithFlags(1), [source]);
+    render(<App store={store} />);
+    act(() => store.openPreview('p1'));
+    vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 1000); // past the preview's ghost-tap guard
+    fireEvent.click(screen.getByRole('button', { name: strings.edit }));
+    return store;
+  };
+  const today = () => new Date().toLocaleDateString('pl');
+
+  it('"Dodaj miejscowość i datę" in Moje podpisy: the signature comes with "Wrocław, dnia …", one Cofnij takes both', async () => {
+    const store = editWithSignature();
+    fireEvent.click(screen.getByRole('button', { name: strings.sign }));
+    const picker = screen.getByRole('dialog', { name: strings.signaturesTitle });
+    expect(within(picker).getByText(`Wrocław, dnia ${today()}`)).toBeTruthy();
+    fireEvent.click(within(picker).getByRole('checkbox', { name: strings.signDateRow }));
+    expect(localStorage.getItem('duckfix-sign-date')).toBe('1');
+    fireEvent.click(within(picker).getByRole('button', { name: strings.signatureLabel }));
+    const page = () => store.getState().doc.pages[0];
+    await waitFor(() => expect(page().stamps ?? []).toHaveLength(1));
+    expect(page().marks).toEqual([expect.objectContaining({ kind: 'text', text: `Wrocław, dnia ${today()}` })]);
+    // no lines on this page: the signature low on the right, the date left of it
+    const sig = page().stamps![0];
+    expect(sig.x).toBeCloseTo(0.55);
+    expect((page().marks![0] as { x: number }).x).toBeLessThan(sig.x);
+    act(() => store.undo());
+    expect(page().stamps ?? []).toHaveLength(0);
+    expect(page().marks ?? []).toHaveLength(0);
+  });
+
+  it('the town can be changed there and is remembered (for "Miejscowość i data" too)', () => {
+    editWithSignature();
+    fireEvent.click(screen.getByRole('button', { name: strings.sign }));
+    fireEvent.click(screen.getByRole('button', { name: strings.signDateChange }));
+    fireEvent.change(screen.getByRole('textbox', { name: strings.signDateCity }), { target: { value: 'Kraków' } });
+    expect(screen.getByText(`Kraków, dnia ${today()}`)).toBeTruthy();
+    expect(JSON.parse(localStorage.getItem('duckfix-my-data')!).city).toBe('Kraków');
+  });
+
+  it('switched off (as at first): a signature goes on alone', () => {
+    const store = editWithSignature();
+    fireEvent.click(screen.getByRole('button', { name: strings.sign }));
+    fireEvent.click(screen.getByRole('button', { name: strings.signatureLabel }));
+    expect(store.getState().doc.pages[0].stamps).toHaveLength(1);
+    expect(store.getState().doc.pages[0].marks ?? []).toHaveLength(0);
+  });
+
+  it('"Podpis z datą" in Szybko wstaw: one tap, both on the page', async () => {
+    const store = editWithSignature();
+    fireEvent.click(screen.getByRole('button', { name: strings.quickTitle }));
+    fireEvent.click(screen.getByRole('button', { name: strings.quickSignDate }));
+    await waitFor(() => expect(store.getState().doc.pages[0].stamps ?? []).toHaveLength(1));
+    expect(store.getState().doc.pages[0].marks).toEqual([expect.objectContaining({ text: `Wrocław, dnia ${today()}` })]);
+  });
+
   it('a signed page shows its signature on the thumbnail', () => {
     const store = createAppStore(fakeDeps());
     const doc = addStamp(docWithFlags(2), 'p2', { id: 's1', src: SIG.src, x: 0.5, y: 0.8, w: 0.3, h: 0.07 });

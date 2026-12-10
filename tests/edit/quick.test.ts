@@ -1,13 +1,44 @@
-import { QUICK_LIMIT, addCustom, chosenItems, defaultQuick, editCustom, initialsOf, moveQuick, toggleQuick } from '../../src/edit/quick';
+import {
+  QUICK_LIMIT,
+  addCustom,
+  chosenItems,
+  defaultQuick,
+  editCustom,
+  initialsOf,
+  moveQuick,
+  offerNew,
+  toggleQuick,
+} from '../../src/edit/quick';
 
 describe('Szybko wstaw', () => {
-  it('starts with a few things on: date, ✓, initials, two stamps', () => {
-    expect(chosenItems(defaultQuick()).map((i) => i.id)).toEqual(['date', 'check', 'initials', 'stamp-certified', 'stamp-paid']);
+  it('starts with a few things on: date, signature with date, ✓, initials, two stamps', () => {
+    expect(chosenItems(defaultQuick()).map((i) => i.id)).toEqual([
+      'date',
+      'signDate',
+      'check',
+      'initials',
+      'stamp-certified',
+      'stamp-paid',
+    ]);
+  });
+
+  it('a card set up before "Podpis z datą" gets it once (second), and not again after it is turned off', () => {
+    const old = { on: ['date', 'check', 'initials'], custom: [], open: false };
+    const c = offerNew(old);
+    expect(c.on).toEqual(['date', 'signDate', 'check', 'initials']);
+    const off = toggleQuick(c, 'signDate');
+    expect(offerNew(off).on).not.toContain('signDate');
+    expect(offerNew(defaultQuick())).toEqual(defaultQuick());
+  });
+
+  it('a full card is not made fuller', () => {
+    const full = { on: ['date', 'check', 'cross', 'initials', 'name', 'placeDate', 'stamp-paid', 'stamp-copy'], custom: [], open: false };
+    expect(offerNew(full).on).toEqual(full.on);
   });
 
   it('at most 8 on the card: a ninth is not added', () => {
     let c = defaultQuick();
-    for (const id of ['cross', 'name', 'placeDate', 'stamp-received', 'stamp-copy']) c = toggleQuick(c, id);
+    for (const id of ['cross', 'name', 'stamp-received', 'stamp-copy']) c = toggleQuick(c, id);
     expect(c.on).toHaveLength(QUICK_LIMIT);
     expect(c.on).not.toContain('stamp-copy');
     // one off, then there is room again
@@ -17,7 +48,7 @@ describe('Szybko wstaw', () => {
   });
 
   it('the order can be changed', () => {
-    expect(moveQuick(defaultQuick(), 4, 0).on.slice(0, 2)).toEqual(['stamp-paid', 'date']);
+    expect(moveQuick(defaultQuick(), 5, 0).on.slice(0, 2)).toEqual(['stamp-paid', 'date']);
   });
 
   it('own texts: added (on the card if there is room), changed, removed by emptying', () => {

@@ -56,7 +56,17 @@ function previewFooter(doc: Doc, page: Doc['pages'][number]) {
 }
 import { TextSheet } from './TextSheet';
 import { SignatureSheet } from './SignatureSheet';
-import { loadSignatures, removeSignature, type SavedSignature, type SignatureKind, type StoredSignature } from '../signature/storage';
+import {
+  loadSignWithDate,
+  loadSignatures,
+  removeSignature,
+  saveSignWithDate,
+  type SavedSignature,
+  type SignatureKind,
+  type StoredSignature,
+} from '../signature/storage';
+import { findSignSpots, signFallback, signOnLine } from '../edit/signDate';
+import { loadMyData, setMyData } from './TemplateSheet';
 import { SignaturePicker } from './SignaturePicker';
 import { StampDateSheet, StampPicker, isDated, type PickedStamp } from './StampPicker';
 import { QrSheet } from './QrSheet';
@@ -145,6 +155,7 @@ export function PagePreview({ pageIds, render = renderNow, cache }: Props) {
     closePreview,
     openPreview,
     addStamp,
+    addSignWithDate,
     setCrop,
     addMark,
     updateMark,
@@ -171,6 +182,11 @@ export function PagePreview({ pageIds, render = renderNow, cache }: Props) {
   const [signing, setSigning] = useState<SignatureKind | null>(null);
   /** "Twoje podpisy" open, with the saved ones. */
   const [picking, setPicking] = useState<StoredSignature[] | null>(null);
+  /** "Dodaj miejscowość i datę" (in "Moje podpisy") and the town it writes. */
+  const [withDate, setWithDate] = useState(loadSignWithDate);
+  const [city, setCity] = useState(() => loadMyData().city ?? '');
+  /** "Podpis z datą" with no signature saved yet: it is drawn first, then both go on the page. */
+  const signDateNext = useRef(false);
   /** "Pieczątki" open, with your own stamps. */
   const [stamping, setStamping] = useState<StoredSignature[] | null>(null);
   /** "Kod QR" open. */
@@ -543,6 +559,31 @@ export function PagePreview({ pageIds, render = renderNow, cache }: Props) {
     setSelectedId(id); // ready to be moved
     if (allPages) void stampOnAllPages(page.id, stamp, pageAspect);
   };
+  /** "Wrocław, dnia 10.12.2026" (no town known yet: "dnia 10.12.2026"). */
+  const placeDateLine = (town = city) => strings.quickPlaceLine(town.trim(), todayText(currentLanguage()));
+  /**
+   * "Podpis z datą": the signature and the place and date together, in one step ("Cofnij" takes both).
+   * On a form they go on its lines marked "data" and "podpis" (read from the page's words); otherwise
+   * the signature low on the right, as "Podpisz" puts it, and the date beside it on the left.
+   */
+  const signWithDate = async (sig: SavedSignature) => {
+    const pageId = page.id;
+    const text = placeDateLine();
+    const known = found?.pageId === pageId ? found.lines : null;
+    const words =
+      known ?? (await Promise.race([pageWords(pageId).catch(() => []), new Promise<FixLine[]>((r) => setTimeout(() => r([]), 3000))]));
+    const spots = findSignSpots(words, lineAt);
+    const aspect = pageAspectNow();
+    const box = spots.sign ? signOnLine(spots.sign, aspect, sig.aspect) : signFallback(aspect, sig.aspect);
+    const stamp = { id: crypto.randomUUID(), src: sig.src, ...box };
+    let date = spots.date ? textOnLine(spots.date, text, style.size, pageW, pageH, measureText) : null;
+    if (!date) {
+      const b = newTextBox(text, style.size, { x: 0, y: 0 }, pageW, pageH, measureText);
+      date = { ...b, x: Math.max(0.04, box.x - b.w - 0.04), y: Math.min(1 - b.h, Math.max(0, box.y + box.h - b.h)) };
+    }
+    addSignWithDate(pageId, stamp, { id: crypto.randomUUID(), kind: 'text', text, color: style.ink, size: style.size, ...date });
+    setSelectedId(stamp.id);
+  };
   /** "Podpisz": the saved signatures to choose from; none yet: draw the first one. */
   const sign = () => {
     const saved = loadSignatures().filter((s) => s.kind !== 'stamp'); // own stamps are under "Pieczątka"
@@ -608,6 +649,12 @@ export function PagePreview({ pageIds, render = renderNow, cache }: Props) {
         { kind: i.stamp, src: img.src, aspect: img.aspect, preset: { kind: i.stamp, ink: 'blue', date: isoDay(new Date()) } },
         false,
       );
+    }
+    if (i.kind === 'signDate') {
+      const sig = loadSignatures().find((s) => s.kind === 'signature');
+      if (sig) return void signWithDate(sig);
+      signDateNext.current = true; // no signature yet: drawn first
+      return setSigning('signature');
     }
     const text = quickText(i);
     if (!text) return;
@@ -1279,7 +1326,19 @@ export function PagePreview({ pageIds, render = renderNow, cache }: Props) {
           items={picking}
           onPick={(sig) => {
             setPicking(null);
-            place(sig);
+            if (withDate && sig.kind === 'signature') void signWithDate(sig);
+            else place(sig);
+          }}
+          withDate={withDate}
+          dateLine={placeDateLine()}
+          city={city}
+          onWithDate={(on) => {
+            setWithDate(on);
+            saveSignWithDate(on);
+          }}
+          onCity={(c) => {
+            setCity(c);
+            setMyData({ city: c.trim() });
           }}
           onAllPages={
             doc.pages.length > 1
@@ -1354,10 +1413,16 @@ export function PagePreview({ pageIds, render = renderNow, cache }: Props) {
       {signing && (
         <SignatureSheet
           kind={signing}
-          onClose={() => setSigning(null)}
+          onClose={() => {
+            signDateNext.current = false;
+            setSigning(null);
+          }}
           onSaved={(sig) => {
             setSigning(null);
+            const withPlace = signDateNext.current && sig.kind === 'signature';
+            signDateNext.current = false;
             if (sig.kind === 'stamp') placeStamp({ kind: 'own', src: sig.src, aspect: sig.aspect }, false);
+            else if (withPlace) void signWithDate(sig);
             else place(sig);
           }}
         />
