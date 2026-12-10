@@ -61,6 +61,9 @@ describe('Nowy dokument', () => {
     expect(doc.pages[0]).toMatchObject({ analyzed: true, flags: [] });
     expect(store.getState().previewId).toBe(doc.pages[0].id);
     expect(store.defaultFileName(true)).toBe(strings.newDocName);
+    // straight in Edytuj (no tool chosen yet): Gotowe is there, no signature sheet
+    expect(await screen.findByRole('button', { name: strings.editDone })).toBeTruthy();
+    expect(screen.queryByRole('dialog', { name: strings.signatureTitle })).toBeNull();
   });
 
   it('Z tekstu: title and text become the pages, named after the title', async () => {

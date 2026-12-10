@@ -132,7 +132,7 @@ export function TemplateSheet({ onClose, onBack }: { onClose(): void; onBack(): 
             <div className="tpl-list">
               {shown.map((t) => (
                 <button key={t.id} type="button" className="tpl-row" onClick={() => setChosen(t)}>
-                  <span className="tpl-icon" style={{ background: t.color }}>
+                  <span className="tpl-icon">
                     <Icon d={t.icon} />
                   </span>
                   <span className="tpl-text">

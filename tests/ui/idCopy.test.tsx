@@ -64,3 +64,38 @@ describe('Kopia dowodu on the start screen', () => {
     expect(within(sheet).queryByRole('button', { name: new RegExp(strings.idCopyCamera) })).toBeNull();
   });
 });
+
+describe('the page of Kopia dowodu', () => {
+  it('is named "Kopia dowodu" and is not looked at for turning (the app laid it out upright)', async () => {
+    const importFiles = vi.fn(async (files: File[]) => ({
+      sources: [{ id: 'f1', name: files[0].name, type: 'image' as const, blob: files[0] }],
+      pages: [
+        {
+          id: 'n1',
+          source: { kind: 'image' as const, fileId: 'f1', baseRotation: 0 as const },
+          rotation: 0 as const,
+          skewDeg: 0,
+          flags: [],
+          autoRotation: null,
+          analyzed: false,
+        },
+      ],
+    }));
+    const analyzePages = vi.fn(async () => {});
+    const store = createAppStore(fakeDeps({ importFiles: importFiles as never, analyzePages }));
+    await store.addScan(new Blob(['jpg'], { type: 'image/jpeg' }), null, { card: true });
+    expect(importFiles.mock.calls[0][0][0].name).toMatch(new RegExp(`^${strings.toolIdCopy} \\d{4}-\\d{2}-\\d{2}\\.jpg$`));
+    const page = store.getState().doc.pages[0];
+    expect(page.analyzed).toBe(true);
+    expect(page.flags).toEqual([]);
+    expect(analyzePages).not.toHaveBeenCalled();
+  });
+
+  it('an ordinary scan is still called "Skan" and looked at', async () => {
+    const importFiles = vi.fn(fakeDeps().importFiles);
+    const store = createAppStore(fakeDeps({ importFiles }));
+    await store.addScan(new Blob(['jpg'], { type: 'image/jpeg' }));
+    expect(importFiles.mock.calls[0][0][0].name).toMatch(new RegExp(`^${strings.scanName} `));
+    expect(store.getState().doc.pages[0].analyzed).toBe(false);
+  });
+});

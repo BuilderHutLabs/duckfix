@@ -66,6 +66,8 @@ const OCR_START_MS = 60_000;
 const DESKEW_KEY = storageKey('wduck.deskew');
 const AUTO_ROTATE_KEY = storageKey('wduck.autoRotate');
 const DETECT_BLANK_KEY = storageKey('wduck.detectBlank');
+/** Pages the app laid out itself ("Kopia dowodu"): upright already, so they are not looked at for turning or checking. */
+const asComposed = (pages: Page[]): Page[] => pages.map((p) => ({ ...p, analyzed: true, flags: [] }));
 /** When the last "Zapisz kopię" was made (ms), for Diagnostyka. */
 export const LAST_BACKUP_KEY = storageKey('duckfix-last-backup');
 const ANALYZE = { concurrency: 2, maxSide: ANALYSIS_MAX_SIDE } as const;
@@ -612,12 +614,14 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
     },
 
     /** Opens files as a new document; `tool` (a tile on the start screen) starts once it is open. */
-    async open(files: File[], tool?: Tool, passwords: Map<File, string> = new Map()) {
+    async open(files: File[], tool?: Tool, passwords: Map<File, string> = new Map(), opts: { composed?: boolean } = {}) {
       if (files.length === 0 || state.busy) return;
       // The stored document is only replaced once the import succeeded (saveAll overwrites it).
       set({ busy: 'opening', error: null, docsOpen: false, passwordAsk: null });
       try {
-        const { sources, pages, skipped } = await deps.importFiles(files, { passwords });
+        const imported = await deps.importFiles(files, { passwords });
+        const { sources, skipped } = imported;
+        const pages = opts.composed ? asComposed(imported.pages) : imported.pages;
         actions.load({ pages }, sources, { deskew: tool === 'fix' });
         docId = crypto.randomUUID();
         docName = null;
@@ -627,7 +631,7 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
         if (tool) actions.runTool(tool);
       } catch (e) {
         // a locked PDF: its password is asked for, then the same files open again
-        const retry = (pw: Map<File, string>) => actions.open(files, tool, pw);
+        const retry = (pw: Map<File, string>) => actions.open(files, tool, pw, opts);
         if (askPassword(e, passwords, retry, () => set({ tool: null }))) return;
         set({ busy: null, error: errorMessage(e), tool: null });
       }
@@ -799,16 +803,21 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
       set({ scanPhoto: next, scanQueue: rest, scanIndex: at });
     },
 
-    /** Adds a straightened camera page: opens a new document from Home, else appends it. */
-    addScan(blob: Blob, at: number | null = null): Promise<void> {
+    /**
+     * Adds a straightened camera page: opens a new document from Home, else appends it. `card`: the
+     * page of "Kopia dowodu", laid out by the app itself (named so, and not checked for turning).
+     */
+    addScan(blob: Blob, at: number | null = null, opts: { card?: boolean } = {}): Promise<void> {
       const tool = scanTool ?? undefined;
       scanTool = null;
       scanChain = scanChain
         .then(async () => {
           const day = new Date().toISOString().slice(0, 10);
-          const file = new File([blob], `${strings.scanName} ${day}.jpg`, { type: 'image/jpeg' });
-          if (state.phase === 'home') await actions.open([file], tool);
-          else await actions.insertAt(at ?? history.present.pages.length, [file]);
+          const name = opts.card ? strings.toolIdCopy : strings.scanName;
+          const file = new File([blob], `${name} ${day}.jpg`, { type: 'image/jpeg' });
+          const composed = { composed: !!opts.card };
+          if (state.phase === 'home') await actions.open([file], tool, new Map(), composed);
+          else await actions.insertAt(at ?? history.present.pages.length, [file], new Map(), composed);
         })
         .catch(() => set({ error: strings.genericError }));
       return scanChain;
@@ -1061,7 +1070,8 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
         docName = name;
         docRenamed = false;
         saveAll();
-        if (pageMarks.every((m) => !m.length)) set({ previewId: made[0]?.id ?? null }); // open to write on it
+        // an empty page: opened straight in Edytuj, to write, sign or put a picture on it
+        if (pageMarks.every((m) => !m.length)) set({ previewId: made[0]?.id ?? null, previewTool: 'edit' });
       } catch (e) {
         set({ busy: null, error: errorMessage(e) });
       }
@@ -1087,12 +1097,14 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
       }
     },
 
-    async insertAt(index: number, files: File[], passwords: Map<File, string> = new Map()) {
+    async insertAt(index: number, files: File[], passwords: Map<File, string> = new Map(), opts: { composed?: boolean } = {}) {
       if (files.length === 0 || state.busy) return;
       const own = session;
       set({ busy: 'opening', error: null, passwordAsk: null });
       try {
-        const { sources, pages, skipped } = await deps.importFiles(files, { passwords });
+        const imported = await deps.importFiles(files, { passwords });
+        const { sources, skipped } = imported;
+        const pages = opts.composed ? asComposed(imported.pages) : imported.pages;
         if (own !== session) {
           sources.forEach((s) => void deps.forgetPdf(s.id).catch(() => {}));
           return;
@@ -1108,7 +1120,7 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
       } catch (e) {
         if (own !== session) return;
         // a locked PDF: its password is asked for, then the same files are added again
-        const retry = (pw: Map<File, string>) => (own === session ? actions.insertAt(index, files, pw) : Promise.resolve());
+        const retry = (pw: Map<File, string>) => (own === session ? actions.insertAt(index, files, pw, opts) : Promise.resolve());
         if (askPassword(e, passwords, retry, () => {})) return;
         set({ busy: null, error: errorMessage(e) });
       }

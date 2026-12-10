@@ -272,7 +272,7 @@ export function ScanCrop({ file }: { file: File }) {
   const finishCard = (at: number | null) =>
     queueWarp(async () => {
       const sides = cardSides.splice(0);
-      if (sides.length) await s.addScan(await composeIdCard(sides), at).catch(() => s.showError(strings.genericError));
+      if (sides.length) await s.addScan(await composeIdCard(sides), at, { card: true }).catch(() => s.showError(strings.genericError));
     });
 
   /** Straightens the page and adds it; `next` opens the camera again for the following sheet. */

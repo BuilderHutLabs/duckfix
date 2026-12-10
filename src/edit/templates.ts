@@ -56,9 +56,8 @@ export interface Template {
   id: string;
   name: string;
   hint: string;
-  /** Icon path (24×24, stroked) and its colour. */
+  /** Icon path (24×24, stroked); every template shows it in the same warm colour. */
   icon: string;
-  color: string;
   fields: TplField[];
   parts(v: Values): PageParts;
 }
@@ -96,7 +95,6 @@ export const TEMPLATES: Template[] = [
     name: 'Upoważnienie',
     hint: 'Do odbioru przesyłki, dokumentów, auta…',
     icon: IDS,
-    color: '#007aff',
     fields: [
       myName,
       myId,
@@ -149,7 +147,6 @@ export const TEMPLATES: Template[] = [
     name: 'Zgoda rodzica',
     hint: 'Wycieczka, zajęcia, wyjazd dziecka',
     icon: 'M12 21s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.5-7 10-7 10z',
-    color: '#ff2d55',
     fields: [
       { ...myName, label: 'Rodzic / opiekun (imię i nazwisko)' },
       { key: 'child', label: 'Imię i nazwisko dziecka' },
@@ -188,7 +185,6 @@ export const TEMPLATES: Template[] = [
     name: 'Oświadczenie',
     hint: 'Dowolne oświadczenie z podpisem',
     icon: 'M6 3h9l3 3v15H6zM9 13l2 2 4-4',
-    color: '#34c759',
     fields: [
       myName,
       myAddress,
@@ -214,7 +210,6 @@ export const TEMPLATES: Template[] = [
     name: 'Pełnomocnictwo',
     hint: 'Do spraw w urzędzie, banku, na poczcie',
     icon: 'M4 7h16v13H4zM9 7V4h6v3M4 12h16',
-    color: '#5856d6',
     fields: [
       myName,
       myAddress,
@@ -255,7 +250,6 @@ export const TEMPLATES: Template[] = [
     name: 'Wniosek o urlop',
     hint: 'Daty, rodzaj urlopu, do przełożonego',
     icon: 'M4 6h16v14H4zM4 10h16M9 3v4M15 3v4',
-    color: '#ff9500',
     fields: [
       myName,
       { key: 'job', label: 'Stanowisko', optional: true },
@@ -298,7 +292,6 @@ export const TEMPLATES: Template[] = [
     name: 'Wypowiedzenie umowy',
     hint: 'Internet, telefon, siłownia, najem',
     icon: 'M6 3h9l3 3v15H6zM9 12l6 6M15 12l-6 6',
-    color: '#ff3b30',
     fields: [
       myName,
       myAddress,
@@ -336,7 +329,6 @@ export const TEMPLATES: Template[] = [
     name: 'Potwierdzenie odbioru',
     hint: 'Przekazania rzeczy albo dokumentów',
     icon: 'M3 7h13v10H3zM16 10h3l2 3v4h-5M7 20a2 2 0 1 0 0-.01M17 20a2 2 0 1 0 0-.01',
-    color: '#30b0c7',
     fields: [
       { key: 'giver', label: 'Przekazuje (imię i nazwisko)' },
       { ...myName, label: 'Odbiera (imię i nazwisko)' },

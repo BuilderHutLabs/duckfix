@@ -59,8 +59,8 @@ export interface AppState {
   filterFlagged: boolean;
   /** Page shown in the full-screen preview. */
   previewId: string | null;
-  /** The preview opens straight in "Edytuj" with this tool ("Popraw tekst" from the start screen). */
-  previewTool: 'fixText' | 'sign' | 'cover' | null;
+  /** The preview opens straight in "Edytuj" with this tool ("Popraw tekst" from the start screen; 'edit': no tool). */
+  previewTool: 'fixText' | 'sign' | 'cover' | 'edit' | null;
   /** "Podpisz": after signing, the save sheet comes up as the preview closes. */
   signFlow: boolean;
   /** "Popraw tekst" on a document of many pages: the page is chosen first (a tap in the grid). */

@@ -338,7 +338,7 @@ export function PagePreview({ pageIds, render = renderNow, cache }: Props) {
     } else if (previewTool === 'cover') {
       setGroup('hide');
       setTool('cover');
-    } else if (open) sign();
+    } else if (previewTool === 'sign' && open) sign(); // 'edit': Edytuj with no tool chosen
     // sign() reads the saved signatures as it is called
   }, [previewTool, page, takePreviewTool]); // eslint-disable-line react-hooks/exhaustive-deps
   useBackLayer(straight !== null, () => endStraight()); // the phone's Back: Anuluj

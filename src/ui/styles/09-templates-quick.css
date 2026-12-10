@@ -66,8 +66,10 @@
   place-items: center;
   width: 40px;
   height: 40px;
-  border-radius: 16px;
-  color: #fff;
+  border-radius: 14px;
+  /* one warm colour for all, like the settings rows and the tool icons (not a rainbow) */
+  background: var(--tool-bg);
+  color: var(--tool-ink);
 }
 .tpl-text {
   flex: 1;
