@@ -866,7 +866,8 @@ export const pl = {
   diagPower: 'Moc telefonu',
   diagPowerFull: 'pełna',
   diagPowerLow: 'oszczędna (słabszy telefon)',
-  diagPowerDetail: (cores: string, memory: string) => `${cores} ${cores === '1' ? 'rdzeń' : 'rdzeni'}, ${memory} pamięci`,
+  diagPowerDetail: (cores: string, memory: string) =>
+    `${cores} ${cores === '1' ? 'rdzeń' : 'rdzeni'}${memory ? `, ${memory} pamięci` : ''}`,
   // the browser rounds the memory down and caps it (privacy): only a floor is known
   diagMemoryAtLeast: (gb: number) => `co najmniej ${gb} GB`,
   diagMemoryNow: 'Pamięć aplikacji teraz',

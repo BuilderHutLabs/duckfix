@@ -350,7 +350,8 @@ export function Diagnostics({ onClose }: { onClose(): void }) {
               nav.hardwareConcurrency
                 ? strings.diagPowerDetail(
                     String(nav.hardwareConcurrency),
-                    nav.deviceMemory ? strings.diagMemoryAtLeast(nav.deviceMemory) : '?',
+                    // Safari does not tell the memory at all: then only the cores are said
+                    nav.deviceMemory ? strings.diagMemoryAtLeast(nav.deviceMemory) : '',
                   )
                 : undefined
             }

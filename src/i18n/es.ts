@@ -854,7 +854,7 @@ export const es: Strings = {
   diagPower: 'Potencia',
   diagPowerFull: 'completa',
   diagPowerLow: 'ahorro (móvil más débil)',
-  diagPowerDetail: (cores, memory) => `${cores} ${cores === '1' ? 'núcleo' : 'núcleos'}, ${memory} de memoria`,
+  diagPowerDetail: (cores, memory) => `${cores} ${cores === '1' ? 'núcleo' : 'núcleos'}${memory ? `, ${memory} de memoria` : ''}`,
   diagMemoryAtLeast: (gb) => `al menos ${gb} GB`,
   diagMemoryNow: 'Memoria de la app ahora',
   diagLast: 'Último archivo abierto',

@@ -22,6 +22,16 @@ function osFromHints(h: PlatformHints | undefined): string | null {
 }
 
 /**
+ * The iPhone's system version. From iOS 26 Safari freezes "iPhone OS 18_6" in its user agent, but its
+ * own version (Version/26.1) is the system's: that one is taken there.
+ */
+function iosVersion(ua: string): string {
+  const safari = ua.match(/Version\/(\d+(?:\.\d+)?)/)?.[1];
+  if (safari && Number(safari.split('.')[0]) >= 26) return safari;
+  return (ua.match(/OS (\d+)[._](\d+)/) ?? []).slice(1, 3).join('.');
+}
+
+/**
  * The phone's system and browser, readable ("Android 15 · Chrome 158"), from its user agent and,
  * where Chrome gives them, its hints (the real Android version and the model).
  */
@@ -30,7 +40,7 @@ export function parseUA(ua: string, hints?: PlatformHints): string {
     ua.match(/Android (\d+(?:\.\d+)?)/)?.[1] !== undefined
       ? `Android ${ua.match(/Android (\d+(?:\.\d+)?)/)![1]}`
       : /iPhone|iPad|iPod/.test(ua)
-        ? `iOS ${(ua.match(/OS (\d+)[._](\d+)/) ?? []).slice(1, 3).join('.') || ''}`.trim()
+        ? `iOS ${iosVersion(ua)}`.trim()
         : /Windows NT/.test(ua)
           ? 'Windows'
           : /Mac OS X/.test(ua)
