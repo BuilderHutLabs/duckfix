@@ -1,4 +1,5 @@
 /// <reference types="vitest/config" />
+import { execSync } from 'node:child_process';
 import { rmSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
@@ -10,6 +11,21 @@ import { namespaceHtml } from './scripts/html-ns.mjs';
 const BASE = process.env.VITE_BASE || '/duckfix/';
 const APP_NAME = process.env.VITE_APP_NAME || 'DuckFix';
 const STORAGE_NS = process.env.VITE_STORAGE_NS ?? '';
+
+/** Which build this is (shown in Diagnostyka): the commit and when it was built. */
+function buildInfo(): { sha: string; date: string } {
+  let sha = (process.env.GITHUB_SHA ?? '').slice(0, 7);
+  if (!sha) {
+    try {
+      sha = execSync('git rev-parse --short HEAD', { stdio: ['ignore', 'pipe', 'ignore'] })
+        .toString()
+        .trim();
+    } catch {
+      sha = 'dev';
+    }
+  }
+  return { sha, date: new Date().toISOString() };
+}
 
 function namespaceInlineScript(): Plugin {
   return {
@@ -36,6 +52,7 @@ const THEME_COLOR = '#f7f1e6';
 
 export default defineConfig({
   base: BASE,
+  define: { __BUILD__: JSON.stringify(buildInfo()) },
   plugins: [
     react(),
     dropDevOnlyPages(),
@@ -50,7 +67,7 @@ export default defineConfig({
       manifest: {
         name: APP_NAME,
         short_name: APP_NAME,
-        description: 'Automatyczne obracanie i prostowanie skanów PDF',
+        description: 'Twój skaner i edytor PDF w telefonie',
         lang: 'pl',
         start_url: BASE,
         scope: BASE,

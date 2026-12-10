@@ -365,7 +365,7 @@ describe('diagnostics', () => {
     expect(pre.textContent).toContain('ANALYSIS_MAX_SIDE: 2000');
     expect(pre.textContent).toContain('minConfidence=2');
     expect(pre.textContent).toContain('Liczba stron: 0');
-    expect(screen.getByRole('button', { name: strings.copy })).toBeTruthy();
+    expect(screen.getByRole('button', { name: strings.diagCopy })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: strings.close }));
     expect(screen.queryByTestId('diag-report')).toBeNull();
   });
@@ -411,8 +411,59 @@ describe('diagnostics', () => {
     render(<App store={createAppStore(fakeDeps())} />);
     const pre = await screen.findByTestId('diag-report');
     await waitFor(() => expect(pre.textContent).toContain('Urządzenie'));
-    fireEvent.click(screen.getByRole('button', { name: strings.copy }));
+    fireEvent.click(screen.getByRole('button', { name: strings.diagCopy }));
     await waitFor(() => expect(writeText).toHaveBeenCalledWith(pre.textContent));
+  });
+});
+
+describe('Diagnostyka, like the settings', () => {
+  afterEach(() => {
+    window.location.hash = '';
+  });
+
+  it('the app, its version and the groups; the full report inside', async () => {
+    window.location.hash = '#diag';
+    render(<App store={createAppStore(fakeDeps())} />);
+    expect(
+      await screen.findByText(strings.diagVersion(new Date(Date.parse(__BUILD__.date)).toLocaleDateString('pl'), __BUILD__.sha)),
+    ).toBeTruthy();
+    for (const t of [strings.diagData, strings.diagOcr, strings.diagDevice, strings.diagLast]) expect(screen.getByText(t)).toBeTruthy();
+    expect(screen.getByText(strings.diagNothingYet)).toBeTruthy(); // no file opened yet
+    expect(screen.getByText(strings.diagFullReport)).toBeTruthy();
+  });
+
+  it('Dokumenty: counted in Moje dokumenty now, with the folders', async () => {
+    const { library } = memoryLibrary(
+      [
+        { meta: docMeta('a', 'A', 1), s: stored },
+        { meta: docMeta('b', 'B', 2), s: stored },
+      ],
+      [{ id: 'f', name: 'Dom' }],
+    );
+    window.location.hash = '#diag';
+    render(<App store={createAppStore(fakeDeps({ library }))} />);
+    expect(await screen.findByText(strings.diagDocsValue(2, 1))).toBeTruthy();
+  });
+
+  it('storage not kept: under "Do poprawy", with Włącz asking the browser again', async () => {
+    const persist = vi.fn(async () => false);
+    const had = Object.getOwnPropertyDescriptor(navigator, 'storage');
+    Object.defineProperty(navigator, 'storage', {
+      configurable: true,
+      value: { estimate: async () => ({ usage: 48e6, quota: 10e9 }), persisted: async () => false, persist },
+    });
+    onTestFinished(() => {
+      if (had) Object.defineProperty(navigator, 'storage', had);
+      else delete (navigator as { storage?: unknown }).storage;
+    });
+    window.location.hash = '#diag';
+    render(<App store={createAppStore(fakeDeps({ keepStorage: persist }))} />);
+    expect(await screen.findByText(strings.diagFix)).toBeTruthy();
+    expect(screen.getByText(strings.diagIssues(1))).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: strings.diagPersistDo }));
+    await waitFor(() => expect(persist).toHaveBeenCalled());
+    expect(await screen.findByText(strings.diagPersistDenied)).toBeTruthy();
+    expect(screen.getByText('48 MB')).toBeTruthy();
   });
 });
 

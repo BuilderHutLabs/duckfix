@@ -66,6 +66,8 @@ const OCR_START_MS = 60_000;
 const DESKEW_KEY = storageKey('wduck.deskew');
 const AUTO_ROTATE_KEY = storageKey('wduck.autoRotate');
 const DETECT_BLANK_KEY = storageKey('wduck.detectBlank');
+/** When the last "Zapisz kopię" was made (ms), for Diagnostyka. */
+export const LAST_BACKUP_KEY = storageKey('duckfix-last-backup');
 const ANALYZE = { concurrency: 2, maxSide: ANALYSIS_MAX_SIDE } as const;
 const SAVE_DOC_DELAY_MS = 500;
 /** "Popraw skan": a page straightened by at least this much counts as fixed (degrees). */
@@ -1606,6 +1608,7 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
         const data = await collectBackup(deps.library, deps.storage ?? { getItem: () => null, setItem: () => {} }, STORAGE_NS);
         const file = new File([writeBackup(data)], backupFileName(), { type: 'application/octet-stream' });
         if (!deps.shareFirst) deps.download(file);
+        deps.storage?.setItem(LAST_BACKUP_KEY, String(Date.now())); // "Ostatnia kopia zapasowa" in Diagnostyka
         set({
           busy: null,
           backupNote: {
@@ -1795,6 +1798,23 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
     /** Metrics report for the open document (analysis results since it was opened or restored). */
     metricsReport(device: string): string {
       return metrics.report(history.present, device);
+    },
+
+    /** How many documents and folders are kept, read now (the list itself is refreshed on Home). */
+    async libraryStats(): Promise<{ docs: number; folders: number } | null> {
+      if (!deps.library) return null;
+      const [docs, folders] = await Promise.all([deps.library.list(), deps.library.folders()]);
+      return { docs: docs.length, folders: folders.length };
+    },
+
+    /** The analysis results of the open document in numbers (Diagnostyka). */
+    metricsSummary() {
+      return metrics.summary();
+    },
+
+    /** "Trwały zapis → Włącz" in Diagnostyka: asks the browser again; true when it keeps the documents. */
+    keepStorage(): Promise<boolean> {
+      return deps.keepStorage?.() ?? Promise.resolve(false);
     },
   };
 

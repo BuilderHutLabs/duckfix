@@ -623,53 +623,165 @@ img.thumb-frame {
   gap: 12px;
 }
 
-/* ---------- diagnostics ---------- */
-
+/* ---------- diagnostics (Diagnostyka): styled like the settings ---------- */
 .diag {
   min-height: 100vh;
   min-height: 100dvh;
   min-height: var(--app-h, 100dvh);
-  display: flex;
-  flex-direction: column;
+  background: var(--bg);
 }
 .diag-bar {
   position: sticky;
   top: 0;
   z-index: 10;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 8px;
+  min-height: 56px;
+  padding: env(safe-area-inset-top) max(12px, env(safe-area-inset-right)) 0 max(12px, env(safe-area-inset-left));
+  background: color-mix(in srgb, var(--bg) 90%, transparent);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
 }
-.diag-bar {
-  flex-wrap: wrap;
-  justify-content: space-between;
+.diag-back {
+  grid-column: 1;
+  justify-self: start;
 }
 .diag-title {
-  flex: 1 1 0;
-  min-width: 0;
+  grid-column: 2;
   margin: 0;
-  font-size: calc(20px * var(--ts));
+  font-size: calc(17px * var(--ts));
   font-weight: 700;
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
-/* Kopiuj / Udostępnij sit on their own row so Zamknij is always reachable */
-.diag-actions {
-  flex: 1 0 100%;
+.diag-body {
+  width: 100%;
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 6px 16px calc(110px + env(safe-area-inset-bottom));
+}
+.diag-hero {
   display: flex;
-  gap: 8px;
+  align-items: center;
+  gap: 14px;
+  margin: 6px 0 22px;
+  padding: 16px;
+  border-radius: 16px;
+  background: var(--card);
+}
+.diag-hero img {
+  flex: none;
+  width: 56px;
+  height: 56px;
+  border-radius: 14px;
+}
+.diag-hero div {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+}
+.diag-hero strong {
+  font-size: calc(18px * var(--ts));
+}
+.diag-hero span {
+  color: var(--text-2);
+  font-size: calc(13.5px * var(--ts));
+}
+.diag-hero .diag-state {
+  margin-top: 7px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: calc(12.5px * var(--ts));
+  font-weight: 700;
+}
+.diag-state::before {
+  content: '● ';
+}
+.diag-state.ok {
+  background: color-mix(in srgb, #3aa35b 16%, transparent);
+  color: #2f7d4a;
+}
+.diag-state.warn {
+  background: color-mix(in srgb, #e39b16 18%, transparent);
+  color: #9a5b00;
+}
+:root[data-theme='dark'] .diag-state.ok {
+  color: #7fd59a;
+}
+:root[data-theme='dark'] .diag-state.warn {
+  color: #f3c26b;
+}
+.diag-row .ios-value {
+  white-space: normal;
+  text-align: right;
+  max-width: 60%;
+}
+.diag-dot {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+.diag-dot.ok {
+  background: #3aa35b;
+}
+.diag-dot.warn {
+  background: #e39b16;
+}
+.diag-fix {
+  flex: none;
+  min-height: 34px;
+  padding: 0 13px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--accent);
+  color: #fff;
+  font: inherit;
+  font-size: calc(14px * var(--ts));
+  font-weight: 700;
+  cursor: pointer;
+}
+:root[data-theme='dark'] .diag-fix {
+  color: #1d150d;
+}
+.diag-full {
+  margin: 4px 0 0;
+}
+.diag-full summary {
+  padding: 8px 4px;
+  color: var(--accent);
+  font-weight: 600;
+  cursor: pointer;
 }
 .diag-report {
-  flex: 1;
-  margin: 12px;
+  margin: 6px 0 0;
   padding: 14px;
   overflow: auto;
   white-space: pre-wrap;
   word-break: break-word;
   border-radius: 16px;
   background: var(--card);
-  box-shadow: var(--shadow);
-  font-size: calc(13px * var(--ts));
+  font-size: calc(12.5px * var(--ts));
   user-select: text;
   -webkit-user-select: text;
+}
+.diag-actions {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 10;
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  padding: 22px max(16px, env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  background: linear-gradient(color-mix(in srgb, var(--bg) 0%, transparent), var(--bg) 40%);
+}
+.diag-actions .btn {
+  flex: 1;
+  max-width: 300px;
 }
 
 /* floating card above the safe area */
@@ -735,4 +847,3 @@ body:has(.action-bar) .update-prompt {
   display: inline-flex;
   align-items: center;
 }
-
