@@ -15,11 +15,35 @@ interface Layer {
 const stack: Layer[] = [];
 /** Steps taken off by the app itself (a layer closed by hand): their "popstate" is not a Back. */
 let ignore = 0;
+/**
+ * Steps asked for while the app's own steps back are still under way (a wrong password: its window
+ * closes and opens again at once). The browser goes back a moment later, so a step added before that
+ * would be gone back over and the app would lose count, until a Back left the app itself. They are
+ * added once the browser is done.
+ */
+let queued = 0;
 let installed = false;
+
+function pushStep() {
+  if (ignore > 0) {
+    queued++;
+    return;
+  }
+  try {
+    window.history.pushState({ duckfix: stack.length }, '');
+  } catch {
+    /* history unavailable: Back simply does not reach the layer */
+  }
+}
 
 function onPop() {
   if (ignore > 0) {
     ignore--;
+    // the app's own steps back are done: now the steps asked for meanwhile
+    while (ignore === 0 && queued > 0) {
+      queued--;
+      pushStep();
+    }
     return;
   }
   const top = stack.pop();
@@ -27,7 +51,7 @@ function onPop() {
   if (top.close() === false) {
     // still open: it keeps its step
     stack.push(top);
-    window.history.pushState({ duckfix: stack.length }, '');
+    pushStep();
   }
 }
 
@@ -41,6 +65,7 @@ function install() {
 export function resetBackStack(): void {
   stack.length = 0;
   ignore = 0;
+  queued = 0;
 }
 
 /**
@@ -62,11 +87,7 @@ export function useBackLayer(active: boolean, close: () => boolean | void): void
       install();
       layer.current = { close: () => latest.current() };
       stack.push(layer.current);
-      try {
-        window.history.pushState({ duckfix: stack.length }, '');
-      } catch {
-        /* history unavailable: Back simply does not reach the layer */
-      }
+      pushStep();
     }
     const mine = layer.current;
     return () => {
@@ -75,6 +96,11 @@ export function useBackLayer(active: boolean, close: () => boolean | void): void
         const i = stack.indexOf(mine!);
         if (i === -1) return; // closed by Back: its step is already gone
         stack.splice(i, 1);
+        // its step was not added yet (still waiting): it is simply not added
+        if (queued > 0) {
+          queued--;
+          return;
+        }
         ignore++;
         try {
           window.history.back();
