@@ -846,7 +846,7 @@ export const en: Strings = {
   diagPower: 'Phone power',
   diagPowerFull: 'full',
   diagPowerLow: 'saving (weaker phone)',
-  diagPowerDetail: (cores, memory) => `${cores} ${cores === '1' ? 'core' : 'cores'}${memory ? `, ${memory} memory` : ''}`,
+  diagPowerDetail: (cores, memory) => `${cores} ${cores === '1' ? 'core' : 'cores'}, ${memory} memory`,
   diagMemoryAtLeast: (gb) => `at least ${gb} GB`,
   diagMemoryNow: 'App memory now',
   diagLast: 'Last file opened',

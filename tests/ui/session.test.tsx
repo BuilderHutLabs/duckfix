@@ -432,6 +432,20 @@ describe('Diagnostyka, like the settings', () => {
     expect(screen.getByText(strings.diagFullReport)).toBeTruthy();
   });
 
+  it('Moc telefonu: the cores and memory only where the browser tells both (Safari: neither, honestly)', async () => {
+    window.location.hash = '#diag';
+    const { unmount } = render(<App store={createAppStore(fakeDeps())} />);
+    await screen.findByText(strings.diagPower);
+    expect(screen.queryByText(/rdzeni|rdzeń/)).toBeNull(); // jsdom, like Safari: no memory given
+    unmount();
+    Object.defineProperty(navigator, 'deviceMemory', { configurable: true, value: 4 });
+    onTestFinished(() => void delete (navigator as { deviceMemory?: number }).deviceMemory);
+    render(<App store={createAppStore(fakeDeps())} />);
+    expect(
+      await screen.findByText(strings.diagPowerDetail(String(navigator.hardwareConcurrency), strings.diagMemoryAtLeast(4))),
+    ).toBeTruthy();
+  });
+
   it('Dokumenty: counted in Moje dokumenty now, with the folders', async () => {
     const { library } = memoryLibrary(
       [

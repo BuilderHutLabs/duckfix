@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { strings } from '../../src/ui/strings';
 import { channelOf, iPhoneInBrowser, issuesOf, parseUA, sizeText } from '../../src/diagnostics/info';
 
 const ANDROID_CHROME =
@@ -60,12 +59,5 @@ describe('Diagnostyka: what is shown', () => {
       'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.1 Mobile/15E148 Safari/604.1';
     expect(parseUA(ios26)).toBe('iOS 26.1 · Safari 26.1');
     expect(parseUA(IPHONE_SAFARI)).toBe('iOS 18.2 · Safari 18.2'); // before 26 the system version is real
-  });
-});
-
-describe('Moc telefonu without the memory (Safari does not tell it)', () => {
-  it('says only the cores, no "?"', () => {
-    expect(strings.diagPowerDetail('6', '')).toBe('6 rdzeni');
-    expect(strings.diagPowerDetail('8', strings.diagMemoryAtLeast(4))).toBe('8 rdzeni, co najmniej 4 GB pamięci');
   });
 });

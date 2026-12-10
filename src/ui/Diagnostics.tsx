@@ -209,7 +209,7 @@ export function Diagnostics({ onClose }: { onClose(): void }) {
     `${strings.diagSimd}: ${yesNo(found?.simd)}`,
     `${strings.diagSystem}: ${parseUA(ua, found?.hints)}`,
     `${strings.diagScreen}: ${strings.diagScreenValue(screen.width, screen.height, String(window.devicePixelRatio || 1))}`,
-    `${strings.diagPower}: ${isWeakDevice() ? strings.diagPowerLow : strings.diagPowerFull} (${nav.hardwareConcurrency ?? '?'} / ${nav.deviceMemory ? strings.diagMemoryAtLeast(nav.deviceMemory) : '?'})`,
+    `${strings.diagPower}: ${isWeakDevice() ? strings.diagPowerLow : strings.diagPowerFull}${nav.hardwareConcurrency && nav.deviceMemory ? ` (${strings.diagPowerDetail(String(nav.hardwareConcurrency), strings.diagMemoryAtLeast(nav.deviceMemory))})` : ''}`,
     `${strings.afterOpening}: ${switches.join(', ') || strings.diagNone}`,
     `${strings.theme}: ${themeName} · ${paletteName} · ${sizeName} · ${lang}`,
     '',
@@ -346,13 +346,10 @@ export function Diagnostics({ onClose }: { onClose(): void }) {
           />
           <Row
             label={strings.diagPower}
+            // only where the browser tells both (Chrome): Safari gives no memory and a made-up core count
             sub={
-              nav.hardwareConcurrency
-                ? strings.diagPowerDetail(
-                    String(nav.hardwareConcurrency),
-                    // Safari does not tell the memory at all: then only the cores are said
-                    nav.deviceMemory ? strings.diagMemoryAtLeast(nav.deviceMemory) : '',
-                  )
+              nav.hardwareConcurrency && nav.deviceMemory
+                ? strings.diagPowerDetail(String(nav.hardwareConcurrency), strings.diagMemoryAtLeast(nav.deviceMemory))
                 : undefined
             }
             value={isWeakDevice() ? strings.diagPowerLow : strings.diagPowerFull}
