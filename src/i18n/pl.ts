@@ -477,6 +477,8 @@ export const pl = {
   stampTitle: 'Pieczątki',
   quickTitle: 'Szybko wstaw',
   quickFold: 'Zwiń Szybko wstaw',
+  quickTuck: 'Schowaj do krawędzi',
+  quickShow: 'Pokaż Szybko wstaw',
   quickCustomize: 'Dostosuj',
   quickMark: 'Znak',
   quickStamp: 'Pieczątka',

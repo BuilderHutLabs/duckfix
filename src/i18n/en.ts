@@ -466,6 +466,8 @@ export const en: Strings = {
   stampTitle: 'Stamps',
   quickTitle: 'Quick insert',
   quickFold: 'Fold Quick insert',
+  quickTuck: 'Tuck to the edge',
+  quickShow: 'Show Quick insert',
   quickCustomize: 'Customise',
   quickMark: 'Mark',
   quickStamp: 'Stamp',

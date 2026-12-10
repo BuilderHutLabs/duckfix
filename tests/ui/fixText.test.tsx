@@ -294,6 +294,25 @@ describe('Szybko wstaw', () => {
     expect(marks(store).some((m) => m.kind === 'text')).toBe(true);
   });
 
+  it('the pill tucks away to the left edge (‹ or a push left) as a small tab, remembered; the tab brings it back', () => {
+    openPreview();
+    editPage();
+    fireEvent.click(screen.getByRole('button', { name: strings.quickTuck }));
+    expect(document.querySelector('.quick-pill')).toBeNull();
+    const tab = screen.getByRole('button', { name: strings.quickShow });
+    expect(JSON.parse(localStorage.getItem('duckfix-quick')!).tucked).toBe(true);
+    fireEvent.click(tab);
+    expect(screen.queryByRole('button', { name: strings.quickShow })).toBeNull();
+    // a push to the left tucks it too, and the click ending the push does not open the card
+    const pill = screen.getByRole('button', { name: new RegExp(strings.quickTitle) });
+    fireEvent.pointerDown(pill, { clientX: 200, clientY: 600, pointerId: 1 });
+    fireEvent.pointerMove(window, { clientX: 140, clientY: 602, pointerId: 1 });
+    fireEvent.pointerUp(window, { clientX: 140, clientY: 602, pointerId: 1 });
+    fireEvent.click(pill);
+    expect(screen.getByRole('button', { name: strings.quickShow })).toBeTruthy();
+    expect(screen.queryByRole('group', { name: strings.quickTitle })).toBeNull();
+  });
+
   it('"Dostosuj": at most 8 on the card; the rest cannot be turned on until one is off', () => {
     openPreview();
     editPage();

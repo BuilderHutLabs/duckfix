@@ -468,6 +468,8 @@ export const de: Strings = {
   stampTitle: 'Stempel',
   quickTitle: 'Schnell einfügen',
   quickFold: 'Schnell einfügen einklappen',
+  quickTuck: 'An den Rand schieben',
+  quickShow: 'Schnell einfügen zeigen',
   quickCustomize: 'Anpassen',
   quickMark: 'Zeichen',
   quickStamp: 'Stempel',

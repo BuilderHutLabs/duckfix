@@ -474,6 +474,8 @@ export const es: Strings = {
   stampTitle: 'Sellos',
   quickTitle: 'Insertar rápido',
   quickFold: 'Plegar Insertar rápido',
+  quickTuck: 'Ocultar en el borde',
+  quickShow: 'Mostrar Insertar rápido',
   quickCustomize: 'Personalizar',
   quickMark: 'Marca',
   quickStamp: 'Sello',

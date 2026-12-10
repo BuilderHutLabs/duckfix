@@ -45,6 +45,8 @@ export interface QuickConfig {
   custom: Array<{ id: string; text: string }>;
   /** The card was left open last time. */
   open: boolean;
+  /** Tucked to the left edge as a small tab (it hid what was under it). */
+  tucked?: boolean;
   /** The NEW_ITEMS already offered (put on the card once; turned off later, they stay off). */
   offered?: string[];
 }

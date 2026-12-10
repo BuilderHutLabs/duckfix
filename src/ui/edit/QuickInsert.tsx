@@ -127,13 +127,36 @@ export function QuickInsert({ onPick }: { onPick(i: QuickItem): void }) {
 
   const card = useRef<HTMLDivElement>(null);
 
-  /** A finger pulling the pill up opens the card (it may leave the small pill on the way). */
-  const pullUp = (e: ReactPointerEvent<HTMLElement>) => {
+  /** Tucked to the left edge (or back): remembered, like the card left open. */
+  const setTucked = (tucked: boolean) => change({ ...cfg, tucked, open: false });
+  /** A drag just tucked or showed it: the click that ends the drag does not open the card. */
+  const dragged = useRef(false);
+
+  /**
+   * A finger on the pill: pulled up, the card opens; pushed left, the pill tucks away to the left
+   * edge. On the tab: pushed right, the pill comes back.
+   */
+  const pillDrag = (from: 'pill' | 'tab') => (e: ReactPointerEvent<HTMLElement>) => {
+    const x0 = e.clientX;
     const y0 = e.clientY;
+    dragged.current = false;
     const move = (ev: PointerEvent) => {
-      if (ev.clientY - y0 < -16) {
+      const dx = ev.clientX - x0;
+      const dy = ev.clientY - y0;
+      if (from === 'pill' && dy < -16 && Math.abs(dy) > Math.abs(dx)) {
         stop();
+        dragged.current = true;
         setOpen(true);
+      } else if (from === 'pill' && dx < -36 && Math.abs(dx) > Math.abs(dy)) {
+        stop();
+        dragged.current = true;
+        buzz(6);
+        setTucked(true);
+      } else if (from === 'tab' && dx > 24) {
+        stop();
+        dragged.current = true;
+        buzz(6);
+        setTucked(false);
       }
     };
     const stop = () => {
@@ -144,6 +167,14 @@ export function QuickInsert({ onPick }: { onPick(i: QuickItem): void }) {
     window.addEventListener('pointermove', move);
     window.addEventListener('pointerup', stop);
     window.addEventListener('pointercancel', stop);
+  };
+  /** A click that is not the end of a drag. */
+  const tap = (fn: () => void) => () => {
+    if (dragged.current) {
+      dragged.current = false;
+      return;
+    }
+    fn();
   };
 
   const pullDown = (e: ReactPointerEvent<HTMLElement>) => pullDownToClose(card.current, e, () => setOpen(false));
@@ -188,14 +219,38 @@ export function QuickInsert({ onPick }: { onPick(i: QuickItem): void }) {
             {items.length === 0 && <p className="quick-empty">{strings.quickEmpty}</p>}
           </div>
         </div>
-      ) : (
-        <button type="button" className="quick-pill" onPointerDown={pullUp} onClick={() => setOpen(true)}>
+      ) : cfg.tucked ? (
+        // tucked away: a small tab at the left edge; a tap or a push right brings the pill back
+        <button
+          type="button"
+          className="quick-tab"
+          aria-label={strings.quickShow}
+          title={strings.quickShow}
+          onPointerDown={pillDrag('tab')}
+          onClick={tap(() => setTucked(false))}
+        >
           <Line d={BOLT} size={17} />
-          {strings.quickTitle}
-          <span className="quick-pill-up" aria-hidden="true">
-            ▴
-          </span>
+          <span aria-hidden="true">›</span>
         </button>
+      ) : (
+        <span className="quick-pill-wrap">
+          <button
+            type="button"
+            className="quick-tuck"
+            aria-label={strings.quickTuck}
+            title={strings.quickTuck}
+            onClick={() => setTucked(true)}
+          >
+            ‹
+          </button>
+          <button type="button" className="quick-pill" onPointerDown={pillDrag('pill')} onClick={tap(() => setOpen(true))}>
+            <Line d={BOLT} size={17} />
+            {strings.quickTitle}
+            <span className="quick-pill-up" aria-hidden="true">
+              ▴
+            </span>
+          </button>
+        </span>
       )}
       {/* on <body>: over the whole preview, its zoom panel included */}
       {customizing && createPortal(<QuickCustomize cfg={cfg} onChange={change} onClose={() => setCustomizing(false)} />, document.body)}
