@@ -852,6 +852,7 @@ export const de: Strings = {
   diagPowerFull: 'voll',
   diagPowerLow: 'sparsam (schwächeres Handy)',
   diagPowerDetail: (cores, memory) => `${cores} ${cores === '1' ? 'Kern' : 'Kerne'}, ${memory} Speicher`,
+  diagMemoryAtLeast: (gb) => `mindestens ${gb} GB`,
   diagMemoryNow: 'App-Speicher jetzt',
   diagLast: 'Zuletzt geöffnete Datei',
   diagNothingYet: 'In diesem Besuch wurde noch keine Datei geöffnet.',

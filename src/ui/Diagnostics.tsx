@@ -5,7 +5,7 @@ import { ANALYSIS_MAX_SIDE } from '../pipeline/analyze';
 import { DEFAULT_THRESHOLDS } from '../orientation/policy';
 import { STORAGE_NS } from '../config';
 import { currentLanguage } from '../i18n';
-import { channelOf, iPhoneInBrowser, issuesOf, parseUA, sizeText, type Issue } from '../diagnostics/info';
+import { channelOf, iPhoneInBrowser, issuesOf, parseUA, sizeText, type Issue, type PlatformHints } from '../diagnostics/info';
 import { downloadOffline, hasSimd, offlineFiles, offlineSize, offlineStatus } from '../export/ocrOffline';
 import { isWeakDevice } from './device';
 import { SettingsGroup } from './SettingsRows';
@@ -40,6 +40,8 @@ interface Found {
   ocrMissing?: string[];
   ocrMissingSize?: number;
   simd?: boolean;
+  /** The real system version and model, where Chrome tells them (its user agent says "Android 10"). */
+  hints?: PlatformHints;
 }
 
 const installed = () =>
@@ -62,6 +64,12 @@ async function gather(): Promise<Found> {
     f.updateWaiting = !!(await navigator.serviceWorker?.getRegistration?.())?.waiting;
   } catch {
     // no service worker (developer copy)
+  }
+  try {
+    const uaData = (navigator as { userAgentData?: { getHighEntropyValues(h: string[]): Promise<PlatformHints> } }).userAgentData;
+    f.hints = await uaData?.getHighEntropyValues(['platformVersion', 'model']);
+  } catch {
+    // not given (other browsers): the user agent is read alone
   }
   try {
     f.simd = await hasSimd();
@@ -199,9 +207,9 @@ export function Diagnostics({ onClose }: { onClose(): void }) {
     `${strings.diagLastBackup}: ${lastBackup ? day(lastBackup) : strings.diagNever}`,
     `${strings.diagOcrOffline}: ${found?.ocrMissing === undefined ? strings.diagUnknown : ocrReady ? strings.diagOcrReady(found.ocrFiles ?? 0) : strings.diagOcrMissing(found.ocrMissing.length)}`,
     `${strings.diagSimd}: ${yesNo(found?.simd)}`,
-    `${strings.diagSystem}: ${parseUA(ua)}`,
+    `${strings.diagSystem}: ${parseUA(ua, found?.hints)}`,
     `${strings.diagScreen}: ${strings.diagScreenValue(screen.width, screen.height, String(window.devicePixelRatio || 1))}`,
-    `${strings.diagPower}: ${isWeakDevice() ? strings.diagPowerLow : strings.diagPowerFull} (${nav.hardwareConcurrency ?? '?'} / ${nav.deviceMemory ?? '?'} GB)`,
+    `${strings.diagPower}: ${isWeakDevice() ? strings.diagPowerLow : strings.diagPowerFull} (${nav.hardwareConcurrency ?? '?'} / ${nav.deviceMemory ? strings.diagMemoryAtLeast(nav.deviceMemory) : '?'})`,
     `${strings.afterOpening}: ${switches.join(', ') || strings.diagNone}`,
     `${strings.theme}: ${themeName} · ${paletteName} · ${sizeName} · ${lang}`,
     '',
@@ -327,7 +335,7 @@ export function Diagnostics({ onClose }: { onClose(): void }) {
         </SettingsGroup>
 
         <SettingsGroup title={strings.diagDevice}>
-          <Row label={strings.diagSystem} value={parseUA(ua)} />
+          <Row label={strings.diagSystem} value={parseUA(ua, found?.hints)} />
           <Row
             label={strings.diagScreen}
             value={strings.diagScreenValue(
@@ -340,7 +348,10 @@ export function Diagnostics({ onClose }: { onClose(): void }) {
             label={strings.diagPower}
             sub={
               nav.hardwareConcurrency
-                ? strings.diagPowerDetail(String(nav.hardwareConcurrency), nav.deviceMemory ? `${nav.deviceMemory} GB` : '?')
+                ? strings.diagPowerDetail(
+                    String(nav.hardwareConcurrency),
+                    nav.deviceMemory ? strings.diagMemoryAtLeast(nav.deviceMemory) : '?',
+                  )
                 : undefined
             }
             value={isWeakDevice() ? strings.diagPowerLow : strings.diagPowerFull}

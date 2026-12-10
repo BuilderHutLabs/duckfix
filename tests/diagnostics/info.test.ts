@@ -42,4 +42,15 @@ describe('Diagnostyka: what is shown', () => {
     expect(iPhoneInBrowser(IPHONE_SAFARI, true)).toBe(false);
     expect(iPhoneInBrowser(ANDROID_CHROME, false)).toBe(false);
   });
+
+  it('Chrome freezes "Android 10" in its user agent: the real version and model come from its hints', () => {
+    const frozen = 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Mobile Safari/537.36';
+    expect(parseUA(frozen)).toBe('Android 10 · Chrome 158');
+    expect(parseUA(frozen, { platform: 'Android', platformVersion: '15.0.0', model: 'SM-S921B' })).toBe(
+      'Android 15 (SM-S921B) · Chrome 158',
+    );
+    expect(parseUA(WINDOWS_EDGE, { platform: 'Windows', platformVersion: '15.0.0' })).toBe('Windows 11 · Edge 158');
+    expect(parseUA(WINDOWS_EDGE, { platform: 'Windows', platformVersion: '10.0.0' })).toBe('Windows 10 · Edge 158');
+    expect(parseUA(IPHONE_SAFARI, {})).toBe('iOS 18.2 · Safari 18.2'); // no hints there: as before
+  });
 });

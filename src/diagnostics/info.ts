@@ -3,8 +3,29 @@
  * Plain values here (gathered by the screen), small pure helpers to read them.
  */
 
-/** The phone's system and browser, readable ("Android 15 · Chrome 158"), from its user agent. */
-export function parseUA(ua: string): string {
+/** What Chrome tells on request (its "client hints"): the real system version and the phone model. */
+export interface PlatformHints {
+  platform?: string;
+  platformVersion?: string;
+  model?: string;
+}
+
+/** The system from the hints, where they say more than the user agent (Chrome freezes "Android 10" there). */
+function osFromHints(h: PlatformHints | undefined): string | null {
+  const major = Number(h?.platformVersion?.split('.')[0]);
+  if (!h?.platform || !Number.isFinite(major) || !h.platformVersion) return null;
+  const model = h.model ? ` (${h.model})` : '';
+  if (h.platform === 'Android') return `Android ${major}${model}`;
+  if (h.platform === 'Windows') return major >= 13 ? 'Windows 11' : 'Windows 10';
+  if (h.platform === 'macOS') return `macOS ${major}`;
+  return null;
+}
+
+/**
+ * The phone's system and browser, readable ("Android 15 · Chrome 158"), from its user agent and,
+ * where Chrome gives them, its hints (the real Android version and the model).
+ */
+export function parseUA(ua: string, hints?: PlatformHints): string {
   const os =
     ua.match(/Android (\d+(?:\.\d+)?)/)?.[1] !== undefined
       ? `Android ${ua.match(/Android (\d+(?:\.\d+)?)/)![1]}`
@@ -29,7 +50,7 @@ export function parseUA(ua: string): string {
     if (/Safari\//.test(ua) && m(/Version\/(\d+(?:\.\d+)?)/)) return `Safari ${m(/Version\/(\d+(?:\.\d+)?)/)}`;
     return '';
   })();
-  return [os, browser].filter(Boolean).join(' · ') || ua.slice(0, 60);
+  return [osFromHints(hints) ?? os, browser].filter(Boolean).join(' · ') || ua.slice(0, 60);
 }
 
 /** Which app this is: the test link, the live one, or a developer's own copy. */
