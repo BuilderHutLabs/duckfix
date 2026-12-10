@@ -290,8 +290,15 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
   let notKeptId: string | null = null;
   /** Closing that document was already warned about once: the next close means it. */
   let closeWarnedId: string | null = null;
+  /** The browser was asked (once a visit) to keep the documents for good. */
+  let keepAsked = false;
   const keptOk = (id: string) => () => {
     if (notKeptId === id) notKeptId = null;
+    // something worth keeping is kept: from now on the browser should not clear it by itself
+    if (!keepAsked) {
+      keepAsked = true;
+      void deps.keepStorage?.().catch(() => {});
+    }
   };
   /** Says at once that the work is not kept; saving the PDF still works. */
   const keptFailed = (id: string) => () => {

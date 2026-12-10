@@ -5,7 +5,7 @@ import { useAppStore } from './store';
 import { useBackLayer } from './backStack';
 import { strings } from './strings';
 import { SettingsSheet } from './SettingsBody';
-import { SignatureSheet } from './SignatureSheet';
+import { MySignatures } from './MySignatures';
 import { OwnStampsSheet } from './OwnStampsSheet';
 import { ToolGrid } from './ToolGrid';
 import type { Tool } from './store';
@@ -207,8 +207,7 @@ export function MoreMenu() {
       />
       {/* on <body>: the top bar's backdrop-filter would otherwise pin the fixed sheet to the bar */}
       {settingsOpen && <SettingsSheet onClose={() => setSettingsOpen(false)} />}
-      {signatureOpen &&
-        createPortal(<SignatureSheet onClose={() => setSignatureOpen(false)} onSaved={() => setSignatureOpen(false)} />, document.body)}
+      {signatureOpen && createPortal(<MySignatures onClose={() => setSignatureOpen(false)} />, document.body)}
       {stampsOpen && createPortal(<OwnStampsSheet onClose={() => setStampsOpen(false)} />, document.body)}
     </div>
   );

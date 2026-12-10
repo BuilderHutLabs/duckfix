@@ -2,7 +2,7 @@ import { SettingsSheet } from './SettingsBody';
 import { useState } from 'react';
 import { isFlagged, useAppStore } from './store';
 import { strings } from './strings';
-import { IconClose, IconFilter, IconGear, IconRedo, IconUndo } from './icons';
+import { IconCheck, IconClose, IconFilter, IconGear, IconRedo, IconUndo } from './icons';
 import { MoreMenu } from './MoreMenu';
 import { Ticker } from './Ticker';
 import { GuardButton } from './GuardButton';
@@ -10,6 +10,8 @@ import { GuardButton } from './GuardButton';
 export function Toolbar() {
   const s = useAppStore();
   const flagged = s.doc.pages.filter(isFlagged).length;
+  /** Some page was looked at after opening (turning, straightening, blank pages). */
+  const checked = s.doc.pages.some((p) => p.analyzed);
 
   if (s.selecting) {
     const shown = s.filterFlagged ? flagged : s.doc.pages.length;
@@ -70,23 +72,27 @@ export function Toolbar() {
       <button type="button" className="btn btn-icon" aria-label={strings.close} title={strings.close} onClick={() => s.goHome()}>
         <IconClose />
       </button>
-      {flagged > 0 ? (
-        // the flagged pages alone, in Obróć: a tap fixes one
-        <button
-          type="button"
-          className={capsuleClass}
-          aria-label={`${strings.toCheck(flagged)}. ${strings.showOnlyFlagged}`}
-          title={strings.showOnlyFlagged}
-          onClick={() => s.startRotating(true)}
-        >
-          <IconFilter />
-          <Ticker className="capsule-text" text={strings.toCheckShort(flagged)} />
-        </button>
-      ) : (
-        <span className={capsuleClass}>
-          <Ticker className="capsule-text" text={strings.toCheckShort(flagged)} />
-        </span>
-      )}
+      {
+        flagged > 0 ? (
+          // the flagged pages alone, in Obróć: a tap fixes one
+          <button
+            type="button"
+            className={capsuleClass}
+            aria-label={`${strings.toCheck(flagged)}. ${strings.showOnlyFlagged}`}
+            title={strings.showOnlyFlagged}
+            onClick={() => s.startRotating(true)}
+          >
+            <IconFilter />
+            <Ticker className="capsule-text" text={strings.toCheckShort(flagged)} />
+          </button>
+        ) : checked ? (
+          // looked at and nothing to check: said plainly (not "0 do sprawdzenia")
+          <span className="capsule ok">
+            <IconCheck size={16} />
+            <Ticker className="capsule-text" text={strings.allChecked} />
+          </span>
+        ) : null /* not looked at (the three switches are off): nothing to say */
+      }
       <span className="toolbar-spacer" />
       <GuardButton className="btn btn-icon" aria-label={strings.undo} title={strings.undo} can={s.canUndo} onRun={s.undo}>
         <IconUndo />

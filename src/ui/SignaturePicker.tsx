@@ -21,7 +21,8 @@ export function SignaturePicker({
   onCity,
 }: {
   items: StoredSignature[];
-  onPick(s: StoredSignature): void;
+  /** Puts it on the page; missing in "Moje podpisy" from the ⋯ menu (there they are only kept). */
+  onPick?(s: StoredSignature): void;
   /** Missing when the document has one page. */
   onAllPages?(s: StoredSignature): void;
   onNew(kind: SignatureKind): void;
@@ -57,10 +58,17 @@ export function SignaturePicker({
         <div className="sig-grid">
           {items.map((s) => (
             <div key={s.id} className="sig-tile">
-              <button type="button" className="sig-pick" aria-label={label(s)} onClick={() => onPick(s)}>
-                <img src={s.src} alt="" />
-                <span aria-hidden="true">{label(s)}</span>
-              </button>
+              {onPick ? (
+                <button type="button" className="sig-pick" aria-label={label(s)} onClick={() => onPick(s)}>
+                  <img src={s.src} alt="" />
+                  <span aria-hidden="true">{label(s)}</span>
+                </button>
+              ) : (
+                <div className="sig-pick" role="img" aria-label={label(s)}>
+                  <img src={s.src} alt="" />
+                  <span aria-hidden="true">{label(s)}</span>
+                </div>
+              )}
               <button
                 type="button"
                 className="sig-remove"

@@ -168,7 +168,23 @@ describe('signature', () => {
     expect(black.getAttribute('aria-pressed')).toBe('true');
   });
 
-  it('"Mój podpis" from the ⋯ menu opens over the whole screen, not inside the blurred top bar', () => {
+  it('"Moje podpisy" from the ⋯ menu: the saved ones to keep or remove, new ones added, the place-and-date switch; nothing put on a page', () => {
+    addSignature(SIG, 'signature');
+    const store = createAppStore(fakeDeps());
+    store.load(docWithFlags(1), [source]);
+    render(<App store={store} />);
+    fireEvent.click(screen.getByRole('button', { name: strings.moreDoc }));
+    fireEvent.click(screen.getByRole('button', { name: strings.mySignature }));
+    const list = screen.getByRole('dialog', { name: strings.signaturesTitle });
+    expect(within(list).getByRole('img', { name: strings.signatureLabel })).toBeTruthy();
+    expect(within(list).queryByRole('button', { name: strings.signatureLabel })).toBeNull(); // not put anywhere from here
+    expect(within(list).getByRole('checkbox', { name: strings.signDateRow })).toBeTruthy();
+    fireEvent.click(within(list).getByRole('button', { name: strings.signatureNew }));
+    expect(screen.getByRole('dialog', { name: strings.signatureTitle })).toBeTruthy();
+    expect(store.getState().doc.pages[0].stamps ?? []).toHaveLength(0);
+  });
+
+  it('"Moje podpisy" with none saved yet opens the drawing of the first one, over the whole screen, not inside the blurred top bar', () => {
     const store = createAppStore(fakeDeps());
     store.load(docWithFlags(1), [source]);
     const { container } = render(<App store={store} />);

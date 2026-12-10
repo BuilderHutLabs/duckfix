@@ -999,3 +999,11 @@ button.ios-row:disabled {
     animation: none;
   }
 }
+
+/* the editor's top bar: pages looked at, nothing to check */
+.capsule.ok {
+  color: var(--text-2);
+}
+.capsule.ok svg {
+  color: var(--accent);
+}

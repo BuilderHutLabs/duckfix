@@ -13,6 +13,7 @@ import { browserOverlay, browserRasterizer, pageShape } from '../export/rasteriz
 import { canShareFiles, downloadFile, prefersShareSheet, shareOrDownload } from '../export/share';
 import { indexedDbLibrary, type DocLibrary } from '../storage/library';
 import { docThumbnail } from '../storage/docThumb';
+import { keepStorage } from '../storage/persist';
 
 /*
  * What the store needs from the outside world (files, PDF, text recognition, storage), so tests can
@@ -65,6 +66,8 @@ export interface StoreDeps {
   library: DocLibrary | null;
   /** Small picture of a page for the list. */
   docThumb(page: Page, source: SourceFile): Promise<string | null>;
+  /** Asks the browser to keep the documents (not cleared when the phone is short of room). */
+  keepStorage?(): Promise<boolean>;
 }
 
 function browserStorage(): StorageLike | null {
@@ -116,5 +119,6 @@ export function browserDeps(): StoreDeps {
     storage: browserStorage(),
     library: indexedDbLibrary,
     docThumb: docThumbnail,
+    keepStorage: () => keepStorage(),
   };
 }
