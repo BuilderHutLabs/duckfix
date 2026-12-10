@@ -1007,3 +1007,15 @@ button.ios-row:disabled {
 .capsule.ok svg {
   color: var(--accent);
 }
+
+/* a sheet's buttons: the main one (Zapisz, "… i zapisz") gets the room it needs on one line */
+.sheet-actions .btn-primary {
+  flex: 1.7 1 auto;
+  white-space: nowrap;
+  padding-left: 12px;
+  padding-right: 12px;
+}
+.sheet-actions .btn:not(.btn-primary) {
+  flex: 1 1 0;
+  min-width: 0;
+}

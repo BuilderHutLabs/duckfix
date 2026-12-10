@@ -123,7 +123,7 @@ describe('editor tools: swipe down and Back put things away layer by layer', () 
     expect(screen.getByRole('button', { name: strings.toolsMore }).getAttribute('aria-pressed')).toBe('false');
   });
 
-  it('Back: the "Więcej" tiles first, then the chosen tool, then the preview', () => {
+  it('Back: the "Więcej" tiles first, then the chosen tool, then Edytuj, then the preview', () => {
     const store = openEditor();
     fireEvent.click(screen.getByRole('button', { name: strings.toolWrite }));
     fireEvent.click(screen.getByRole('button', { name: strings.toolsMore }));
@@ -132,6 +132,9 @@ describe('editor tools: swipe down and Back put things away layer by layer', () 
     expect(screen.getByRole('button', { name: strings.toolWrite }).getAttribute('aria-pressed')).toBe('true');
     back();
     expect(screen.getByRole('button', { name: strings.toolWrite }).getAttribute('aria-pressed')).toBe('false');
+    expect(store.getState().previewId).toBe('p1');
+    back(); // Edytuj ends (kept, as Gotowe); the page is still shown
+    expect(screen.queryByRole('button', { name: strings.editDone })).toBeNull();
     expect(store.getState().previewId).toBe('p1');
     back();
     expect(store.getState().previewId).toBeNull();

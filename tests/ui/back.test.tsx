@@ -40,6 +40,38 @@ describe('Wstecz (the phone’s Back)', () => {
   });
   afterEach(() => vi.restoreAllMocks());
 
+  it('in Edytuj, Esc (as the phone’s Back) goes one step at a time: the tool, then Edytuj (kept, as Gotowe), then the preview', async () => {
+    const store = openDoc();
+    act(() => store.openPreview('p1'));
+    vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 1000); // past the preview's ghost-tap guard
+    fireEvent.click(screen.getByRole('button', { name: strings.edit }));
+    fireEvent.click(screen.getByRole('button', { name: strings.groupDraw }));
+    fireEvent.click(screen.getByRole('button', { name: strings.toolPen }));
+    const pen = () => screen.queryByRole('button', { name: strings.toolPen, pressed: true });
+    expect(pen()).not.toBeNull();
+    const esc = () => fireEvent.keyDown(document, { key: 'Escape' });
+    esc(); // the pen is put down; still in Edytuj
+    await waitFor(() => expect(pen()).toBeNull());
+    expect(screen.getByRole('button', { name: strings.editDone })).toBeTruthy();
+    await act(() => new Promise((r) => setTimeout(r, 10))); // the tool's step is taken away
+    esc(); // Edytuj ends; the page is still shown
+    await waitFor(() => expect(screen.queryByRole('button', { name: strings.editDone })).toBeNull());
+    expect(screen.getByRole('dialog', { name: strings.preview(1) })).toBeTruthy();
+    esc(); // the preview closes
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: strings.preview(1) })).toBeNull());
+  });
+
+  it('Back in Edytuj (no tool chosen) ends Edytuj, not the preview', async () => {
+    const store = openDoc();
+    act(() => store.openPreview('p1'));
+    vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 1000);
+    fireEvent.click(screen.getByRole('button', { name: strings.edit }));
+    expect(screen.getByRole('button', { name: strings.editDone })).toBeTruthy();
+    back();
+    await waitFor(() => expect(screen.queryByRole('button', { name: strings.editDone })).toBeNull());
+    expect(screen.getByRole('dialog', { name: strings.preview(1) })).toBeTruthy();
+  });
+
   it('closes an open sheet first; the document stays', () => {
     openDoc();
     fireEvent.click(screen.getByRole('button', { name: strings.save }));

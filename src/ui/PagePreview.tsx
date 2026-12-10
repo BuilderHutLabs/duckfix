@@ -70,7 +70,7 @@ import { loadMyData, setMyData } from './TemplateSheet';
 import { SignaturePicker } from './SignaturePicker';
 import { StampDateSheet, StampPicker, isDated, type PickedStamp } from './StampPicker';
 import { QrSheet } from './QrSheet';
-import { useBackLayer } from './backStack';
+import { stepBack, useBackLayer } from './backStack';
 import { isWeakDevice } from './device';
 import { fromIsoDay } from '../edit/stamps';
 import { stampImage } from '../edit/stampImage';
@@ -457,6 +457,10 @@ export function PagePreview({ pageIds, render = renderNow, cache }: Props) {
   }, [open]);
 
   useBackLayer(open, closeToThumb); // the phone's Back closes the preview
+  /** Leaving Edytuj (as Gotowe: what was done stays); set below, where it is defined. */
+  const leaveEditRef = useRef<() => void>(() => {});
+  // the phone's Back (and Esc) in Edytuj: first the tool, then Więcej, then Edytuj itself, then the preview
+  useBackLayer(open && editing, () => leaveEditRef.current());
 
   useEffect(() => {
     if (!open) return;
@@ -464,8 +468,11 @@ export function PagePreview({ pageIds, render = renderNow, cache }: Props) {
       // typing (a text field, a sheet's input): the keys are the field's, never "next page" or "close"
       const t = e.target as HTMLElement | null;
       if (e.defaultPrevented || (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)))) return;
-      if (e.key === 'Escape') closeToThumb();
-      else if (e.key === 'ArrowLeft' && prevId) slideToRef.current(prevId, -1);
+      if (e.key === 'Escape') {
+        // a sheet over the preview closes itself; otherwise one step back, as the phone's Back
+        if (document.querySelector('.sheet-backdrop')) return;
+        if (!stepBack()) closeToThumb();
+      } else if (e.key === 'ArrowLeft' && prevId) slideToRef.current(prevId, -1);
       else if (e.key === 'ArrowRight' && nextId) slideToRef.current(nextId, 1);
     };
     document.addEventListener('keydown', onKey);
@@ -971,6 +978,7 @@ export function PagePreview({ pageIds, render = renderNow, cache }: Props) {
     setSelectedId(null);
     if (changed) settle();
   };
+  leaveEditRef.current = leaveEdit;
   /**
    * Gotowe after a change: the page gives a short soft press, as if what was added were printed on
    * it; it is part of the page now, no longer something lying on top.

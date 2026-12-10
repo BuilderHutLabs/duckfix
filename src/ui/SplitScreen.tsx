@@ -7,8 +7,8 @@ import { useThumb } from './useThumb';
 import { useBackLayer } from './backStack';
 import { cutsFor, partsOf, type SplitMode } from './splitParts';
 
-/** One colour per part, in turn. */
-const PART_COLORS = ['#2f80ed', '#e8590c', '#2b9a66', '#9b51e0', '#d6336c', '#0c8599'];
+/** One colour per part, in turn: the app's own accent first, then clearly different ones. */
+const PART_COLORS = ['var(--accent)', '#2f80ed', '#2b9a66', '#9b51e0', '#d6336c', '#0c8599'];
 const partColor = (n: number) => PART_COLORS[n % PART_COLORS.length];
 
 const Scissors = () => (
@@ -28,11 +28,15 @@ const Scissors = () => (
   </svg>
 );
 
-function SplitThumb({ page, number, part, cache }: { page: Page; number: number; part: number; cache: ThumbnailCache }) {
+function SplitThumb({ page, number, part, cache }: { page: Page; number: number; part: number | null; cache: ThumbnailCache }) {
   const s = useAppStore();
   const thumb = useThumb(cache, page, s.sources.get(page.source.fileId));
   return (
-    <div className="thumb split-thumb" style={{ ['--c' as string]: partColor(part) }}>
+    // not cut yet (part null): a plain page, no colour and no part number
+    <div
+      className={part === null ? 'thumb split-thumb whole' : 'thumb split-thumb'}
+      style={part === null ? undefined : { ['--c' as string]: partColor(part) }}
+    >
       <div className="thumb-box">
         {thumb?.status === 'ready' ? (
           <img
@@ -49,9 +53,11 @@ function SplitThumb({ page, number, part, cache }: { page: Page; number: number;
       <span className="thumb-number" aria-hidden="true">
         {number}
       </span>
-      <span className="split-part-tag" aria-hidden="true">
-        {part + 1}
-      </span>
+      {part !== null && (
+        <span className="split-part-tag" aria-hidden="true">
+          {part + 1}
+        </span>
+      )}
     </div>
   );
 }
@@ -69,6 +75,16 @@ export function SplitScreen() {
   useEffect(() => () => cache.clear(), [cache]);
   useEffect(() => cache.retain(new Set(s.doc.pages.map((p) => p.id))), [cache, s.doc]);
   useBackLayer(true, s.endTool);
+  // Esc on a computer closes it, as the ✕ (a sheet over it closes itself first)
+  const endTool = s.endTool;
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || e.defaultPrevented || document.querySelector('.sheet-backdrop')) return;
+      endTool();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [endTool]);
 
   const pages = s.doc.pages;
   const n = pages.length;
@@ -176,7 +192,7 @@ export function SplitScreen() {
                   </span>
                 </button>
               )}
-              <SplitThumb page={page} number={i + 1} part={partAt.get(i) ?? 0} cache={cache} />
+              <SplitThumb page={page} number={i + 1} part={ready ? (partAt.get(i) ?? 0) : null} cache={cache} />
             </div>
           ))}
         </div>

@@ -221,6 +221,10 @@
   border-color: var(--c);
   cursor: default;
 }
+/* not cut yet: plain pages, no part colours */
+.split-thumb.whole {
+  border-color: transparent;
+}
 .split-part-tag {
   position: absolute;
   right: 8px;
@@ -1389,4 +1393,3 @@
   background: var(--accent);
   transition: width 0.3s ease;
 }
-

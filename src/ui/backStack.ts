@@ -85,3 +85,15 @@ export function useBackLayer(active: boolean, close: () => boolean | void): void
     };
   }, [active]);
 }
+
+/**
+ * Esc on a computer: the same as the phone's Back, the layer on top closes (a tool, "Więcej", Edytuj,
+ * then the preview), one step at a time. True when there was a layer.
+ */
+export function stepBack(): boolean {
+  const top = stack[stack.length - 1];
+  if (!top) return false;
+  // closed: its useBackLayer turns inactive and takes its history step away itself
+  top.close();
+  return true;
+}

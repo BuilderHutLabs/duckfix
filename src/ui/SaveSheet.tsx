@@ -122,15 +122,23 @@ export function SaveSheet() {
     return () => window.removeEventListener('keydown', onKey);
   }, [s]);
 
-  const title = tool
-    ? { compress: strings.compressTitle, encrypt: strings.encryptTitle, split: strings.splitTitle, convert: strings.convertTitle }[
-        tool as 'compress'
-      ]
-    : strings.saveOptions;
+  /** "Konwertuj" of a PDF (as "Zapisz jako JPG" in the ⋯ menu): only pictures make sense, no PDF / JPG choice. */
+  const jpgOnly = tool === 'convert' && [...s.sources.values()].every((f) => f.type === 'pdf');
+  const title = jpgOnly
+    ? strings.toolToJpg
+    : tool
+      ? { compress: strings.compressTitle, encrypt: strings.encryptTitle, split: strings.splitTitle, convert: strings.convertTitle }[
+          tool as 'compress'
+        ]
+      : strings.saveOptions;
   const goLabel =
-    tool && !some
-      ? { compress: strings.compressGo, encrypt: strings.encryptGo, split: strings.splitGo, convert: strings.convertGo }[tool as 'compress']
-      : null;
+    jpgOnly && !some
+      ? strings.toJpgGo
+      : tool && !some
+        ? { compress: strings.compressGo, encrypt: strings.encryptGo, split: strings.splitGo, convert: strings.convertGo }[
+            tool as 'compress'
+          ]
+        : null;
   /** The document's size now (its files as they came), for "Kompresuj". */
   const sizeNow = [...s.sources.values()].reduce((n, f) => n + f.blob.size, 0);
 
@@ -234,7 +242,12 @@ export function SaveSheet() {
             </span>
           </span>
         </label>
-        {tool === 'convert' && (
+        {tool === 'convert' && jpgOnly && (
+          <div className="sheet-field">
+            <span className="sheet-option-hint">{strings.convertJpgHint}</span>
+          </div>
+        )}
+        {tool === 'convert' && !jpgOnly && (
           <div className="sheet-field">
             <div className="segmented sheet-format" role="group" aria-label={strings.convertTitle}>
               {(

@@ -92,6 +92,21 @@ describe('Podziel: scissors between pages', () => {
     expect(go().disabled).toBe(true);
   });
 
+  it('not cut yet: plain pages, no part colours or numbers; once cut, each part has its colour (the first the app accent)', () => {
+    splitting();
+    expect(region().querySelectorAll('.split-part-tag')).toHaveLength(0);
+    expect(region().querySelectorAll('.split-thumb.whole')).toHaveLength(5);
+    fireEvent.click(within(region()).getByRole('button', { name: strings.splitCut(3) }));
+    expect(region().querySelectorAll('.split-part-tag')).toHaveLength(5);
+    expect((region().querySelector('.split-thumb') as HTMLElement).style.getPropertyValue('--c')).toBe('var(--accent)');
+  });
+
+  it('Esc leaves Podziel too (as ✕)', () => {
+    const store = splitting();
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(store.getState().tool).toBeNull();
+  });
+
   it('✕ leaves Podziel for the editor', () => {
     const store = splitting();
     fireEvent.click(within(region()).getByRole('button', { name: strings.close }));

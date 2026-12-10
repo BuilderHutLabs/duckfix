@@ -61,7 +61,7 @@ export function OwnStampsSheet({ onClose }: { onClose(): void }) {
             ))}
           </div>
         )}
-        <p className="settings-hint">{strings.signatureLocal}</p>
+        <p className="settings-hint">{strings.stampLocal}</p>
         <button type="button" className="btn stamp-own-add" onClick={() => setAdding(true)}>
           {strings.stampOwnAdd}
         </button>

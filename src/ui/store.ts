@@ -674,8 +674,10 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
       } else if (tool === 'redact') {
         set({ tool, selecting: false, rotating: false });
       } else if (tool === 'sign') {
-        // "Podpisz": straight onto the last page (where signatures go), with the signature ready
-        const last = history.present.pages[history.present.pages.length - 1];
+        // "Podpisz": straight onto the last page (where signatures go), with the signature ready; a
+        // blank sheet at the end ("Pusta?") is not where one signs: the last page with something on it
+        const pages = history.present.pages;
+        const last = [...pages].reverse().find((p) => !p.flags.includes('blank')) ?? pages[pages.length - 1];
         set({ tool: null, previewId: last.id, previewTool: 'sign', signFlow: true });
       } else if (tool === 'fix') {
         // the pages are being fixed: the result is told when they are done

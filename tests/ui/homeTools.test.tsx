@@ -84,6 +84,14 @@ describe('Zamaż dane and Podpisz', () => {
     act(() => store.closePreview());
     expect(store.getState().saveSheetOpen).toBe(true);
   });
+
+  it('Podpisz skips blank sheets at the end: the last page with something on it', () => {
+    const store = createAppStore(fakeDeps());
+    render(<App store={store} />);
+    act(() => store.load(docWithFlags(4, { 2: ['blank'], 3: ['blank'] }), [source]));
+    act(() => store.runTool('sign'));
+    expect(store.getState().previewId).toBe('p2');
+  });
 });
 
 describe('Zamaż dane on a PDF with text', () => {

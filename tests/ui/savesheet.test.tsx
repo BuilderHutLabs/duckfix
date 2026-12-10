@@ -513,12 +513,21 @@ describe('PDF tools in the save sheet: only their part of it', () => {
     expect(vi.mocked(deps.download).mock.calls.map((c) => c[0].name)).toEqual(['skan 1.pdf', 'skan 2.pdf']);
   });
 
-  it('Konwertuj: a PDF becomes JPG pictures (Na JPG chosen for a PDF)', async () => {
+  it('Konwertuj of a PDF is "Zapisz jako JPG": pictures only, no PDF / JPG choice', async () => {
     const { deps } = open('convert');
-    expect(sheet().getAttribute('aria-label')).toBe(strings.convertTitle);
-    expect(screen.getByRole('button', { name: strings.convertToJpg }).getAttribute('aria-pressed')).toBe('true');
-    fireEvent.click(screen.getByRole('button', { name: strings.convertGo }));
+    expect(sheet().getAttribute('aria-label')).toBe(strings.toolToJpg);
+    expect(screen.queryByRole('button', { name: strings.convertToPdf })).toBeNull();
+    expect(screen.getByText(strings.convertJpgHint)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: strings.toJpgGo }));
     await waitFor(() => expect(deps.exportImages).toHaveBeenCalled());
+  });
+
+  it('Konwertuj of photos still offers both: pictures become a PDF, or stay pictures', () => {
+    const { store } = setup({}, { ...source, type: 'image' as const, name: 'zdjecie.jpg' });
+    act(() => store.runTool('convert'));
+    expect(sheet().getAttribute('aria-label')).toBe(strings.convertTitle);
+    expect(screen.getByRole('button', { name: strings.convertToPdf }).getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByRole('button', { name: strings.convertGo })).toBeTruthy();
   });
 
   it('no tool: the sheet is as before (all its parts), with "Własny limit" among the sizes', () => {
@@ -535,7 +544,7 @@ describe('PDF tools leave the usual save choices alone', () => {
   it('Konwertuj → JPG does not make the next usual save a JPG', async () => {
     const { deps, store } = setup();
     act(() => store.runTool('convert'));
-    fireEvent.click(screen.getByRole('button', { name: strings.convertGo }));
+    fireEvent.click(screen.getByRole('button', { name: strings.toJpgGo }));
     await waitFor(() => expect(deps.exportImages).toHaveBeenCalled());
     expect(store.getState().exportOptions.format).toBe('pdf');
     fireEvent.click(saveButton());
