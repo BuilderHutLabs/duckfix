@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { storageKey } from '../../config';
 import {
@@ -18,7 +18,7 @@ import {
 import { todayText } from '../../edit/text';
 import { currentLanguage } from '../../i18n';
 import { useBackdropClose } from '../backdrop';
-import { buzz } from '../motion';
+import { buzz, canAnimate } from '../motion';
 import { pullDownToClose } from './pullDown';
 import { strings } from '../strings';
 import { loadMyData, setMyData } from '../TemplateSheet';
@@ -61,6 +61,8 @@ const Line = ({ d, size = 20 }: { d: string; size?: number }) => (
   </svg>
 );
 const BOLT = 'M13 2L4 14h7l-1 8 9-12h-7z';
+const CHEVRON_LEFT = 'M15 6l-6 6 6 6';
+const CHEVRON_RIGHT = 'M9 6l6 6-6 6';
 const ICON: Record<string, string> = {
   date: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',
   initials: 'M3 17c3-6 5-9 6-7s-2 7 0 7 3-5 5-5 1 4 3 4',
@@ -129,6 +131,49 @@ export function QuickInsert({ onPick }: { onPick(i: QuickItem): void }) {
 
   /** Tucked to the left edge (or back): remembered, like the card left open. */
   const setTucked = (tucked: boolean) => change({ ...cfg, tucked, open: false });
+  const pillRef = useRef<HTMLSpanElement>(null);
+  const tabRef = useRef<HTMLButtonElement>(null);
+  /** The pill is coming back out of the edge (it slides out of it once drawn). */
+  const fromEdge = useRef(false);
+  /**
+   * Tucking away: the pill slides off into the left edge, getting smaller and fainter, then the tab
+   * comes out of the edge with a little spring. Back: the tab goes into the edge and the pill slides
+   * out of it to its place. At once when nothing should move.
+   */
+  const tuck = (on: boolean) => {
+    const el = on ? pillRef.current : tabRef.current;
+    if (!canAnimate(el)) return setTucked(on);
+    const r = el.getBoundingClientRect();
+    const a = el.animate(
+      on
+        ? [
+            { transform: 'none', opacity: 1 },
+            { transform: `translateX(${-(r.right + 12)}px) scale(0.86)`, opacity: 0.3 },
+          ]
+        : [{ transform: 'none' }, { transform: 'translateX(-105%)' }],
+      { duration: on ? 260 : 150, easing: 'cubic-bezier(0.55, 0, 0.75, 0.2)', fill: 'forwards' },
+    );
+    const done = () => {
+      fromEdge.current = !on;
+      setTucked(on);
+    };
+    a.onfinish = done;
+    a.oncancel = done;
+  };
+  useLayoutEffect(() => {
+    const el = pillRef.current;
+    if (!fromEdge.current || !el) return;
+    fromEdge.current = false;
+    if (!canAnimate(el)) return;
+    const r = el.getBoundingClientRect();
+    el.animate(
+      [
+        { transform: `translateX(${-(r.right + 12)}px) scale(0.86)`, opacity: 0.3 },
+        { transform: 'none', opacity: 1 },
+      ],
+      { duration: 420, easing: 'cubic-bezier(0.22, 1.25, 0.36, 1)' },
+    );
+  }, [cfg.tucked]);
   /** A drag just tucked or showed it: the click that ends the drag does not open the card. */
   const dragged = useRef(false);
 
@@ -151,12 +196,12 @@ export function QuickInsert({ onPick }: { onPick(i: QuickItem): void }) {
         stop();
         dragged.current = true;
         buzz(6);
-        setTucked(true);
+        tuck(true);
       } else if (from === 'tab' && dx > 24) {
         stop();
         dragged.current = true;
         buzz(6);
-        setTucked(false);
+        tuck(false);
       }
     };
     const stop = () => {
@@ -222,26 +267,22 @@ export function QuickInsert({ onPick }: { onPick(i: QuickItem): void }) {
       ) : cfg.tucked ? (
         // tucked away: a small tab at the left edge; a tap or a push right brings the pill back
         <button
+          ref={tabRef}
           type="button"
           className="quick-tab"
           aria-label={strings.quickShow}
           title={strings.quickShow}
           onPointerDown={pillDrag('tab')}
-          onClick={tap(() => setTucked(false))}
+          onClick={tap(() => tuck(false))}
         >
           <Line d={BOLT} size={17} />
-          <span aria-hidden="true">›</span>
+          <Line d={CHEVRON_RIGHT} size={15} />
         </button>
       ) : (
-        <span className="quick-pill-wrap">
-          <button
-            type="button"
-            className="quick-tuck"
-            aria-label={strings.quickTuck}
-            title={strings.quickTuck}
-            onClick={() => setTucked(true)}
-          >
-            ‹
+        // one pill: ‹ (tuck it away) | ⚡ Szybko wstaw ▴ (open the card)
+        <span ref={pillRef} className="quick-pill-wrap">
+          <button type="button" className="quick-tuck" aria-label={strings.quickTuck} title={strings.quickTuck} onClick={() => tuck(true)}>
+            <Line d={CHEVRON_LEFT} size={15} />
           </button>
           <button type="button" className="quick-pill" onPointerDown={pillDrag('pill')} onClick={tap(() => setOpen(true))}>
             <Line d={BOLT} size={17} />

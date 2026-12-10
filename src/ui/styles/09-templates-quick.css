@@ -924,27 +924,47 @@ button.ios-row:disabled {
 }
 
 /* ---------- "Szybko wstaw" tucked to the left edge ---------- */
+/* one pill: ‹ on its left (tucks it away), a hairline, then ⚡ Szybko wstaw ▴ */
 .quick-pill-wrap {
   display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-/* ‹ beside the pill: tucks it away (so does pushing the pill to the left) */
-.quick-tuck {
-  display: grid;
-  place-items: center;
-  width: 30px;
+  align-items: stretch;
   height: 38px;
-  border: 0;
-  border-radius: 12px;
+  border-radius: 14px;
   background: var(--pv-float);
   box-shadow: 0 6px 18px rgba(90, 60, 20, 0.135);
-  color: var(--pv-text-2);
-  font: inherit;
-  font-size: calc(20px * var(--ts));
-  line-height: 1;
-  cursor: pointer;
   animation: quick-in 0.24s cubic-bezier(0.3, 1.3, 0.5, 1);
+  will-change: transform;
+}
+.quick-pill-wrap .quick-pill {
+  background: none;
+  box-shadow: none;
+  animation: none;
+  padding-left: 12px;
+}
+.quick-tuck {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  padding: 0 0 0 4px;
+  border: 0;
+  border-radius: 14px 0 0 14px;
+  background: none;
+  color: var(--pv-text-2);
+  cursor: pointer;
+}
+.quick-tuck::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  top: 9px;
+  bottom: 9px;
+  width: 1px;
+  background: currentColor;
+  opacity: 0.25;
+}
+.quick-tuck:active {
+  color: var(--accent);
 }
 /* the tab: stuck to the left edge of the screen, small, the same place every time */
 .quick-tab {
@@ -974,7 +994,7 @@ button.ios-row:disabled {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .quick-tuck,
+  .quick-pill-wrap,
   .quick-tab {
     animation: none;
   }
