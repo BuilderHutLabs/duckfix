@@ -45,8 +45,8 @@ export function usePageSwipe(o: Options) {
 
   const onSwipeStart = (e: ReactPointerEvent<HTMLDivElement>) => {
     const t = e.target as Element;
-    // the page, its picture, or a signature on it (in the preview a signature is part of the page)
-    const onPage = t === e.currentTarget || t === o.imgRef.current || !!t.closest?.('.stamp.still');
+    // the page, its picture, or something added on it (in the preview that is part of the page)
+    const onPage = t === e.currentTarget || t === o.imgRef.current || !!t.closest?.('.stamp.still, .mark-item.still');
     if (o.blocked || !e.isPrimary || !onPage) return;
     swipe.current = { x: e.clientX, y: e.clientY, id: e.pointerId, t: Date.now(), sideways: false };
   };

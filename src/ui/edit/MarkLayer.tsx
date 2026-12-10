@@ -184,6 +184,7 @@ export function MarkLayer({
   bubble,
   onEmptyTap,
   words,
+  onOpen,
 }: {
   page: Page;
   rect: PageBox;
@@ -212,6 +213,8 @@ export function MarkLayer({
   onEditText(m: Extract<Mark, { kind: 'text' }>): void;
   /** Panel shown over the selected item (colour, size, duplicate, remove). */
   bubble?(m: Mark): ReactNode;
+  /** The preview (not editing): a tap on something added opens "Edytuj" with it chosen. */
+  onOpen?(id: string): void;
   /** A touch on the page where no drawing is, with no tool chosen (a signature "Pod spód" may lie there). */
   onEmptyTap?(at: { x: number; y: number }): void;
   /** "Na tekście": the words of the page (null while they are still looked for). */
@@ -595,6 +598,21 @@ export function MarkLayer({
                 </>
               )}
             </div>
+          );
+        })}
+      {/* the preview: what was added is part of the page; a tap on it opens Edytuj with it chosen */}
+      {!editing &&
+        onOpen &&
+        marks.map((m) => {
+          const b = hitBox(m);
+          return (
+            <div
+              key={m.id}
+              data-mark={m.id}
+              className="mark-item still"
+              style={{ left: pct(b.x), top: pct(b.y), width: pct(b.w), height: pct(b.h) }}
+              onClick={() => onOpen(m.id)}
+            />
           );
         })}
       {editing && bubble && chosen && !live && (

@@ -995,6 +995,12 @@ export function PagePreview({ pageIds, render = renderNow, cache }: Props) {
     editStart.current = doc;
     setEditing(true);
   };
+  /** The preview: a tap on a signature, a text or a drawing opens "Edytuj" with it chosen. */
+  const openEditOn = (id: string) =>
+    guarded(() => {
+      startEdit();
+      setSelectedId(id);
+    })();
   /** ✕ while editing: leave, taking back what was changed (asked first when there is something). */
   const discardEdit = () => {
     const before = editStart.current;
@@ -1130,6 +1136,7 @@ export function PagePreview({ pageIds, render = renderNow, cache }: Props) {
                     if (under) setSelectedId(under.id);
                   }}
                   onEditText={(m: Extract<Mark, { kind: 'text' }>) => setWriting({ id: m.id, text: m.text })}
+                  onOpen={openEditOn}
                   words={textWords}
                   bubble={(m) =>
                     snap?.id === m.id ? (
@@ -1176,12 +1183,7 @@ export function PagePreview({ pageIds, render = renderNow, cache }: Props) {
                 onSelect={editing ? setSelectedId : undefined}
                 passive={editing && tool !== null && tool !== 'crop'}
                 seeThrough={seeThrough}
-                onOpen={(id) =>
-                  guarded(() => {
-                    startEdit();
-                    setSelectedId(id);
-                  })()
-                }
+                onOpen={openEditOn}
                 bubble={(s) => (
                   <StampBubble
                     key={s.id}

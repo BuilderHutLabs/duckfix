@@ -915,3 +915,10 @@ button.ios-row:disabled {
   cursor: pointer;
   touch-action: none; /* the page swipes and zooms itself, as around it */
 }
+/* the preview: a text, tick or drawing is part of the page too (a tap opens Edytuj with it chosen) */
+.mark-item.still {
+  position: absolute;
+  pointer-events: auto;
+  cursor: pointer;
+  touch-action: none;
+}

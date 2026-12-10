@@ -762,6 +762,18 @@ describe('Edytuj: gumka, grubość, na wszystkie strony, podpis, powiększanie',
     expect(screen.getByRole('button', { name: strings.rotateSignature })).toBeTruthy(); // chosen: its handles
   });
 
+  it('in the preview a text (a date) is part of the page too: a tap opens Edytuj with it chosen', () => {
+    const store = openPreview();
+    act(() =>
+      store.addMark('p1', { id: 'd1', kind: 'text', text: '10.12.2026', color: 'black', size: 2, x: 0.1, y: 0.8, w: 0.2, h: 0.03 }),
+    );
+    expect(screen.queryByRole('button', { name: strings.editDone })).toBeNull();
+    const date = document.querySelector('.mark-item.still[data-mark="d1"]') as HTMLElement;
+    fireEvent.click(date);
+    expect(screen.getByRole('button', { name: strings.editDone })).toBeTruthy(); // in Edytuj
+    expect(document.querySelector('.mark-item.selected[data-mark="d1"]')).not.toBeNull(); // chosen
+  });
+
   it('a signature in Edytuj: handles only when touched; its bubble duplicates it and puts it on all pages', async () => {
     const doc = docWithFlags(2);
     const store = openPreview(doc);
