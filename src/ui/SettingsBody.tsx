@@ -208,8 +208,7 @@ export function SettingsBody({ onDone }: { onDone(): void }) {
     loadBackup,
     busy,
     backupNote,
-    openSaved,
-    canShareFiles,
+    saveBackupFile,
   } = useAppStore();
   const [theme] = useTheme();
   const [palette] = usePalette();
@@ -274,9 +273,9 @@ export function SettingsBody({ onDone }: { onDone(): void }) {
               <div className={`backup-result ${backupNote.kind}`} role="status" aria-label={strings.backupTitle}>
                 <strong>{backupNote.title}</strong>
                 {backupNote.detail && <span>{backupNote.detail}</span>}
-                {backupNote.file && canShareFiles && (
-                  <button type="button" className="btn backup-share" onClick={() => void openSaved(backupNote.file!)}>
-                    {strings.noteShare}
+                {backupNote.kind === 'ready' && backupNote.file && (
+                  <button type="button" className="btn btn-primary backup-share" onClick={() => void saveBackupFile(backupNote.file!)}>
+                    {strings.backupSaveFile}
                   </button>
                 )}
               </div>
@@ -342,6 +341,8 @@ export function SettingsBody({ onDone }: { onDone(): void }) {
  */
 export function SettingsSheet({ onClose }: { onClose(): void }) {
   const backdrop = useBackdropClose(onClose);
+  // a backup loaded new settings: the rows read them anew
+  const { settingsEpoch } = useAppStore();
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
@@ -359,7 +360,7 @@ export function SettingsSheet({ onClose }: { onClose(): void }) {
             {strings.settingsDone}
           </button>
         </div>
-        <SettingsBody onDone={onClose} />
+        <SettingsBody key={settingsEpoch} onDone={onClose} />
       </div>
     </div>,
     document.body,

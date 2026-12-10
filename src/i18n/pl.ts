@@ -765,6 +765,13 @@ export const pl = {
   backupSaved: (n: number, size: string) =>
     `${n} ${plural(n, 'dokument', 'dokumenty', 'dokumentów')} · ${size}. Trzymaj plik w bezpiecznym miejscu.`,
   backupLoadedTitle: 'Kopia wczytana',
+  backupReadyTitle: 'Kopia gotowa do zapisania',
+  backupReady: (n: number, size: string) =>
+    `${n} ${plural(n, 'dokument', 'dokumenty', 'dokumentów')} · ${size}. Dotknij „Zapisz plik” i wybierz, gdzie ją zachować.`,
+  backupSaveFile: 'Zapisz plik',
+  backupPartialTitle: 'Kopia wczytana częściowo',
+  backupPartial: (what: string) => `Nie udało się przywrócić: ${what}. Zwolnij miejsce w telefonie i wczytaj kopię jeszcze raz.`,
+  backupPartWhat: { signatures: 'podpisów i pieczątek', settings: 'części ustawień' } as Record<'signatures' | 'settings', string>,
   backupLoaded: (added: number, skipped: number) =>
     `Dodano ${added} ${plural(added, 'dokument', 'dokumenty', 'dokumentów')}${skipped ? `, ${skipped} już tu ${plural(skipped, 'był', 'były', 'było')}` : ''}.`,
   backupNotOne: 'To nie jest plik kopii DuckFix (.duckfix).',

@@ -168,8 +168,10 @@ export async function restoreBackup(
   lib: DocLibrary,
   storage: StorageLike,
   ns: string,
-): Promise<{ added: number; skipped: number }> {
+): Promise<{ added: number; skipped: number; failed: Array<'signatures' | 'settings'> }> {
   const here = new Set((await lib.list()).map((m) => m.id));
+  /** What could not be put back (full storage): signatures and stamps, or settings. */
+  const failed = new Set<'signatures' | 'settings'>();
   let added = 0;
   let skipped = 0;
   for (const d of data.docs) {
@@ -191,10 +193,11 @@ export async function restoreBackup(
       if (key === 'duckfix-signatures') storage.setItem(k, joinSignatures(storage.getItem(k), value));
       else if (storage.getItem(k) === null) storage.setItem(k, value);
     } catch {
-      // full or blocked storage: the documents are in, a setting is not
+      // full or blocked storage: the documents are in, this is not; said in the note, so it is not lost unseen
+      failed.add(key === 'duckfix-signatures' || key === 'duckfix-signature' ? 'signatures' : 'settings');
     }
   }
-  return { added, skipped };
+  return { added, skipped, failed: [...failed] };
 }
 
 /** "DuckFix kopia 2026-12-09.duckfix" */

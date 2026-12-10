@@ -102,7 +102,7 @@ describe('loading a backup never removes anything', () => {
     const data = await readBackup(writeBackup(await collectBackup(source.lib, memStorage(), '')));
     const here = memLibrary([{ meta: meta('a', { name: 'Zmieniona tutaj' }), s: session([9]) }], [{ id: 'g', name: 'Dom' }]);
     const result = await restoreBackup(data, here.lib, memStorage(), '');
-    expect(result).toEqual({ added: 1, skipped: 1 });
+    expect(result).toEqual({ added: 1, skipped: 1, failed: [] });
     expect(here.map.get('a')!.meta.name).toBe('Zmieniona tutaj');
     expect(here.map.get('b')!.meta.name).toBe('Nowa');
     expect(
@@ -126,5 +126,29 @@ describe('loading a backup never removes anything', () => {
     expect(JSON.parse(storage.getItem('duckfix-signatures')!).map((s: { id: string }) => s.id)).toEqual(['s2', 's3', 's1']);
     expect(storage.getItem('duckfix-palette')).toBe('mint');
     expect(storage.getItem('duckfix-lang')).toBe('en');
+  });
+
+  it('what full storage refused is reported (signatures, settings), not lost unseen', async () => {
+    const data: BackupData = {
+      version: 1,
+      created: 1,
+      docs: [],
+      folders: [],
+      settings: { 'duckfix-signatures': JSON.stringify([sig('s1')]), 'duckfix-palette': 'blue' },
+    };
+    const full = {
+      getItem: () => null,
+      setItem: (k: string) => {
+        if (k === 'duckfix-signatures') throw new DOMException('full', 'QuotaExceededError');
+      },
+    };
+    expect((await restoreBackup(data, memLibrary().lib, full, '')).failed).toEqual(['signatures']);
+    const allFull = {
+      getItem: () => null,
+      setItem: () => {
+        throw new DOMException('full', 'QuotaExceededError');
+      },
+    };
+    expect((await restoreBackup(data, memLibrary().lib, allFull, '')).failed.sort()).toEqual(['settings', 'signatures']);
   });
 });

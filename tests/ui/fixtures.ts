@@ -49,6 +49,9 @@ export function fakeDeps(over: Partial<StoreDeps> = {}): StoreDeps {
     storage: null,
     library: null,
     docThumb: vi.fn(async () => null),
+    // the real one would switch the test page's language and look
+    applySettings: vi.fn(),
+    keepStorage: vi.fn(async () => false),
     ...over,
   };
 }

@@ -758,6 +758,12 @@ export const es: Strings = {
   backupSavedTitle: 'Copia guardada',
   backupSaved: (n, size) => `${n} ${n === 1 ? 'documento' : 'documentos'} · ${size}. Guarda el archivo en un lugar seguro.`,
   backupLoadedTitle: 'Copia cargada',
+  backupReadyTitle: 'Copia lista para guardar',
+  backupReady: (n, size) => `${n} ${n === 1 ? 'documento' : 'documentos'} · ${size}. Toca «Guardar archivo» y elige dónde guardarla.`,
+  backupSaveFile: 'Guardar archivo',
+  backupPartialTitle: 'Copia cargada en parte',
+  backupPartial: (what) => `No se pudo restaurar: ${what}. Libera espacio en el teléfono y vuelve a cargar la copia.`,
+  backupPartWhat: { signatures: 'firmas y sellos', settings: 'parte de los ajustes' },
   backupLoaded: (added, skipped) =>
     `Se ${added === 1 ? 'añadió' : 'añadieron'} ${added} ${added === 1 ? 'documento' : 'documentos'}${skipped ? `, ${skipped} ya estaban` : ''}.`,
   backupNotOne: 'No es un archivo de copia de DuckFix (.duckfix).',

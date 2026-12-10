@@ -75,7 +75,8 @@ export interface AppState {
   canRedo: boolean;
   busy: 'opening' | 'exporting' | 'backup' | null;
   /** What the last "Kopia zapasowa" did, shown in the settings (the start screen has no notes); its file to share. */
-  backupNote: { kind: 'success' | 'error'; title: string; detail?: string; file?: File } | null;
+  /** 'ready': made, still to be saved by the person (iPhone: through the share menu). */
+  backupNote: { kind: 'success' | 'ready' | 'error'; title: string; detail?: string; file?: File } | null;
   /** Pages written so far while exporting; `shrink`: the file came out too big and is being saved again smaller. */
   exportProgress: { done: number; total: number; ocr: boolean; shrink?: boolean } | null;
   /** Exported PDF waiting for the user's tap on "Udostępnij / Zapisz". */
@@ -116,6 +117,8 @@ export interface AppState {
   autoRotate: boolean;
   /** Mark blank pages ("Pusta?", one-tap removal); off: they are not looked for. */
   detectBlank: boolean;
+  /** Grows when the saved settings were replaced (a backup loaded): the settings screen reads them anew. */
+  settingsEpoch: number;
   /** A document from an earlier visit is stored and can be restored (shown on Home). */
   restorable: boolean;
   /** "Moje dokumenty": every document kept on this phone, newest first. */

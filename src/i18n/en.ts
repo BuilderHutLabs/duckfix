@@ -750,6 +750,12 @@ export const en: Strings = {
   backupSavedTitle: 'Backup saved',
   backupSaved: (n, size) => `${n} ${n === 1 ? 'document' : 'documents'} · ${size}. Keep the file somewhere safe.`,
   backupLoadedTitle: 'Backup loaded',
+  backupReadyTitle: 'Backup ready to save',
+  backupReady: (n, size) => `${n} ${n === 1 ? 'document' : 'documents'} · ${size}. Tap “Save file” and choose where to keep it.`,
+  backupSaveFile: 'Save file',
+  backupPartialTitle: 'Backup partly loaded',
+  backupPartial: (what) => `Could not restore: ${what}. Free up space on the phone and load the backup again.`,
+  backupPartWhat: { signatures: 'signatures and stamps', settings: 'some settings' },
   backupLoaded: (added, skipped) =>
     `Added ${added} ${added === 1 ? 'document' : 'documents'}${skipped ? `, ${skipped} already here` : ''}.`,
   backupNotOne: 'This is not a DuckFix backup file (.duckfix).',

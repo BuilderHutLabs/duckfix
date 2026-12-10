@@ -755,6 +755,12 @@ export const de: Strings = {
   backupSavedTitle: 'Sicherung gespeichert',
   backupSaved: (n, size) => `${n} ${n === 1 ? 'Dokument' : 'Dokumente'} · ${size}. Bewahre die Datei sicher auf.`,
   backupLoadedTitle: 'Sicherung geladen',
+  backupReadyTitle: 'Sicherung bereit zum Speichern',
+  backupReady: (n, size) => `${n} ${n === 1 ? 'Dokument' : 'Dokumente'} · ${size}. Tippe auf „Datei speichern“ und wähle den Ort.`,
+  backupSaveFile: 'Datei speichern',
+  backupPartialTitle: 'Sicherung teilweise geladen',
+  backupPartial: (what) => `Nicht wiederhergestellt: ${what}. Gib Speicher auf dem Handy frei und lade die Sicherung erneut.`,
+  backupPartWhat: { signatures: 'Unterschriften und Stempel', settings: 'einige Einstellungen' },
   backupLoaded: (added, skipped) =>
     `${added} ${added === 1 ? 'Dokument' : 'Dokumente'} hinzugefügt${skipped ? `, ${skipped} schon vorhanden` : ''}.`,
   backupNotOne: 'Das ist keine DuckFix-Sicherung (.duckfix).',

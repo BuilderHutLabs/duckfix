@@ -48,13 +48,18 @@ export function useTheme(): [ThemeChoice, (c: ThemeChoice) => void] {
 
 /** Applies the saved choice at start-up and keeps the bar colour in step with the system in auto mode. */
 export function initTheme(): void {
+  applySavedLook();
+  if (typeof matchMedia !== 'function') return;
+  matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => applyTheme(loadTheme()));
+}
+
+/** The look as saved (theme, colour, text size, thumbnails, motion): at start-up and after a backup is loaded. */
+export function applySavedLook(): void {
   applyTheme(loadTheme());
   applyPalette(loadPalette());
   textSize.apply(textSize.load());
   gridSize.apply(gridSize.load());
   motionPref.apply(motionPref.load());
-  if (typeof matchMedia !== 'function') return;
-  matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => applyTheme(loadTheme()));
 }
 
 /* ---------- colour set ("Kolor"): accent, main buttons and the home glow ---------- */

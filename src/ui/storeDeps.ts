@@ -1,4 +1,5 @@
-import type { Lang } from '../i18n';
+import { loadLanguage, setLanguage, type Lang } from '../i18n';
+import { applySavedLook } from './theme';
 import type { OcrEngine } from '../export/ocr';
 import { exportImages } from '../export/images';
 import { pageLines, pageText, pdfWords } from '../export/pageText';
@@ -68,6 +69,8 @@ export interface StoreDeps {
   docThumb(page: Page, source: SourceFile): Promise<string | null>;
   /** Asks the browser to keep the documents (not cleared when the phone is short of room). */
   keepStorage?(): Promise<boolean>;
+  /** The saved look and language put to work at once (after a backup brought other ones). */
+  applySettings?(): void;
 }
 
 function browserStorage(): StorageLike | null {
@@ -120,5 +123,9 @@ export function browserDeps(): StoreDeps {
     library: indexedDbLibrary,
     docThumb: docThumbnail,
     keepStorage: () => keepStorage(),
+    applySettings: () => {
+      applySavedLook();
+      setLanguage(loadLanguage());
+    },
   };
 }

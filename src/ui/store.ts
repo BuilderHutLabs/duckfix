@@ -210,6 +210,7 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
     deskew: readOn(DESKEW_KEY),
     autoRotate: readOn(AUTO_ROTATE_KEY),
     detectBlank: readOn(DETECT_BLANK_KEY),
+    settingsEpoch: 0,
     restorable: false,
     library: [],
     folders: [],
@@ -303,6 +304,23 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
       keepAsked = true;
       void deps.keepStorage?.().catch(() => {});
     }
+  };
+  /**
+   * A backup file went to the person (downloaded or shared): said so, and remembered for Diagnostyka.
+   * Remembering may fail (full storage): the file is theirs all the same.
+   */
+  /** How many documents the backup made ready (iPhone) holds, for its note once saved. */
+  let readyBackupDocs = 0;
+  const backupSaved = (file: File, docs: number) => {
+    try {
+      deps.storage?.setItem(LAST_BACKUP_KEY, String(Date.now()));
+    } catch {
+      // the date in Diagnostyka stays as it was
+    }
+    set({
+      busy: null,
+      backupNote: { kind: 'success', title: strings.backupSavedTitle, detail: strings.backupSaved(docs, formatSize(file.size)) },
+    });
   };
   /** Says at once that the work is not kept; saving the PDF still works. */
   const keptFailed = (id: string) => () => {
@@ -1566,7 +1584,8 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
             ]
           : [p],
       );
-      commit({ pages }, { selection: new Set(), selecting: false });
+      // the rest of the document (its page numbers and footer) stays as it is
+      commit({ ...history.present, pages }, { selection: new Set(), selecting: false });
     },
 
     toggleSelected(id: string) {
@@ -1621,19 +1640,31 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
       try {
         const data = await collectBackup(deps.library, deps.storage ?? { getItem: () => null, setItem: () => {} }, STORAGE_NS);
         const file = new File([writeBackup(data)], backupFileName(), { type: 'application/octet-stream' });
-        if (!deps.shareFirst) deps.download(file);
-        deps.storage?.setItem(LAST_BACKUP_KEY, String(Date.now())); // "Ostatnia kopia zapasowa" in Diagnostyka
-        set({
-          busy: null,
-          backupNote: {
-            kind: 'success',
-            title: strings.backupSavedTitle,
-            detail: strings.backupSaved(data.docs.length, formatSize(file.size)),
-            file,
-          },
-        });
+        const docs = data.docs.length;
+        if (deps.shareFirst) {
+          readyBackupDocs = docs;
+          // iPhone: the file is only made here; it is saved when the person taps "Zapisz plik" (share menu)
+          set({
+            busy: null,
+            backupNote: { kind: 'ready', title: strings.backupReadyTitle, detail: strings.backupReady(docs, formatSize(file.size)), file },
+          });
+          return;
+        }
+        deps.download(file);
+        backupSaved(file, docs);
       } catch {
         set({ busy: null, backupNote: { kind: 'error', title: strings.backupFailed } });
+      }
+    },
+
+    /** "Zapisz plik" of a backup made ready (iPhone): the share menu; saved once it went somewhere. */
+    async saveBackupFile(file: File) {
+      try {
+        const result = await deps.share(file);
+        if (result === 'cancelled') return; // the note stays, to try again
+        backupSaved(file, readyBackupDocs);
+      } catch {
+        set({ backupNote: { kind: 'error', title: strings.backupFailed } });
       }
     },
 
@@ -1643,7 +1674,7 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
       set({ busy: 'backup', backupNote: null });
       try {
         const data = await readBackup(file);
-        const { added, skipped } = await restoreBackup(
+        const { added, skipped, failed } = await restoreBackup(
           data,
           deps.library,
           deps.storage ?? { getItem: () => null, setItem: () => {} },
@@ -1651,9 +1682,22 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
         );
         libraryChanges++;
         await refreshLibrary();
+        // what the backup brought is used at once (not only after the app is opened again)
+        deps.applySettings?.();
         set({
           busy: null,
-          backupNote: { kind: 'success', title: strings.backupLoadedTitle, detail: strings.backupLoaded(added, skipped) },
+          deskew: readOn(DESKEW_KEY),
+          autoRotate: readOn(AUTO_ROTATE_KEY),
+          detectBlank: readOn(DETECT_BLANK_KEY),
+          exportOptions: loadExportOptions(deps.storage),
+          settingsEpoch: state.settingsEpoch + 1,
+          backupNote: failed.length
+            ? {
+                kind: 'error',
+                title: strings.backupPartialTitle,
+                detail: `${strings.backupLoaded(added, skipped)} ${strings.backupPartial(failed.map((f) => strings.backupPartWhat[f]).join(', '))}`,
+              }
+            : { kind: 'success', title: strings.backupLoadedTitle, detail: strings.backupLoaded(added, skipped) },
         });
       } catch (e) {
         const code = e instanceof BackupError ? e.code : null;
