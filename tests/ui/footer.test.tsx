@@ -78,8 +78,22 @@ describe('Numeracja i stopka', () => {
     tab(sheet, strings.footerTabs.pages);
     fireEvent.click(within(sheet).getByRole('button', { name: strings.footerMore }));
     fireEvent.click(within(sheet).getByRole('checkbox', { name: strings.footerSkipFirst }));
-    fireEvent.click(within(sheet).getByRole('button', { name: strings.footerAdd(3) }));
+    // the first page gets no number: the button counts the 2 that do
+    fireEvent.click(within(sheet).getByRole('button', { name: strings.footerAdd(2) }));
     expect(store.getState().doc.footer).toMatchObject({ start: 2, skipFirst: true });
+  });
+
+  it('one page with "Bez numeru na pierwszej stronie": nothing would get it, so it cannot be added, and the sheet says why', () => {
+    const store = createAppStore(fakeDeps());
+    store.load(docWithFlags(1), [source]);
+    render(<App store={store} />);
+    const sheet = openSheet();
+    tab(sheet, strings.footerTabs.pages);
+    const more = within(sheet).queryByRole('button', { name: strings.footerMore });
+    if (more) fireEvent.click(more);
+    fireEvent.click(within(sheet).getByRole('checkbox', { name: strings.footerSkipFirst }));
+    expect((within(sheet).getByRole('button', { name: strings.footerAdd(0) }) as HTMLButtonElement).disabled).toBe(true);
+    expect(within(sheet).getByText(strings.footerNoneSkipped)).toBeTruthy();
   });
 
   it('Strony: "Tylko wybrane strony" shows the pages to tick; only the ticked ones get numbers', () => {

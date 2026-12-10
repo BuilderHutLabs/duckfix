@@ -265,8 +265,14 @@ describe('save sheet: pages, one file per page, password, send', () => {
     fireEvent.click(screen.getByRole('button', { name: strings.pagesType }));
     const pages = screen.getByRole('textbox', { name: strings.pagesField });
     fireEvent.change(pages, { target: { value: '9' } });
-    expect(screen.getByText(strings.pagesInvalid(2))).toBeTruthy();
+    // the example fits this 2-page document, so following it works
+    expect(screen.getByText(strings.pagesInvalid(2, '2, 1'))).toBeTruthy();
+    expect(pages.getAttribute('placeholder')).toBe(strings.pagesTypePlaceholder('2, 1'));
     expect((screen.getByRole('button', { name: strings.saveConfirm }) as HTMLButtonElement).disabled).toBe(true);
+    // folding "Więcej opcji" does not hide why saving is blocked
+    fireEvent.click(screen.getByRole('button', { name: strings.moreSaveOptions }));
+    expect(screen.getByText(strings.pagesInvalid(2, '2, 1'))).toBeTruthy();
+    expect(screen.getByRole('textbox', { name: strings.pagesField })).toBe(pages);
     fireEvent.change(pages, { target: { value: '2' } });
     fireEvent.click(screen.getByRole('button', { name: strings.saveCount(1) }));
     await waitFor(() => expect(deps.exportPdf).toHaveBeenCalled());

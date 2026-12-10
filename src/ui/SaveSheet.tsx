@@ -1,6 +1,6 @@
 import { useBackdropClose } from './backdrop';
 import { useEffect, useState } from 'react';
-import { parsePageRange } from '../model/pageRange';
+import { pageRangeExample, parsePageRange } from '../model/pageRange';
 import { SHEET_TOOLS, useAppStore } from './store';
 import { CUSTOM_MB_DEFAULT, CUSTOM_MB_MAX, CUSTOM_MB_MIN } from '../export/options';
 import { formatSize } from '../i18n';
@@ -89,6 +89,8 @@ export function SaveSheet() {
           : null
         : [];
   const rangeBad = !ids && picked === null;
+  /** "Więcej opcji" shown: also while the pages typed there block saving, so the reason stays in sight. */
+  const moreShown = more || (rangeBad && pagesMode !== 'all');
   const some = !ids && pagesMode !== 'all' && !!picked?.length;
   const count = ids ? ids.length : some ? picked!.length : all.length;
   const [split, setSplit] = useState(false);
@@ -183,7 +185,7 @@ export function SaveSheet() {
           className="sheet-input pages-typed"
           aria-label={strings.pagesField}
           aria-invalid={rangeBad}
-          placeholder={strings.pagesTypePlaceholder}
+          placeholder={strings.pagesTypePlaceholder(pageRangeExample(all.length))}
           value={range}
           onChange={(e) => setRange(e.target.value)}
           inputMode="numeric"
@@ -192,7 +194,9 @@ export function SaveSheet() {
           autoFocus
         />
       )}
-      {pagesMode === 'type' && rangeBad && <span className="sheet-error">{strings.pagesInvalid(all.length)}</span>}
+      {pagesMode === 'type' && rangeBad && (
+        <span className="sheet-error">{strings.pagesInvalid(all.length, pageRangeExample(all.length))}</span>
+      )}
     </>
   );
 
@@ -327,7 +331,7 @@ export function SaveSheet() {
           <button
             type="button"
             className="save-more"
-            aria-expanded={more}
+            aria-expanded={moreShown}
             onClick={() => {
               setMore(!more);
               rememberMore(!more);
@@ -339,7 +343,7 @@ export function SaveSheet() {
             </span>
           </button>
         )}
-        {!tool && more && (
+        {!tool && moreShown && (
           <div className="save-more-body">
             {!ids && all.length > 1 && (
               <div className="sheet-field">

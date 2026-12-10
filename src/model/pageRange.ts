@@ -19,3 +19,15 @@ export function parsePageRange(text: string, count: number): number[] | null {
   }
   return out.length ? out : null;
 }
+
+/**
+ * An example of pages to type that this document accepts ("2-4, 7" where it has 7 pages or more):
+ * shown in the field and in its error, so following it always works.
+ */
+export function pageRangeExample(count: number): string {
+  if (count <= 1) return '1';
+  if (count === 2) return '2, 1';
+  if (count === 3) return '2-3, 1';
+  if (count < 7) return `2-3, ${count}`;
+  return '2-4, 7';
+}

@@ -32,7 +32,16 @@ const PREVIEW_SIDE = 420;
 
 const numberSlot = (f: Footer): FooterSlot | null => FOOTER_SLOTS.find((s) => f.items[s]?.kind === 'number') ?? null;
 
-/** The page shown at the top (the 2nd, so the numbers read as numbers), drawn upright. */
+/** The part of a page picture kept by "Kadruj" (fractions of the page as seen). */
+export function cropped(c: HTMLCanvasElement, crop: { x: number; y: number; w: number; h: number }): HTMLCanvasElement {
+  const d = document.createElement('canvas');
+  d.width = Math.max(1, Math.round(c.width * crop.w));
+  d.height = Math.max(1, Math.round(c.height * crop.h));
+  d.getContext('2d')?.drawImage(c, c.width * crop.x, c.height * crop.y, c.width * crop.w, c.height * crop.h, 0, 0, d.width, d.height);
+  return d;
+}
+
+/** The page shown at the top (the 2nd, so the numbers read as numbers), drawn upright and cut as saved. */
 function usePagePicture(index: number): { url: string; aspect: number } | null {
   const s = useAppStore();
   const page = s.doc.pages[index];
@@ -59,9 +68,12 @@ function usePagePicture(index: number): { url: string; aspect: number } | null {
           ctx.drawImage(raw, -raw.width / 2, -raw.height / 2);
         }
         releaseCanvas(raw);
-        const url = c.toDataURL('image/jpeg', 0.85);
-        const aspect = c.width / c.height;
+        // cut as it will be saved ("Kadruj"): the footer is placed on what stays, in its shape
+        const shown = page.crop ? cropped(c, page.crop) : c;
+        const url = shown.toDataURL('image/jpeg', 0.85);
+        const aspect = shown.width / shown.height;
         releaseCanvas(c);
+        if (shown !== c) releaseCanvas(shown);
         if (live) setPic({ url, aspect });
       } catch {
         /* no picture: a blank page stands in */
@@ -71,7 +83,7 @@ function usePagePicture(index: number): { url: string; aspect: number } | null {
       live = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [page?.id, page?.rotation]);
+  }, [page?.id, page?.rotation, page?.crop?.x, page?.crop?.y, page?.crop?.w, page?.crop?.h]);
   return pic;
 }
 
@@ -92,6 +104,8 @@ export function FooterSheet({ onClose }: { onClose(): void }) {
   const ids = s.doc.pages.map((p) => p.id);
   // the page shown at the top: the 2nd numbered one (so the numbers read as numbers)
   const numberedIds = draft.pages ? ids.filter((id) => draft.pages!.includes(id)) : ids;
+  /** The pages that will really show it: "Bez numeru na pierwszej stronie" leaves the first one out. */
+  const getting = draft.pages ? numberedIds.length : Math.max(0, ids.length - (draft.skipFirst ? 1 : 0));
   const shownId = numberedIds[1] ?? numberedIds[0] ?? ids[0];
   const place = footerPlace(draft, ids, shownId);
   const shownIndex = place?.index ?? 0;
@@ -453,14 +467,16 @@ export function FooterSheet({ onClose }: { onClose(): void }) {
             </div>
           )}
         </div>
+        {/* nothing would get it (one page, and its number is skipped): said why, not just a grey button */}
+        {getting === 0 && !draft.pages && draft.skipFirst && <p className="footer-note footer-none">{strings.footerNoneSkipped}</p>}
         <div className="sheet-actions footer-actions">
           {had && (
             <button type="button" className="btn" onClick={remove}>
               {strings.footerRemove}
             </button>
           )}
-          <button type="button" className="btn btn-primary" disabled={empty || numberedIds.length === 0} onClick={done}>
-            {had ? strings.footerSave : strings.footerAdd(numberedIds.length)}
+          <button type="button" className="btn btn-primary" disabled={empty || getting === 0} onClick={done}>
+            {had ? strings.footerSave : strings.footerAdd(getting)}
           </button>
         </div>
       </div>
