@@ -694,6 +694,29 @@ describe('after saving: the "Zapisano" sheet', () => {
     await act(() => store.shareExport());
     expect(screen.getByRole('status', { name: strings.sharedTitle }).textContent).toContain(strings.sharedDetail);
   });
+
+  it('iPhone: the "Gotowe" after sharing a PDF links to podpis zaufany on gov.pl and stays longer; a JPG does not', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const deps = fakeDeps({ shareFirst: true, storage: memoryStorage(), share: vi.fn(async () => 'shared' as const) });
+    const store = createAppStore(deps);
+    store.load(docWithFlags(1), [source]);
+    render(<App store={store} />);
+    await act(() => store.export({ size: 'best', ocr: false, format: 'pdf' }));
+    await act(() => store.shareExport());
+    const link = within(screen.getByRole('status', { name: strings.sharedTitle })).getByRole('link', {
+      name: new RegExp(strings.trustedSign),
+    });
+    expect(link.getAttribute('href')).toMatch(/^https:\/\/www\.gov\.pl\//);
+    expect(link.getAttribute('target')).toBe('_blank');
+    act(() => vi.advanceTimersByTime(9000));
+    expect(screen.getByRole('status', { name: strings.sharedTitle })).toBeTruthy();
+    act(() => vi.advanceTimersByTime(20000));
+    vi.useRealTimers();
+    expect(screen.queryByRole('status', { name: strings.sharedTitle })).toBeNull();
+    await act(() => store.export({ size: 'best', ocr: false, format: 'jpg' }));
+    await act(() => store.shareExport());
+    expect(within(screen.getByRole('status', { name: strings.sharedTitle })).queryByRole('link')).toBeNull();
+  });
 });
 
 describe('saving: the main button fills as the pages are done', () => {

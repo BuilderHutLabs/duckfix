@@ -1482,7 +1482,13 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
             exportSend: false,
             savedAt: Date.now(),
             notice,
-            noticeCard: { notice, kind: 'success', title: notice, detail: strings.sharedDetail },
+            noticeCard: {
+              notice,
+              kind: 'success',
+              title: notice,
+              detail: strings.sharedDetail,
+              trustedSign: [file].flat().some((f) => /\.pdf$/i.test(f.name)),
+            },
           });
         }
       } catch {

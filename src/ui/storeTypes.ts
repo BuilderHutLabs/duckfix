@@ -24,6 +24,8 @@ export interface NoticeCard {
   file?: File;
   /** "Cofnij" on the note takes the change back (pages removed). */
   undo?: boolean;
+  /** A PDF was shared (iPhone's share menu, "Wyślij"): the note links to signing it with podpis zaufany. */
+  trustedSign?: boolean;
   /** A plain save that went well: shown as the "Zapisano" sheet (first page, size, pages) instead of a note. */
   /** `from` → `to` (bytes): the file was made smaller on purpose, so "Zapisano" shows how much. */
   saved?: { name: string; size: string; pages: number; page: Page; from?: number; to?: number };

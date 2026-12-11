@@ -8,7 +8,7 @@ import { SaveThumb } from './SaveThumb';
 import { SizeMeter } from './SizeMeter';
 
 /** gov.pl: where a file is signed with podpis zaufany (a file cannot be handed over from here: it is picked there). */
-const TRUSTED_SIGN_URL = 'https://www.gov.pl/web/gov/podpisz-dokument-elektronicznie-wykorzystaj-podpis-zaufany';
+export const TRUSTED_SIGN_URL = 'https://www.gov.pl/web/gov/podpisz-dokument-elektronicznie-wykorzystaj-podpis-zaufany';
 
 /**
  * "Zapisano": after a plain save that went well, a short sheet instead of a note: the first page with a ✓,

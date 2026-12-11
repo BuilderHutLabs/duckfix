@@ -17,7 +17,7 @@ import { DuckTour } from './DuckTour';
 import { IconClose } from './icons';
 import { ActionBar } from './ActionBar';
 import { SaveSheet } from './SaveSheet';
-import { SavedSheet } from './SavedSheet';
+import { SavedSheet, TRUSTED_SIGN_URL } from './SavedSheet';
 import { PasswordPrompt } from './PasswordPrompt';
 import { FilterSheet } from './FilterSheet';
 import { ScanCrop } from './ScanCrop';
@@ -320,6 +320,8 @@ function ErrorBanner() {
 /** How long a note stays before it goes by itself (ms); a warning longer, an error until closed. */
 const NOTE_MS = 6000;
 const WARN_MS = 10_000;
+/** "Gotowe" with the podpis zaufany link: long enough to read it and tap it. */
+const LINK_MS = 15_000;
 
 function NoticeBanner() {
   const { notice, dismissNotice, sizeChange, noticeCard, openSaved, canShareFiles, undo } = useAppStore();
@@ -333,7 +335,7 @@ function NoticeBanner() {
       kind={card?.kind ?? 'info'}
       title={card?.title ?? notice}
       detail={card?.detail}
-      autoMs={card?.kind === 'warn' ? WARN_MS : NOTE_MS}
+      autoMs={card?.trustedSign ? LINK_MS : card?.kind === 'warn' ? WARN_MS : NOTE_MS}
       action={
         file
           ? { label: canShareFiles ? strings.noteShare : strings.noteOpen, run: () => void openSaved(file) }
@@ -351,6 +353,11 @@ function NoticeBanner() {
       onClose={dismissNotice}
     >
       {size && <SizeMeter from={size.from} to={size.to} />}
+      {card?.trustedSign && (
+        <a className="note-link" href={TRUSTED_SIGN_URL} target="_blank" rel="noopener noreferrer">
+          {strings.trustedSign} ↗
+        </a>
+      )}
     </NoteCard>
   );
 }

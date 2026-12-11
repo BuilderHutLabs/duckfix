@@ -906,6 +906,16 @@
 .note-text .size-meter {
   margin-top: 4px;
 }
+/* "Gotowe" after sharing a PDF: podpis zaufany on gov.pl */
+.note-link {
+  align-self: flex-start;
+  margin-top: 4px;
+  color: var(--tool-ink);
+  font-weight: 700;
+  font-size: calc(14px * var(--ts));
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 .note-action {
   flex: none;
   height: 34px;
@@ -1882,4 +1892,3 @@ img.thumb-frame {
     animation: none;
   }
 }
-
