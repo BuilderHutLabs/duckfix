@@ -1,3 +1,4 @@
+import { addMark } from '../../src/model/document';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { vi } from 'vitest';
 
@@ -132,6 +133,33 @@ describe('Zamaż dane and Podpisz', () => {
     act(() => store.load(docWithFlags(4, { 2: ['blank'], 3: ['blank'] }), [source]));
     act(() => store.runTool('sign'));
     expect(store.getState().previewId).toBe('p2');
+  });
+});
+
+describe('Zamaż dane: text written on the page', () => {
+  it('a PESEL typed with Edytuj → Tekst is found and blacked out too', async () => {
+    const pageLines = vi.fn(async () => []);
+    const store = createAppStore(fakeDeps({ pageLines: pageLines as never }));
+    render(<App store={store} />);
+    const doc = addMark(docWithFlags(1), 'p1', {
+      id: 't1',
+      kind: 'text',
+      text: 'PESEL 44051401458',
+      color: 'black',
+      size: 2,
+      x: 0.1,
+      y: 0.3,
+      w: 0.5,
+      h: 0.04,
+    });
+    act(() => store.load(doc, [source]));
+    act(() => store.runTool('redact'));
+    const sheet = await screen.findByRole('dialog', { name: strings.redactTitle });
+    expect(await within(sheet).findByText(strings.redactKinds.pesel)).toBeTruthy();
+    fireEvent.click(within(sheet).getByRole('button', { name: strings.redactGo(1) }));
+    const cover = store.getState().doc.pages[0].marks!.find((m) => m.kind === 'cover')!;
+    expect(cover).toBeTruthy();
+    expect(cover.kind === 'cover' && cover.y >= 0.29 && cover.y + cover.h <= 0.35).toBe(true);
   });
 });
 

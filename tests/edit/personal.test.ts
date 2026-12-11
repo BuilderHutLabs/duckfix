@@ -1,4 +1,4 @@
-import { findPersonal, validPesel, type OcrLine } from '../../src/edit/personal';
+import { findPersonal, textMarkLines, validPesel, type OcrLine } from '../../src/edit/personal';
 
 /** A line of words laid out left to right, 10 px per letter, one space = 10 px. */
 function line(text: string, y = 100): OcrLine {
@@ -45,5 +45,33 @@ describe('finding personal data in recognised text', () => {
 
   it('ordinary numbers, dates, amounts and postcodes are left alone', () => {
     expect(findPersonal([line('Faktura 12/2026 z dnia 21.11.2026 kwota 1 234,56 zł kod 00-950 Warszawa strona 2')])).toEqual([]);
+  });
+});
+
+describe('personal data in text written on the page (Edytuj → Tekst, letters from a template)', () => {
+  const mark = (text: string, over: Record<string, unknown> = {}) => ({ x: 0.1, y: 0.2, w: 0.6, h: 0.06, text, ...over });
+
+  it('a PESEL typed as text is found, its box inside the text and over the number only', () => {
+    const [hit] = findPersonal(textMarkLines([mark('PESEL 44051401458')]));
+    expect(hit.kind).toBe('pesel');
+    expect(hit.x0).toBeGreaterThan(0.1 + 0.6 * (5 / 17)); // not over "PESEL"
+    expect(hit.x1).toBeLessThanOrEqual(0.7 + 0.001);
+    expect(hit.y0).toBeGreaterThanOrEqual(0.2 - 0.001);
+    expect(hit.y1).toBeLessThanOrEqual(0.26 + 0.001);
+  });
+
+  it('on the second of two lines: the box is on that line', () => {
+    const [hit] = findPersonal(textMarkLines([mark('Jan Kowalski\ntel. 601 234 567')]));
+    expect(hit.kind).toBe('phone');
+    expect(hit.y0).toBeGreaterThanOrEqual(0.23 - 0.001);
+  });
+
+  it('a turned text: the whole text is covered (where each letter is cannot be told)', () => {
+    const [hit] = findPersonal(textMarkLines([mark('44051401458', { rot: 90 })]));
+    expect(hit).toMatchObject({ kind: 'pesel', x0: 0.1, y0: 0.2, x1: 0.7, y1: 0.26 });
+  });
+
+  it('a short number is still not a PESEL', () => {
+    expect(findPersonal(textMarkLines([mark('Pesel 2808777')]))).toEqual([]);
   });
 });

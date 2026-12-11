@@ -3,7 +3,7 @@ import { storageKey } from '../config';
 import { currentLanguage, formatSize, type Lang } from '../i18n';
 import type { OcrEngine } from '../export/ocr';
 import { WM_DEFAULTS, watermarkLine, type WatermarkOptions, type WatermarkSpec } from '../export/watermark';
-import { findPersonal } from '../edit/personal';
+import { findPersonal, textMarkLines } from '../edit/personal';
 import { jpgLevel, loadExportOptions, saveExportOptions, sizeLimit, sizeStart, type ExportOptions } from '../export/options';
 import { createContext, createElement, useContext, useMemo, useSyncExternalStore, type ReactNode } from 'react';
 import {
@@ -567,11 +567,19 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
     const c = own?.length ? { x: 0, y: 0, w: 1, h: 1 } : (page.crop ?? { x: 0, y: 0, w: 1, h: 1 });
     const PAD = 0.004;
     const clamp = (v: number) => Math.min(1, Math.max(0, v));
-    return hits.map((h) => {
+    const onPage = hits.map((h) => {
       const x = clamp(c.x + (h.x0 - PAD) * c.w);
       const y = clamp(c.y + (h.y0 - PAD) * c.h);
       return { pageId, kind: h.kind, box: { x, y, w: clamp(c.x + (h.x1 + PAD) * c.w) - x, h: clamp(c.y + (h.y1 + PAD) * c.h) - y } };
     });
+    // what was written on the page (Edytuj → Tekst, a letter from a template) lies over it, already on the whole page
+    const written = (page.marks ?? []).filter((m): m is Extract<Mark, { kind: 'text' }> => m.kind === 'text');
+    const inText = findPersonal(textMarkLines(written)).map((h) => ({
+      pageId,
+      kind: h.kind,
+      box: { x: clamp(h.x0), y: clamp(h.y0 - PAD), w: clamp(h.x1) - clamp(h.x0), h: clamp(h.y1 + PAD) - clamp(h.y0 - PAD) },
+    }));
+    return [...onPage, ...inText];
   };
 
   /** Pushes a user action onto the undo history (no-op when nothing changed). */

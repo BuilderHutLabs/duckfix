@@ -83,3 +83,55 @@ export function findPersonal(lines: OcrLine[]): PersonalHit[] {
   }
   return hits;
 }
+
+/** A text written on the page (Edytuj → Tekst, a letter from a template), where it lies (page fractions). */
+export interface PageText {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  text: string;
+  align?: 'center' | 'right';
+  rot?: number;
+}
+
+/**
+ * Texts written on the page as lines of words with boxes on the whole page, for findPersonal: each
+ * line of a text takes an even share of its height, each letter an even share of the longest line's
+ * width (a word's box is padded half a letter each side, as letters differ in width). A turned text
+ * is one line over its whole box: where each letter lies cannot be told, so all of it is covered.
+ */
+export function textMarkLines(texts: PageText[]): OcrLine[] {
+  const out: OcrLine[] = [];
+  for (const t of texts) {
+    const box = { x0: t.x, y0: t.y, x1: t.x + t.w, y1: t.y + t.h };
+    if (t.rot) {
+      out.push({
+        words: t.text
+          .split(/\s+/)
+          .filter(Boolean)
+          .map((text) => ({ text, bbox: box })),
+      });
+      continue;
+    }
+    const lines = t.text.split('\n');
+    const longest = Math.max(1, ...lines.map((l) => l.length));
+    const letter = t.w / longest;
+    lines.forEach((line, i) => {
+      const y0 = t.y + (t.h * i) / lines.length;
+      const y1 = t.y + (t.h * (i + 1)) / lines.length;
+      const shift = t.align === 'center' ? (longest - line.length) / 2 : t.align === 'right' ? longest - line.length : 0;
+      const words: OcrWord[] = [];
+      for (const m of line.matchAll(/\S+/g)) {
+        const s = m.index! + shift;
+        const e = s + m[0].length;
+        words.push({
+          text: m[0],
+          bbox: { x0: Math.max(t.x, t.x + (s - 0.5) * letter), y0, x1: Math.min(t.x + t.w, t.x + (e + 0.5) * letter), y1 },
+        });
+      }
+      if (words.length) out.push({ words });
+    });
+  }
+  return out;
+}

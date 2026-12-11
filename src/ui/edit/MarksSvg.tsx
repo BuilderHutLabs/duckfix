@@ -43,19 +43,29 @@ export function Marks({ marks, pageW, pageH }: { marks: Mark[] | undefined; page
   const pen = Math.max(1, PEN_FRAC * pageW);
   const list = marks ?? [];
   const pct = (v: number) => `${v * 100}%`;
+  // texts, ticks and the covers put on after the first of them are drawn in the order they were put on,
+  // as the saved file paints them: Zamaż dane over a written PESEL hides it, Popraw tekst's new words lie
+  // on their own cover; covers from before anything was written stay in the one picture underneath
+  const firstWritten = list.findIndex((m) => m.kind === 'text' || m.kind === 'check' || m.kind === 'cross');
+  const over = new Set(
+    firstWritten < 0
+      ? []
+      : list
+          .slice(firstWritten + 1)
+          .filter((m) => m.kind === 'cover')
+          .map((m) => m.id),
+  );
+  const coverShape = (m: Extract<Mark, { kind: 'cover' }>) => {
+    const b = boxOf(m);
+    // straightened with the page: the cover turns with what it hides
+    if (m.rot)
+      return <polygon key={m.id} data-kind="cover" points={turnedPoints(b, m.rot, pageW, pageH)} fill={m.fill ?? COVER_FILL[m.color]} />;
+    return <rect key={m.id} data-kind="cover" x={b.x} y={b.y} width={b.w} height={b.h} fill={m.fill ?? COVER_FILL[m.color]} />;
+  };
   return (
     <>
       <svg className="marks-svg" viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true">
-        {list.map((m) => {
-          if (m.kind !== 'cover') return null;
-          const b = boxOf(m);
-          // straightened with the page: the cover turns with what it hides
-          if (m.rot)
-            return (
-              <polygon key={m.id} data-kind="cover" points={turnedPoints(b, m.rot, pageW, pageH)} fill={m.fill ?? COVER_FILL[m.color]} />
-            );
-          return <rect key={m.id} data-kind="cover" x={b.x} y={b.y} width={b.w} height={b.h} fill={m.fill ?? COVER_FILL[m.color]} />;
-        })}
+        {list.map((m) => (m.kind === 'cover' && !over.has(m.id) ? coverShape(m) : null))}
         {list.map((m) => {
           const line = { fill: 'none', strokeLinecap: 'round', strokeLinejoin: 'round', vectorEffect: 'non-scaling-stroke' } as const;
           if (m.kind === 'pen' || m.kind === 'highlight') {
@@ -142,6 +152,13 @@ export function Marks({ marks, pageW, pageH }: { marks: Mark[] | undefined; page
         })}
       </svg>
       {list.map((m) => {
+        // a cover put on after something written: in its own place in the order, over what came before it
+        if (m.kind === 'cover' && over.has(m.id))
+          return (
+            <svg key={m.id} className="marks-svg" viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true">
+              {coverShape(m)}
+            </svg>
+          );
         if (m.kind === 'text') {
           const b = boxOf(m);
           return (
