@@ -201,9 +201,20 @@ export function SignatureSheet({
               onPointerCancel={up}
             />
             <div className="ink-row">
-              {/* the hint until something is drawn, then "Cofnij" in its place (under the pad: not over the ink) */}
-              {drawn ? (
-                <button type="button" className="signature-undo" aria-label={strings.signatureUndo} onClick={undoStroke}>
+              {/* the hint until something is drawn, then "Cofnij" in its place (under the pad: not over the ink).
+                  Both always take the same room, so nothing moves while the finger writes. */}
+              <div className="ink-slot">
+                <p className="sheet-option-hint" style={{ visibility: drawn ? 'hidden' : 'visible' }}>
+                  {strings.signatureDrawHint}
+                </p>
+                <button
+                  type="button"
+                  className="signature-undo"
+                  aria-label={strings.signatureUndo}
+                  tabIndex={drawn ? 0 : -1}
+                  style={{ visibility: drawn ? 'visible' : 'hidden' }}
+                  onClick={undoStroke}
+                >
                   <svg
                     width="18"
                     height="18"
@@ -220,9 +231,7 @@ export function SignatureSheet({
                   </svg>
                   {strings.signatureUndo}
                 </button>
-              ) : (
-                <p className="sheet-option-hint">{strings.signatureDrawHint}</p>
-              )}
+              </div>
               {(['blue', 'black'] as const).map((k) => (
                 <button
                   key={k}

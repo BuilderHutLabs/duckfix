@@ -182,6 +182,10 @@ describe('signature', () => {
     const undoBtn = () => within(sheet).queryByRole('button', { name: strings.signatureUndo });
     expect(saveBtn.disabled).toBe(true);
     expect(undoBtn()).toBeNull(); // the hint is there until something is drawn
+    // "Cofnij" already takes its place under the pad (only unseen): the pad does not move when it shows
+    const slot = sheet.querySelector('.ink-slot')!;
+    expect(slot.querySelector('.signature-undo')).toBeTruthy();
+    expect(slot.textContent).toContain(strings.signatureDrawHint);
     // a line, then a dot
     fireEvent.pointerDown(pad, { pointerId: 1, clientX: 10, clientY: 10 });
     fireEvent.pointerMove(pad, { pointerId: 1, clientX: 30, clientY: 20 });
@@ -189,6 +193,7 @@ describe('signature', () => {
     fireEvent.pointerDown(pad, { pointerId: 1, clientX: 50, clientY: 20 });
     fireEvent.pointerUp(pad, { pointerId: 1 });
     expect(saveBtn.disabled).toBe(false);
+    expect(slot.querySelector('.signature-undo')).toBe(undoBtn()); // the same button, now seen
     fireEvent.click(undoBtn()!); // the dot goes
     expect(saveBtn.disabled).toBe(false);
     fireEvent.click(undoBtn()!); // the line goes

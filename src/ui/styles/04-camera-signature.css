@@ -270,13 +270,23 @@
   background: #fff;
   touch-action: none;
 }
+/* the hint and "Cofnij" share one place under the pad: the row keeps its height when "Cofnij" shows */
+.ink-slot {
+  display: grid;
+  flex: 1;
+  align-items: center;
+  justify-items: start;
+  min-width: 0;
+}
+.ink-slot > * {
+  grid-area: 1 / 1;
+}
 /* "Cofnij" under the pad, where the hint was: the last stroke goes */
 .signature-undo {
   display: inline-flex;
   align-items: center;
   gap: 5px;
   height: 36px;
-  margin-right: auto;
   padding: 0 14px;
   border: 0;
   border-radius: 999px;
