@@ -270,6 +270,23 @@
   background: #fff;
   touch-action: none;
 }
+/* "Cofnij" under the pad, where the hint was: the last stroke goes */
+.signature-undo {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 36px;
+  margin-right: auto;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--fill);
+  color: var(--text);
+  font: inherit;
+  font-size: calc(15px * var(--ts));
+  font-weight: 600;
+  cursor: pointer;
+}
 .signature-hint {
   margin-top: 6px;
   text-align: center;
@@ -604,4 +621,3 @@
   bottom: -13px;
   cursor: nwse-resize;
 }
-

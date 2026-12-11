@@ -1,8 +1,8 @@
 import { stampLines, type StampInk, type StampKind } from './stamps';
 
 const INK: Record<StampInk, string> = { red: '#c8102e', blue: '#1f4aa8' };
-/** Height of the main line's letters, px (drawn large, shown small: sharp when printed). */
-const U = 64;
+/** Height of the main line's letters, px: drawn large so a stamp put on an A4 page prints at over 300 dpi. */
+const U = 192;
 const FONT = '"Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
 const PAD_X = 0.55 * U;
 const PAD_Y = 0.4 * U;

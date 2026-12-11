@@ -493,6 +493,7 @@ export const pl = {
   signatureCropHint: 'Przesuń rogi ramki tak, żeby objęła sam podpis.',
   signatureNotFound: 'Nie znaleziono podpisu. Spróbuj na białej kartce, ciemnym długopisem.',
   signatureClear: 'Wyczyść',
+  signatureUndo: 'Cofnij',
   signatureSave: 'Zapisz podpis',
   signatureTitle: 'Nowy podpis',
   stampTool: 'Pieczątka',

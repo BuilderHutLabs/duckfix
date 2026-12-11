@@ -168,6 +168,38 @@ describe('signature', () => {
     expect(black.getAttribute('aria-pressed')).toBe('true');
   });
 
+  it('drawing: a short tap counts as ink (a dot); "Cofnij" takes back only the last stroke', () => {
+    const store = createAppStore(fakeDeps());
+    store.load(docWithFlags(1), [source]);
+    render(<App store={store} />);
+    act(() => store.openPreview('p1'));
+    vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 1000);
+    fireEvent.click(screen.getByRole('button', { name: strings.edit }));
+    fireEvent.click(screen.getByRole('button', { name: strings.sign }));
+    const sheet = screen.getByRole('dialog', { name: strings.signatureTitle });
+    const pad = sheet.querySelector('canvas.signature-pad')!;
+    const saveBtn = within(sheet).getByRole('button', { name: strings.signatureSave }) as HTMLButtonElement;
+    const undoBtn = () => within(sheet).queryByRole('button', { name: strings.signatureUndo });
+    expect(saveBtn.disabled).toBe(true);
+    expect(undoBtn()).toBeNull(); // the hint is there until something is drawn
+    // a line, then a dot
+    fireEvent.pointerDown(pad, { pointerId: 1, clientX: 10, clientY: 10 });
+    fireEvent.pointerMove(pad, { pointerId: 1, clientX: 30, clientY: 20 });
+    fireEvent.pointerUp(pad, { pointerId: 1 });
+    fireEvent.pointerDown(pad, { pointerId: 1, clientX: 50, clientY: 20 });
+    fireEvent.pointerUp(pad, { pointerId: 1 });
+    expect(saveBtn.disabled).toBe(false);
+    fireEvent.click(undoBtn()!); // the dot goes
+    expect(saveBtn.disabled).toBe(false);
+    fireEvent.click(undoBtn()!); // the line goes
+    expect(saveBtn.disabled).toBe(true);
+    expect(undoBtn()).toBeNull();
+    // a tap alone is enough to save (initials can be a single mark)
+    fireEvent.pointerDown(pad, { pointerId: 1, clientX: 50, clientY: 20 });
+    fireEvent.pointerUp(pad, { pointerId: 1 });
+    expect(saveBtn.disabled).toBe(false);
+  });
+
   it('"Moje podpisy" from the ⋯ menu: the saved ones to keep or remove, new ones added, the place-and-date switch; nothing put on a page', () => {
     addSignature(SIG, 'signature');
     const store = createAppStore(fakeDeps());

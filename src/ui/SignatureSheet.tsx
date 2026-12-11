@@ -2,6 +2,7 @@ import { useBackdropClose } from './backdrop';
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { extractInk, extractStampInk, trimToInk } from '../signature/extract';
 import { cropRgba, inkBox, type PxRect } from '../signature/geometry';
+import { drawStrokes, type PadPoint } from '../signature/strokes';
 import { SignatureCrop } from './SignatureCrop';
 import { addSignature, type SavedSignature, type SignatureKind, type StoredSignature } from '../signature/storage';
 import { loadPhoto } from '../scan/warp';
@@ -11,6 +12,7 @@ import { strings } from './strings';
 const PAD_W = 900;
 const PAD_H = 360;
 const INKS = { blue: '#1a2a6c', black: '#111111' } as const;
+const PEN = 7;
 
 function toSignature(data: Uint8ClampedArray, w: number, h: number): SavedSignature | null {
   const t = trimToInk(data, w, h);
@@ -42,7 +44,10 @@ export function SignatureSheet({
   const title = stamp ? strings.stampOwnTitle : kind === 'initials' ? strings.initialsTitle : strings.signatureTitle;
   const backdrop = useBackdropClose(() => onClose());
   const [mode, setMode] = useState<'draw' | 'scan'>(stamp ? 'scan' : 'draw');
-  const [drawn, setDrawn] = useState(false);
+  /** The strokes drawn so far (finger down to finger up), the last one may still be going. */
+  const strokes = useRef<PadPoint[][]>([]);
+  const [count, setCount] = useState(0);
+  const drawn = count > 0;
   const [ink, setInk] = useState<keyof typeof INKS>('blue');
   const [scanned, setScanned] = useState<SavedSignature | null>(null);
   const [failed, setFailed] = useState(false);
@@ -54,7 +59,7 @@ export function SignatureSheet({
   if (photo) lastPhoto.current = photo;
   const pad = useRef<HTMLCanvasElement>(null);
   const photoInput = useRef<HTMLInputElement>(null);
-  const last = useRef<{ x: number; y: number } | null>(null);
+  const drawing = useRef<number | null>(null);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
@@ -62,35 +67,47 @@ export function SignatureSheet({
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
 
-  const point = (e: ReactPointerEvent<HTMLCanvasElement>) => {
-    const r = e.currentTarget.getBoundingClientRect();
-    return { x: ((e.clientX - r.left) / r.width) * PAD_W, y: ((e.clientY - r.top) / r.height) * PAD_H };
+  const point = (e: { clientX: number; clientY: number }, r: DOMRect): PadPoint => ({
+    x: ((e.clientX - r.left) / r.width) * PAD_W,
+    y: ((e.clientY - r.top) / r.height) * PAD_H,
+  });
+  const redraw = (ink_: keyof typeof INKS = ink) => {
+    const ctx = pad.current?.getContext('2d');
+    if (!ctx) return;
+    ctx.clearRect(0, 0, PAD_W, PAD_H);
+    drawStrokes(ctx, strokes.current, INKS[ink_], PEN);
   };
   const down = (e: ReactPointerEvent<HTMLCanvasElement>) => {
+    if (drawing.current !== null) return; // a second finger does not draw
     e.currentTarget.setPointerCapture?.(e.pointerId);
-    last.current = point(e);
+    drawing.current = e.pointerId;
+    // the touch itself is ink: a tap leaves a dot
+    strokes.current = [...strokes.current, [point(e, e.currentTarget.getBoundingClientRect())]];
+    setCount(strokes.current.length);
+    redraw();
   };
   const move = (e: ReactPointerEvent<HTMLCanvasElement>) => {
-    const ctx = pad.current?.getContext('2d');
-    if (!last.current || !ctx) return;
-    const p = point(e);
-    ctx.strokeStyle = INKS[ink];
-    ctx.lineWidth = 7;
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-    ctx.beginPath();
-    ctx.moveTo(last.current.x, last.current.y);
-    ctx.lineTo(p.x, p.y);
-    ctx.stroke();
-    last.current = p;
-    setDrawn(true);
+    if (drawing.current !== e.pointerId) return;
+    const r = e.currentTarget.getBoundingClientRect();
+    // the moves the screen saw between two frames too: a quick turn is followed, not cut across
+    const all = e.nativeEvent.getCoalescedEvents?.() ?? [];
+    const pts = (all.length ? all : [e]).map((p) => point(p, r));
+    strokes.current[strokes.current.length - 1].push(...pts);
+    redraw();
   };
-  const up = () => {
-    last.current = null;
+  const up = (e: ReactPointerEvent<HTMLCanvasElement>) => {
+    if (drawing.current === e.pointerId) drawing.current = null;
+  };
+  /** "Cofnij": the last stroke goes, the rest stays. */
+  const undoStroke = () => {
+    strokes.current = strokes.current.slice(0, -1);
+    setCount(strokes.current.length);
+    redraw();
   };
   const clear = () => {
-    pad.current?.getContext('2d')?.clearRect(0, 0, PAD_W, PAD_H);
-    setDrawn(false);
+    strokes.current = [];
+    setCount(0);
+    redraw();
   };
 
   const onPhoto = async (file: File) => {
@@ -184,7 +201,28 @@ export function SignatureSheet({
               onPointerCancel={up}
             />
             <div className="ink-row">
-              <p className="sheet-option-hint">{strings.signatureDrawHint}</p>
+              {/* the hint until something is drawn, then "Cofnij" in its place (under the pad: not over the ink) */}
+              {drawn ? (
+                <button type="button" className="signature-undo" aria-label={strings.signatureUndo} onClick={undoStroke}>
+                  <svg
+                    width="18"
+                    height="18"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M9 14 4 9l5-5" />
+                    <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
+                  </svg>
+                  {strings.signatureUndo}
+                </button>
+              ) : (
+                <p className="sheet-option-hint">{strings.signatureDrawHint}</p>
+              )}
               {(['blue', 'black'] as const).map((k) => (
                 <button
                   key={k}
@@ -193,7 +231,10 @@ export function SignatureSheet({
                   aria-pressed={ink === k}
                   aria-label={k === 'blue' ? strings.inkBlue : strings.inkBlack}
                   style={{ background: INKS[k] }}
-                  onClick={() => setInk(k)}
+                  onClick={() => {
+                    setInk(k);
+                    redraw(k); // the whole signature in the one ink
+                  }}
                 />
               ))}
             </div>
@@ -202,13 +243,17 @@ export function SignatureSheet({
           <div className="signature-scan">
             {photo && frame ? (
               <>
-                <p className="sheet-option-hint">{failed ? strings.signatureNotFound : stamp ? strings.stampOwnCropHint : strings.signatureCropHint}</p>
+                <p className="sheet-option-hint">
+                  {failed ? strings.signatureNotFound : stamp ? strings.stampOwnCropHint : strings.signatureCropHint}
+                </p>
                 <SignatureCrop src={photo.url} width={photo.w} height={photo.h} frame={frame} onChange={setFrame} />
               </>
             ) : scanned ? (
               <img className="signature-result" src={scanned.src} alt={strings.signature} />
             ) : (
-              <p className="sheet-option-hint">{failed ? strings.signatureNotFound : stamp ? strings.stampOwnHint : strings.signatureScanHint}</p>
+              <p className="sheet-option-hint">
+                {failed ? strings.signatureNotFound : stamp ? strings.stampOwnHint : strings.signatureScanHint}
+              </p>
             )}
             <div className="signature-scan-actions">
               {scanned && (

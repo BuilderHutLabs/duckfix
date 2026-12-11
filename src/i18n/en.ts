@@ -482,6 +482,7 @@ export const en: Strings = {
   signatureCropHint: 'Drag the corners so the frame holds only the signature.',
   signatureNotFound: 'No signature found. Try white paper and a dark pen.',
   signatureClear: 'Clear',
+  signatureUndo: 'Undo',
   signatureSave: 'Save signature',
   signatureTitle: 'New signature',
   stampTool: 'Stamp',

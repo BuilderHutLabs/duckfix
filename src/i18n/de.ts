@@ -484,6 +484,7 @@ export const de: Strings = {
   signatureCropHint: 'Ziehe die Ecken, bis der Rahmen nur die Unterschrift umfasst.',
   signatureNotFound: 'Keine Unterschrift gefunden. Versuche weißes Papier und einen dunklen Stift.',
   signatureClear: 'Löschen',
+  signatureUndo: 'Rückgängig',
   signatureSave: 'Unterschrift speichern',
   signatureTitle: 'Neue Unterschrift',
   stampTool: 'Stempel',

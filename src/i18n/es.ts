@@ -490,6 +490,7 @@ export const es: Strings = {
   signatureCropHint: 'Arrastra las esquinas para que el marco abarque solo la firma.',
   signatureNotFound: 'No se encontró la firma. Prueba con papel blanco y un bolígrafo oscuro.',
   signatureClear: 'Borrar',
+  signatureUndo: 'Deshacer',
   signatureSave: 'Guardar firma',
   signatureTitle: 'Nueva firma',
   stampTool: 'Sello',
