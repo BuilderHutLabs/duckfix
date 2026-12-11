@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { createCanvas } from '@napi-rs/canvas';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { stampImage } from '../../src/edit/stampImage';
+import { STAMP_FONT, stampImage } from '../../src/edit/stampImage';
 
 beforeAll(() => {
   // the stamp is drawn on a real canvas, as in the browser
@@ -32,5 +32,16 @@ describe('ready-made stamp picture', () => {
     expect(aspect).toBeCloseTo(bytes.readUInt32BE(16) / bytes.readUInt32BE(20), 2);
     expect(aspect).toBeGreaterThan(1.5);
     expect(aspect).toBeLessThan(4);
+  });
+
+  it('drawn in the app font (IBM Plex Sans), so it looks the same on every phone', () => {
+    expect(STAMP_FONT).toMatch(/^"IBM Plex Sans"/);
+  });
+
+  it('"Wpłynęło" with a case number is drawn as wide as it needs', () => {
+    const day = new Date(2026, 11, 11);
+    const blank = stampImage('received', 'blue', day);
+    const long = stampImage('received', 'blue', day, 'DF/2026/000000009/XYZ');
+    expect(pngWidth(long.src)).toBeGreaterThan(pngWidth(blank.src));
   });
 });

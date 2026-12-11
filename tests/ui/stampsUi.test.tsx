@@ -16,8 +16,10 @@ vi.mock('../../src/imaging/render', () => ({
 }));
 // drawing the stamp needs a real canvas; jsdom has none
 vi.mock('../../src/edit/stampImage', () => ({
-  stampImage: vi.fn((kind: string, ink: string, day?: Date) => ({
-    src: `data:image/png;base64,${kind}-${ink}${day ? `-${day.getFullYear()}-${day.getMonth() + 1}-${day.getDate()}` : ''}`,
+  STAMP_FONT: '"IBM Plex Sans", sans-serif',
+  stampFontReady: () => Promise.resolve(),
+  stampImage: vi.fn((kind: string, ink: string, day?: Date, caseNo?: string) => ({
+    src: `data:image/png;base64,${kind}-${ink}${day ? `-${day.getFullYear()}-${day.getMonth() + 1}-${day.getDate()}` : ''}${caseNo ? `-${caseNo}` : ''}`,
     aspect: 2.5,
   })),
 }));
@@ -101,6 +103,52 @@ describe('Pieczątka', () => {
     expect([after.x, after.y, after.w, after.h]).toEqual([before.x, before.y, before.w, before.h]);
     act(() => store.undo());
     expect(store.getState().doc.pages[0].stamps![0].src).toBe(before.src);
+  });
+
+  it('"Wpłynęło": "Nr sprawy" in its bubble writes the case number on it, in its place (undoable); emptied, the line comes back', () => {
+    const store = openStamps();
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${strings.stampReceived}`) }));
+    const before = store.getState().doc.pages[0].stamps![0];
+    fireEvent.click(screen.getByRole('button', { name: strings.stampCaseTitle }));
+    let sheet = screen.getByRole('dialog', { name: strings.stampCaseTitle });
+    fireEvent.change(within(sheet).getByRole('textbox', { name: strings.stampCaseLabel }), { target: { value: ' DF/2026/009 ' } });
+    fireEvent.click(within(sheet).getByRole('button', { name: strings.stampDateApply }));
+    let after = store.getState().doc.pages[0].stamps![0];
+    expect(after.src).toContain('-DF/2026/009');
+    expect(after.preset!.caseNo).toBe('DF/2026/009');
+    // same place and height; its width follows the picture (a long number is not squeezed)
+    expect([after.x, after.y, after.h]).toEqual([before.x, before.y, before.h]);
+    // emptied: no number, the blank line again
+    fireEvent.click(screen.getByRole('button', { name: strings.stampCaseTitle }));
+    sheet = screen.getByRole('dialog', { name: strings.stampCaseTitle });
+    expect((within(sheet).getByRole('textbox', { name: strings.stampCaseLabel }) as HTMLInputElement).value).toBe('DF/2026/009');
+    fireEvent.change(within(sheet).getByRole('textbox', { name: strings.stampCaseLabel }), { target: { value: '' } });
+    fireEvent.click(within(sheet).getByRole('button', { name: strings.stampDateApply }));
+    after = store.getState().doc.pages[0].stamps![0];
+    expect(after.preset!.caseNo).toBeUndefined();
+    act(() => store.undo());
+    act(() => store.undo());
+    expect(store.getState().doc.pages[0].stamps![0].src).toBe(before.src);
+  });
+
+  it('changing the date of "Wpłynęło" keeps its case number', () => {
+    const store = openStamps();
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${strings.stampReceived}`) }));
+    fireEvent.click(screen.getByRole('button', { name: strings.stampCaseTitle }));
+    let sheet = screen.getByRole('dialog', { name: strings.stampCaseTitle });
+    fireEvent.change(within(sheet).getByRole('textbox', { name: strings.stampCaseLabel }), { target: { value: 'A/1' } });
+    fireEvent.click(within(sheet).getByRole('button', { name: strings.stampDateApply }));
+    fireEvent.click(screen.getByRole('button', { name: strings.stampChangeDate }));
+    sheet = screen.getByRole('dialog', { name: strings.stampDateTitle });
+    fireEvent.change(within(sheet).getByLabelText(strings.stampDate), { target: { value: '2026-12-01' } });
+    fireEvent.click(within(sheet).getByRole('button', { name: strings.stampDateApply }));
+    expect(store.getState().doc.pages[0].stamps![0].src).toContain('received-red-2026-12-1-A/1');
+  });
+
+  it('only "Wpłynęło" has a case number: not "Zapłacono"', () => {
+    openStamps();
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${strings.stampPaid}`) }));
+    expect(screen.queryByRole('button', { name: strings.stampCaseTitle })).toBeNull();
   });
 
   it('"Kopia" has no date: no "Zmień datę"', () => {

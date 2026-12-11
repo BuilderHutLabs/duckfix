@@ -11,7 +11,10 @@ export type StampInk = (typeof STAMP_INKS)[number];
 export interface StampLine {
   text: string;
   size: number;
-  kind?: 'sign';
+  /** 'sign': dots with "podpis" under them; 'blank': the text, then a line to write on ("Nr sprawy: ____"). */
+  kind?: 'sign' | 'blank';
+  /** "Wpłynęło" is written from the left, as office stamps of that kind are; the others are centred. */
+  align?: 'left';
 }
 
 /** Kinds that carry a date (it can be changed on a placed stamp). */
@@ -31,25 +34,28 @@ export function stampDate(d: Date): string {
   return `${two(d.getDate())}.${two(d.getMonth() + 1)}.${d.getFullYear()}`;
 }
 
-/** What a stamp says, line by line, on the given day. */
-export function stampLines(kind: StampKind, day: Date = new Date()): StampLine[] {
+/** What a stamp says, line by line, on the given day ("Wpłynęło": with its case number, if one was written). */
+export function stampLines(kind: StampKind, day: Date = new Date(), caseNo?: string): StampLine[] {
   const date = stampDate(day);
   switch (kind) {
     case 'certified':
       return [
-        ...strings.stampCertified.map((text) => ({ text, size: 0.62 })),
-        { text: date, size: 0.5 },
-        { text: strings.stampSignLine, size: 0.34, kind: 'sign' as const },
+        ...strings.stampCertified.map((text) => ({ text, size: 0.52 })),
+        { text: date, size: 0.4 },
+        { text: strings.stampSignLine, size: 0.28, kind: 'sign' as const },
       ];
     case 'paid':
       return [
-        { text: strings.stampPaid, size: 1 },
-        { text: date, size: 0.5 },
+        { text: strings.stampPaid, size: 0.8 },
+        { text: date, size: 0.42 },
       ];
     case 'received':
       return [
-        { text: strings.stampReceived, size: 1 },
-        { text: strings.stampOnDay(date), size: 0.5 },
+        { text: strings.stampReceived, size: 0.66, align: 'left' },
+        { text: strings.stampOnDay(date), size: 0.4, align: 'left' },
+        caseNo
+          ? { text: strings.stampCaseNo(caseNo), size: 0.36, align: 'left' }
+          : { text: strings.stampCaseNo(''), size: 0.36, align: 'left', kind: 'blank' },
       ];
     case 'copy':
       return [{ text: strings.stampCopy, size: 1 }];

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { storageKey } from '../config';
 import type { StampPreset } from '../model/document';
 import { DATED, STAMP_INKS, STAMP_KINDS, fromIsoDay, isoDay, stampLines, type StampInk, type StampKind } from '../edit/stamps';
-import { stampImage } from '../edit/stampImage';
+import { stampFontReady, stampImage } from '../edit/stampImage';
 import type { StoredSignature } from '../signature/storage';
 import { useBackdropClose } from './backdrop';
 import { strings } from './strings';
@@ -67,6 +67,15 @@ export function StampPicker({
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
 
+  // the stamps are drawn again once the app's font is surely there (the first time it may still load)
+  const [fontEpoch, setFontEpoch] = useState(0);
+  useEffect(() => {
+    let live = true;
+    void stampFontReady().then(() => live && setFontEpoch((n) => n + 1));
+    return () => {
+      live = false;
+    };
+  }, []);
   const day = fromIsoDay(date) ?? new Date();
   const images = useMemo(() => {
     const d = fromIsoDay(date) ?? new Date();
@@ -77,7 +86,7 @@ export function StampPicker({
         return { kind, src: '', aspect: 2 };
       }
     });
-  }, [ink, date]);
+  }, [ink, date, fontEpoch]);
 
   const chooseInk = (v: StampInk) => {
     setInk(v);
@@ -199,3 +208,56 @@ export function StampDateSheet({ initial, onApply, onClose }: { initial: string;
 }
 
 export const isDated = (p?: StampPreset) => !!p && DATED.includes(p.kind);
+
+/** Case numbers are short; a longer text would make the stamp very wide. */
+const CASE_MAX = 30;
+
+/** "Nr sprawy" of a placed "Wpłynęło": typed, or emptied (a line to write it on comes back). */
+export function StampCaseSheet({ initial, onApply, onClose }: { initial: string; onApply(caseNo: string): void; onClose(): void }) {
+  const [value, setValue] = useState(initial);
+  const backdrop = useBackdropClose(onClose);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+  return (
+    <div className="sheet-backdrop" {...backdrop}>
+      <form
+        className="sheet stamp-date-sheet"
+        role="dialog"
+        aria-modal="true"
+        aria-label={strings.stampCaseTitle}
+        onSubmit={(e) => {
+          e.preventDefault();
+          onApply(value.trim());
+        }}
+      >
+        <div className="sheet-grabber" aria-hidden="true" />
+        <h2 className="sheet-title">{strings.stampCaseTitle}</h2>
+        <label className="stamp-date">
+          <span>{strings.stampCaseLabel}</span>
+          <input
+            type="text"
+            aria-label={strings.stampCaseLabel}
+            value={value}
+            maxLength={CASE_MAX}
+            placeholder={strings.stampCaseHint}
+            autoComplete="off"
+            enterKeyHint="done"
+            autoFocus
+            onChange={(e) => setValue(e.target.value)}
+          />
+        </label>
+        <div className="sheet-actions">
+          <button type="button" className="btn" onClick={onClose}>
+            {strings.cancel}
+          </button>
+          <button type="submit" className="btn btn-primary">
+            {strings.stampDateApply}
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+}

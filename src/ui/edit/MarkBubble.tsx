@@ -266,6 +266,7 @@ export const MIN_OPACITY = 0.2;
 export function StampBubble({
   stamp,
   onChangeDate,
+  onCaseNo,
   onOpacity,
   onDuplicate,
   onAllPages,
@@ -277,6 +278,8 @@ export function StampBubble({
   stamp: Stamp;
   /** A ready-made stamp with a date: "Zmień datę". */
   onChangeDate?(): void;
+  /** "Wpłynęło": "Nr sprawy" (the case number written on it). */
+  onCaseNo?(): void;
   /** While the slider moves (`done` false: shown only) and when the finger lifts (`done`: kept, one undo step). */
   onOpacity(value: number, done: boolean): void;
   onDuplicate(): void;
@@ -326,6 +329,7 @@ export function StampBubble({
         {onChangeDate && (
           <>
             <BubbleButton icon="date" label={strings.stampChangeDate} onClick={onChangeDate} />
+            {onCaseNo && <BubbleButton icon="caseNo" label={strings.stampCaseTitle} onClick={onCaseNo} />}
             <span className="mark-bubble-sep" aria-hidden="true" />
           </>
         )}

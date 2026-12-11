@@ -18,9 +18,24 @@ describe('ready-made stamps', () => {
 
   it('"Zapłacono" and "Otrzymano" carry the date; "Kopia" and "Do akt" are one big word', () => {
     expect(stampLines('paid', day).map((l) => l.text)).toEqual([strings.stampPaid, '22.11.2026']);
-    expect(stampLines('received', day).map((l) => l.text)).toEqual([strings.stampReceived, strings.stampOnDay('22.11.2026')]);
+    expect(stampLines('received', day).map((l) => l.text)).toEqual([
+      strings.stampReceived,
+      strings.stampOnDay('22.11.2026'),
+      strings.stampCaseNo(''),
+    ]);
     expect(stampLines('copy', day).map((l) => l.text)).toEqual([strings.stampCopy]);
     expect(stampLines('filed', day).map((l) => l.text)).toEqual([strings.stampFiled]);
+  });
+
+  it('"Wpłynęło": left-aligned, with the date and the case number (a line to write it on while there is none)', () => {
+    expect(strings.stampReceived).toBe('WPŁYNĘŁO');
+    const blank = stampLines('received', day);
+    expect(blank.every((l) => l.align === 'left')).toBe(true);
+    expect(blank[2].kind).toBe('blank');
+    const filled = stampLines('received', day, 'DF/2026/009');
+    expect(filled[2]).toMatchObject({ text: strings.stampCaseNo('DF/2026/009') });
+    expect(filled[2].kind).toBeUndefined();
+    expect(stampLines('paid', day).every((l) => l.align === undefined)).toBe(true); // the others stay centred
   });
 
   it('the date has two-digit day and month', () => {

@@ -68,7 +68,7 @@ import {
 import { findSignSpots, signFallback, signOnLine } from '../edit/signDate';
 import { loadMyData, setMyData } from './TemplateSheet';
 import { SignaturePicker } from './SignaturePicker';
-import { StampDateSheet, StampPicker, isDated, type PickedStamp } from './StampPicker';
+import { StampCaseSheet, StampDateSheet, StampPicker, isDated, type PickedStamp } from './StampPicker';
 import { QrSheet } from './QrSheet';
 import { stepBack, useBackLayer } from './backStack';
 import { isWeakDevice } from './device';
@@ -193,6 +193,8 @@ export function PagePreview({ pageIds, render = renderNow, cache }: Props) {
   const [qr, setQr] = useState(false);
   /** "Zmień datę" of a placed ready-made stamp. */
   const [redating, setRedating] = useState<string | null>(null);
+  /** "Nr sprawy" of a placed "Wpłynęło" being written (its id). */
+  const [casing, setCasing] = useState<string | null>(null);
   const ownStamps = () => loadSignatures().filter((s) => s.kind === 'stamp');
   const openStamps = () => setStamping(ownStamps());
   const [reading, setReading] = useState(false);
@@ -1206,6 +1208,7 @@ export function PagePreview({ pageIds, render = renderNow, cache }: Props) {
                     onLayer={(to) => layerItem(page.id, s.id, to)}
                     onLock={(locked) => lockItem(page.id, s.id, locked)}
                     onChangeDate={isDated(s.preset) ? () => setRedating(s.id) : undefined}
+                    onCaseNo={s.preset?.kind === 'received' ? () => setCasing(s.id) : undefined}
                     onDuplicate={() => duplicateStamp(s)}
                     onAllPages={doc.pages.length > 1 ? () => void stampOnAllPages(page.id, s, pageAspectNow()) : undefined}
                     onSomePages={doc.pages.length > 2 ? () => setPickPages({ stamp: s }) : undefined}
@@ -1417,8 +1420,36 @@ export function PagePreview({ pageIds, render = renderNow, cache }: Props) {
                 const day = fromIsoDay(date);
                 if (!day || date === preset.date) return;
                 try {
-                  const img = stampImage(preset.kind, preset.ink, day);
+                  const img = stampImage(preset.kind, preset.ink, day, preset.caseNo);
                   moveStamp(page.id, st.id, { src: img.src, preset: { ...preset, date } }); // same place and size
+                } catch {
+                  /* no canvas: the stamp stays as it was */
+                }
+              }}
+            />
+          );
+        })()}
+      {casing &&
+        (() => {
+          const st = page.stamps?.find((x) => x.id === casing);
+          if (!st?.preset) return null;
+          const preset = st.preset;
+          return (
+            <StampCaseSheet
+              initial={preset.caseNo ?? ''}
+              onClose={() => setCasing(null)}
+              onApply={(value) => {
+                setCasing(null);
+                const caseNo = value || undefined;
+                if (caseNo === preset.caseNo) return;
+                try {
+                  const img = stampImage(preset.kind, preset.ink, fromIsoDay(preset.date) ?? new Date(), caseNo);
+                  const next = { ...preset, caseNo };
+                  if (!caseNo) delete next.caseNo;
+                  // same place and height; as wide as the number needs (a long one is not squeezed)
+                  // (at the page's edge it moves in rather than being squeezed)
+                  const w = Math.min(1, (img.aspect * st.h) / pageAspectNow());
+                  moveStamp(page.id, st.id, { src: img.src, w, x: Math.min(st.x, 1 - w), preset: next });
                 } catch {
                   /* no canvas: the stamp stays as it was */
                 }

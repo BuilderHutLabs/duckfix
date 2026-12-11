@@ -137,6 +137,8 @@ export interface StampPreset {
   ink: 'red' | 'blue';
   /** YYYY-MM-DD */
   date: string;
+  /** "Wpłynęło": the case number written on it (missing: a line to write it on). */
+  caseNo?: string;
 }
 
 /** The six places of "Numeracja i stopka": top / bottom, left / centre / right. */
