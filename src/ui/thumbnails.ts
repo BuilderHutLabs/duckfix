@@ -32,10 +32,7 @@ const CONCURRENCY = 2;
 export const browserThumbnailDeps: ThumbnailDeps = {
   render: renderPage,
   release: releaseCanvas,
-  toBlob: (c) =>
-    new Promise((resolve, reject) =>
-      c.toBlob((b) => (b ? resolve(b) : reject(new Error('toBlob failed'))), 'image/png'),
-    ),
+  toBlob: (c) => new Promise((resolve, reject) => c.toBlob((b) => (b ? resolve(b) : reject(new Error('toBlob failed'))), 'image/png')),
   createUrl: (b) => URL.createObjectURL(b),
   revokeUrl: (u) => URL.revokeObjectURL(u),
   applyFilter: applyCanvasFilter,
@@ -48,7 +45,8 @@ interface Job {
   filter: ScanFilter;
 }
 
-export function createThumbnailCache(deps: ThumbnailDeps = browserThumbnailDeps): ThumbnailCache {
+/** `maxSide`: the longer side of the drawn miniature (px); a bigger picture of a page asks for more. */
+export function createThumbnailCache(deps: ThumbnailDeps = browserThumbnailDeps, maxSide = MAX_SIDE): ThumbnailCache {
   const entries = new Map<string, ThumbState>();
   /** look each entry was drawn with; a new look draws the page again */
   const looks = new Map<string, ScanFilter>();
@@ -76,7 +74,7 @@ export function createThumbnailCache(deps: ThumbnailDeps = browserThumbnailDeps)
     };
     let canvas: HTMLCanvasElement | undefined;
     try {
-      canvas = await deps.render(job.source, job.ref, MAX_SIDE);
+      canvas = await deps.render(job.source, job.ref, maxSide);
       if (job.filter !== 'color') deps.applyFilter(canvas, job.filter);
       const blob = await deps.toBlob(canvas);
       settle(() => ({ status: 'ready', url: deps.createUrl(blob) }));

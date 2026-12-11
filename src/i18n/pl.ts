@@ -49,13 +49,17 @@ export const pl = {
   toolFixText: 'Popraw tekst',
   toolRedact: 'Zamaż dane',
   toolSign: 'Podpisz',
-  redactTitle: 'Zamaż dane',
+  redactTitle: 'Zamaż dane osobowe',
   redactLooking: (page: number, total: number) => `Szukam danych osobowych… strona ${page} z ${total}`,
   redactNone: 'Nie znalazłem danych osobowych. Możesz zamazać fragment ręcznie.',
   redactManual: 'Zamaż ręcznie',
   redactGo: (n: number) => `Zamaż zaznaczone (${n})`,
   redactHint: 'Czarne pola na stałe ukrywają dane w zapisanym pliku. Sprawdź stronę i dodaj inne miejsca w Edytuj → Zakryj.',
-  redactDone: (n: number) => `Zamazano ${n} ${plural(n, 'miejsce', 'miejsca', 'miejsc')}. Sprawdź strony przed zapisem.`,
+  redactDone: (n: number) => `Zamazano ${n} ${plural(n, 'miejsce', 'miejsca', 'miejsc')}`,
+  redactDoneTitle: 'Zamazano',
+  redactDoneHint: 'Czarne pola na stałe ukrywają dane w zapisanym pliku. Sprawdź strony przed zapisem.',
+  redactFound: (n: number, pages: number) =>
+    `Znalazłem ${n} ${plural(n, 'miejsce', 'miejsca', 'miejsc')} na ${pages} ${pages === 1 ? 'stronie' : 'stronach'}`,
   redactKinds: { pesel: 'PESEL', account: 'Numer konta', id: 'Numer dowodu', phone: 'Telefon', email: 'E-mail' } as Record<
     'pesel' | 'account' | 'id' | 'phone' | 'email',
     string

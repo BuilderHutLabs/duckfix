@@ -66,12 +66,53 @@ describe('Zamaż dane and Podpisz', () => {
     const sheet = await screen.findByRole('dialog', { name: strings.redactTitle });
     expect(await within(sheet).findByText(strings.redactKinds.pesel)).toBeTruthy();
     expect(within(sheet).getByText(strings.redactPages('1, 2'))).toBeTruthy();
+    // the result: the pages with something found, its places framed, one line saying how much
+    expect(within(sheet).getByText(strings.redactFound(2, 2))).toBeTruthy();
+    expect(sheet.querySelectorAll('.redact-thumbs .save-thumb')).toHaveLength(2);
+    expect(sheet.querySelectorAll('.redact-thumbs .redact-box')).toHaveLength(2);
     fireEvent.click(within(sheet).getByRole('button', { name: strings.redactGo(2) }));
-    const covers = store.getState().doc.pages.flatMap((p) => (p.marks ?? []).filter((m) => m.kind === 'cover'));
-    expect(covers).toHaveLength(2);
-    expect(covers.every((m) => m.kind === 'cover' && m.color === 'black')).toBe(true);
+    const covers = () => store.getState().doc.pages.flatMap((p) => (p.marks ?? []).filter((m) => m.kind === 'cover'));
+    expect(covers()).toHaveLength(2);
+    expect(covers().every((m) => m.kind === 'cover' && m.color === 'black')).toBe(true);
+    // the sheet stays and shows it done, the frames now black; Gotowe closes it
+    expect(within(sheet).getByText(strings.redactDone(2))).toBeTruthy();
+    expect(sheet.querySelectorAll('.redact-box.black')).toHaveLength(2);
+    fireEvent.click(within(sheet).getByRole('button', { name: strings.savedDone }));
     expect(screen.queryByRole('dialog', { name: strings.redactTitle })).toBeNull();
-    expect(screen.getByText(strings.redactDone(2))).toBeTruthy();
+    expect(covers()).toHaveLength(2);
+  });
+
+  it('Zamaż dane: "Cofnij" after blacking out takes the black fields back and shows the list again', async () => {
+    const pageLines = vi.fn(async () => [{ words: [{ text: '44051401458', bbox: { x0: 0.2, y0: 0.2, x1: 0.4, y1: 0.22 } }] }]);
+    const store = createAppStore(fakeDeps({ pageLines: pageLines as never }));
+    render(<App store={store} />);
+    act(() => store.load(docWithFlags(1), [source]));
+    act(() => store.runTool('redact'));
+    const sheet = await screen.findByRole('dialog', { name: strings.redactTitle });
+    fireEvent.click(await within(sheet).findByRole('button', { name: strings.redactGo(1) }));
+    expect(store.getState().doc.pages[0].marks).toHaveLength(1);
+    fireEvent.click(within(sheet).getByRole('button', { name: strings.undo }));
+    expect(store.getState().doc.pages[0].marks ?? []).toHaveLength(0);
+    expect(within(sheet).getByRole('button', { name: strings.redactGo(1) })).toBeTruthy();
+  });
+
+  it('Zamaż dane: while it looks, the page being read is shown and what is found so far is listed at once', async () => {
+    let second: (v: unknown) => void = () => {};
+    const pageLines = vi
+      .fn()
+      .mockResolvedValueOnce([{ words: [{ text: '44051401458', bbox: { x0: 0.2, y0: 0.2, x1: 0.4, y1: 0.22 } }] }])
+      .mockReturnValueOnce(new Promise((r) => (second = r)));
+    const store = createAppStore(fakeDeps({ pageLines: pageLines as never }));
+    render(<App store={store} />);
+    act(() => store.load(docWithFlags(2), [source]));
+    act(() => store.runTool('redact'));
+    const sheet = await screen.findByRole('dialog', { name: strings.redactTitle });
+    expect(await within(sheet).findByText(strings.redactLooking(2, 2))).toBeTruthy();
+    expect(sheet.querySelector('.redact-scan .save-thumb')).toBeTruthy();
+    expect(within(sheet).getByText(strings.redactKinds.pesel)).toBeTruthy(); // found on page 1, listed before page 2 is read
+    expect(within(sheet).queryByRole('button', { name: /Zamaż zaznaczone/ })).toBeNull();
+    await act(async () => second([]));
+    expect(await within(sheet).findByRole('button', { name: strings.redactGo(1) })).toBeTruthy();
   });
 
   it('Podpisz: the last page opens in Edytuj with the signature to draw; closing it brings the save sheet', async () => {

@@ -997,16 +997,19 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
     },
 
     /** "Zamaż dane": personal data on every page (one page at a time), not covered yet. */
-    async findPersonalAll(onPage?: (done: number, total: number) => void, signal?: AbortSignal): Promise<FoundPersonal[]> {
+    async findPersonalAll(
+      onPage?: (done: number, total: number, found: FoundPersonal[]) => void,
+      signal?: AbortSignal,
+    ): Promise<FoundPersonal[]> {
       const out: FoundPersonal[] = [];
       const pages = history.present.pages;
       for (const [i, page] of pages.entries()) {
         signal?.throwIfAborted();
-        onPage?.(i, pages.length);
+        onPage?.(i, pages.length, [...out]); // what is found so far is shown while the next page is read
         out.push(...(await personalOn(page.id)));
       }
       signal?.throwIfAborted();
-      onPage?.(pages.length, pages.length);
+      onPage?.(pages.length, pages.length, [...out]);
       return out;
     },
 
