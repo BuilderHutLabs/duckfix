@@ -1189,3 +1189,183 @@ button.ios-row:disabled {
   font-size: calc(12px * var(--ts));
   color: var(--text-2);
 }
+
+/* ---------- "Więcej kolorów" and "Grubość": the rainbow "+", the palette, the thickness button and slider ---------- */
+.ink-more {
+  position: relative;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: conic-gradient(#c62828, #ef6c00, #e0b000, #2e7d32, #0f8b8d, #1a3a9c, #6a1b9a, #d81b60, #c62828);
+  cursor: pointer;
+}
+.ink-more span {
+  position: absolute;
+  inset: 5px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--pv-float);
+  color: var(--pv-text);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1;
+}
+.ink-more::after {
+  content: '';
+  position: absolute;
+  inset: -8px;
+}
+.ink-more[aria-expanded='true'] {
+  box-shadow:
+    0 0 0 2px var(--pv-float),
+    0 0 0 4px var(--accent);
+}
+.style-card {
+  display: block;
+  padding: 16px 16px 18px;
+  transform-origin: 50% 100%;
+}
+.style-card-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0 0 12px;
+  color: var(--pv-text);
+  font-size: calc(15px * var(--ts));
+}
+.style-card-title span {
+  color: var(--pv-text-2);
+  font-size: calc(13px * var(--ts));
+}
+.ink-palette {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 12px 0;
+  justify-items: center;
+}
+.style-card .ink-palette .ink-swatch {
+  width: 36px;
+  height: 36px;
+}
+.ink-palette .ink-swatch[aria-pressed='true'] {
+  box-shadow:
+    0 0 0 2px var(--pv-float),
+    0 0 0 4px var(--accent);
+}
+.line-button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--pv-chip);
+  color: var(--pv-text);
+  font: inherit;
+  font-size: calc(13px * var(--ts));
+  font-weight: 600;
+  cursor: pointer;
+}
+.line-button[aria-expanded='true'] {
+  box-shadow: 0 0 0 2px var(--accent);
+  background: var(--pv-float);
+}
+.line-preview {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 46px;
+  margin-bottom: 10px;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: inset 0 0 0 1px var(--pv-line);
+}
+.line-preview svg {
+  max-width: 100%;
+}
+.line-range {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.line-range input[type='range'] {
+  flex: 1;
+  min-width: 0;
+  height: 36px;
+  margin: 0;
+  background: transparent;
+  -webkit-appearance: none;
+  appearance: none;
+  touch-action: none;
+}
+.line-range input[type='range']::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, var(--accent) var(--fill), rgba(120, 90, 50, 0.22) var(--fill));
+}
+.line-range input[type='range']::-moz-range-track {
+  height: 6px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, var(--accent) var(--fill), rgba(120, 90, 50, 0.22) var(--fill));
+}
+.line-range input[type='range']::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 28px;
+  height: 28px;
+  margin-top: -11px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 5px rgba(0, 0, 0, 0.28);
+}
+.line-range input[type='range']::-moz-range-thumb {
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 5px rgba(0, 0, 0, 0.28);
+}
+.line-ends {
+  display: flex;
+  justify-content: space-between;
+  margin: 2px 0 0;
+  color: var(--pv-text-2);
+  font-size: calc(12px * var(--ts));
+}
+/* in the dark bubble: the row of colours, the palette under it, the slider without its preview */
+.bubble-inks {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.bubble-ink-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.mark-bubble .ink-more span {
+  background: #1c1c1e;
+  color: #fff;
+}
+.mark-bubble .ink-palette .ink-swatch[aria-pressed='true'],
+.mark-bubble .ink-more[aria-expanded='true'] {
+  box-shadow:
+    0 0 0 2px #1c1c1e,
+    0 0 0 4px #fff;
+}
+.mark-bubble .line-slider {
+  width: 240px;
+}
+.mark-bubble .line-range {
+  color: #fff;
+}
+.mark-bubble .line-range input[type='range']::-webkit-slider-runnable-track {
+  background: linear-gradient(90deg, #fff var(--fill), rgba(255, 255, 255, 0.25) var(--fill));
+}

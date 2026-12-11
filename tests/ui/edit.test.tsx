@@ -380,8 +380,31 @@ describe('Edytuj: tekst, ✓/✗, data', () => {
     fireEvent.click(screen.getByRole('button', { name: strings.inkGreen }));
     tap(layer(), 250, 350);
     expect(marks(store)[0]).toMatchObject({ kind: 'cross', color: 'green' });
-    fireEvent.click(screen.getByRole('button', { name: strings.inkPurple }));
+    // purple is in the palette under the rainbow "+"
+    fireEvent.click(screen.getByRole('button', { name: strings.moreColors }));
+    fireEvent.click(within(screen.getByRole('group', { name: strings.moreColors })).getByRole('button', { name: strings.inkPurple }));
     expect(JSON.parse(localStorage.getItem(Object.keys(localStorage).find((k) => k.includes('edit-style'))!)!).ink).toBe('purple');
+  });
+
+  it('"Więcej kolorów": twenty inks; the one picked comes into the row, the card closes', () => {
+    const store = openPreview();
+    startTool(strings.toolTick);
+    const row = () => document.querySelector('.edit-style') as HTMLElement;
+    expect(
+      within(row())
+        .getAllByRole('button', { name: /tusz|ink/i })
+        .map((b) => b.getAttribute('aria-label')),
+    ).toEqual([strings.inkBlack, strings.inkBlue, strings.inkRed, strings.inkGreen, strings.inkOrange, strings.inkWhite]);
+    fireEvent.click(screen.getByRole('button', { name: strings.moreColors }));
+    const palette = screen.getByRole('group', { name: strings.moreColors });
+    expect(within(palette).getAllByRole('button')).toHaveLength(20);
+    fireEvent.click(within(palette).getByRole('button', { name: strings.inkTeal }));
+    expect(screen.queryByRole('group', { name: strings.moreColors })).toBeNull();
+    const teal = within(row()).getByRole('button', { name: strings.inkTeal });
+    expect(teal.getAttribute('aria-pressed')).toBe('true');
+    expect(within(row()).queryByRole('button', { name: strings.inkOrange })).toBeNull(); // the oldest of the two last-used goes
+    tap(layer(), 250, 350);
+    expect(marks(store)[0]).toMatchObject({ kind: 'check', color: 'teal' });
   });
 
   it('Krzyżyk puts a cross', () => {
@@ -794,22 +817,38 @@ describe('Edytuj: gumka, grubość, na wszystkie strony, podpis, powiększanie',
     expect(marks(store)).toHaveLength(4);
   });
 
-  it('Pióro has a thickness; a thick line is stored as width 3 and a selected line can be made thinner', () => {
+  it('Pióro has a thickness 1 to 12 on a slider; a selected line can be made thinner in its bubble', () => {
     const store = openPreview();
     draw();
     fireEvent.click(screen.getByRole('button', { name: strings.toolPen }));
-    fireEvent.click(screen.getByRole('button', { name: strings.sizeLarge }));
+    expect(screen.queryByRole('button', { name: strings.sizeLarge })).toBeNull(); // no S / M / L for a line
+    fireEvent.click(screen.getByRole('button', { name: strings.lineWidth }));
+    fireEvent.change(screen.getByRole('slider', { name: strings.lineWidth }), { target: { value: '9' } });
     drag(layer(), [
       [100, 100],
       [200, 150],
       [300, 120],
     ]);
-    expect(marks(store)[0]).toMatchObject({ kind: 'pen', width: 3 });
+    expect(marks(store)[0]).toMatchObject({ kind: 'pen', lw: 9 });
     fireEvent.click(screen.getByRole('button', { name: strings.groupDraw })); // tool off
     tap(document.querySelector(`[data-mark="${marks(store)[0].id}"]`)!, 200, 140);
-    fireEvent.click(within(bubble()).getByRole('button', { name: strings.changeSize }));
-    fireEvent.click(within(bubble()).getByRole('button', { name: strings.sizeSmall }));
-    expect(marks(store)[0]).toMatchObject({ width: 1 });
+    fireEvent.click(within(bubble()).getByRole('button', { name: strings.lineWidth }));
+    fireEvent.change(within(bubble()).getByRole('slider', { name: strings.lineWidth }), { target: { value: '2' } });
+    expect(marks(store)[0]).toMatchObject({ lw: 2 });
+  });
+
+  it('shapes take the thickness too: a rectangle drawn after picking 7 is stored as 7', () => {
+    const store = openPreview();
+    fireEvent.click(screen.getByRole('button', { name: strings.edit }));
+    openGroup(strings.toolShapes);
+    fireEvent.click(screen.getByRole('button', { name: strings.toolRect }));
+    fireEvent.click(screen.getByRole('button', { name: strings.lineWidth }));
+    fireEvent.change(screen.getByRole('slider', { name: strings.lineWidth }), { target: { value: '7' } });
+    drag(layer(), [
+      [100, 100],
+      [300, 300],
+    ]);
+    expect(marks(store)[0]).toMatchObject({ kind: 'rect', lw: 7 });
   });
 
   it('"Na wszystkie strony" copies the item to every other page in the same place, in one undo step', () => {

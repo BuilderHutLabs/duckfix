@@ -5,7 +5,7 @@ import { fitBubble } from './bubbleFit';
 import { buzz } from '../motion';
 import type { Box, HighlightColor, InkColor, Mark, Page } from '../../model/document';
 import { dragCrop, type CropHandle } from '../../signature/geometry';
-import { simplify, strokeBox } from '../../edit/draw';
+import { LINE_DEFAULT, simplify, strokeBox } from '../../edit/draw';
 import { useAppStore } from '../store';
 import type { PageBox } from './pageBox';
 import { rafThrottle } from '../device';
@@ -44,6 +44,8 @@ const WORD_KIND: Record<WordTool, WordMarkKind> = { wordStrike: 'strike', wordCi
 export const needsWords = (t: EditTool) => TEXT_TOOLS.includes(t as TextTool) || WORD_TOOLS.includes(t as WordTool);
 export type EditTool = 'cover' | 'crop' | 'fixText' | TextTool | WordTool | PlaceTool | DrawTool | null;
 export const PLACE_TOOLS: readonly PlaceTool[] = ['write', 'tick', 'cross', 'date'];
+/** Tools that draw a line, with a "Grubość". */
+export const LINE_TOOLS = ['pen', 'arrow', 'rect', 'ellipse', 'zline', 'wordStrike', 'wordCircle'] as const;
 export const DRAW_TOOLS: readonly DrawTool[] = ['pen', 'highlight', 'eraser', 'arrow', 'rect', 'ellipse', 'zline'];
 const isPlaceTool = (t: EditTool): t is PlaceTool => PLACE_TOOLS.includes(t as PlaceTool);
 export type CoverColor = 'black' | 'white';
@@ -252,7 +254,7 @@ export function MarkLayer({
   coverColor,
   ink,
   highlight,
-  penWidth = 1,
+  line = LINE_DEFAULT,
   zoom = 1,
   bubbleHost,
   selectedId,
@@ -275,8 +277,8 @@ export function MarkLayer({
   ink: InkColor;
   /** Colour of new highlighter strokes. */
   highlight: HighlightColor;
-  /** Thickness of new pen lines. */
-  penWidth?: 1 | 2 | 3;
+  /** "Grubość" of new lines, 1–12. */
+  line?: number;
   /** Pinch zoom of the page in "Edytuj" (the bubble keeps its size). */
   zoom?: number;
   /** Where the bubble is drawn (outside the crop clip); inside the layer when missing. */
@@ -444,14 +446,14 @@ export function MarkLayer({
           layer,
           e.pointerId,
           (ev) => (at = frac(ev, layer)),
-          () => addMark(page.id, wordMarkAt(kind, { x: clamp01(at.x), y: clamp01(at.y) }, ink)),
+          () => addMark(page.id, wordMarkAt(kind, { x: clamp01(at.x), y: clamp01(at.y) }, ink, line)),
         );
         return;
       }
       let to = from;
       const make = () => {
         const runs = selectedRuns(list, from, to);
-        return kind === 'strike' ? strikeMarks(runs, ink) : circleMarks(runs, ink, aspect);
+        return kind === 'strike' ? strikeMarks(runs, ink, line) : circleMarks(runs, ink, aspect, line);
       };
       setLiveRuns(make());
       follow(
@@ -505,7 +507,7 @@ export function MarkLayer({
       const points = [clamp01(a.x), clamp01(a.y)];
       const make = (): Mark =>
         tool === 'pen'
-          ? { id, kind: 'pen', color: ink, points: [...points], ...(penWidth !== 1 ? { width: penWidth } : {}) }
+          ? { id, kind: 'pen', color: ink, points: [...points], lw: line }
           : { id, kind: 'highlight', color: highlight, points: [...points] };
       setLive(make());
       // every point is kept; the line on the screen is redrawn once per frame
@@ -532,15 +534,16 @@ export function MarkLayer({
     // Zasłoń, Popraw napis, Strzałka, Prostokąt, Kółko, Zetka: a drag from corner to corner (arrow: from start to tip)
     let b = a;
     const shape = (): Mark => {
-      if (tool === 'arrow') return { id, kind: 'arrow', color: ink, x: a.x, y: a.y, w: clamp01(b.x) - a.x, h: clamp01(b.y) - a.y };
+      if (tool === 'arrow')
+        return { id, kind: 'arrow', color: ink, x: a.x, y: a.y, w: clamp01(b.x) - a.x, h: clamp01(b.y) - a.y, lw: line };
       const x = clamp01(Math.min(a.x, b.x));
       const y = clamp01(Math.min(a.y, b.y));
       const box = { x, y, w: clamp01(Math.max(a.x, b.x)) - x, h: clamp01(Math.max(a.y, b.y)) - y };
       if (tool === 'fixText') return { id, kind: 'cover', color: 'white', ...box };
-      if (tool === 'zline') return zMark(box, ink, id);
+      if (tool === 'zline') return zMark(box, ink, id, line);
       return tool === 'cover'
         ? { id, kind: 'cover', color: coverColor, ...box }
-        : { id, kind: tool as 'rect' | 'ellipse', color: ink, ...box };
+        : { id, kind: tool as 'rect' | 'ellipse', color: ink, ...box, lw: line };
     };
     follow(
       layer,

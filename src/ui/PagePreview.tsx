@@ -78,7 +78,7 @@ import { isoDay } from '../edit/stamps';
 import { QuickInsert, quickText } from './edit/QuickInsert';
 import type { QuickItem } from '../edit/quick';
 import { MarkTextSheet } from './edit/MarkTextSheet';
-import { loadEditStyle, saveEditStyle, type EditStyle } from './edit/style';
+import { loadEditStyle, rememberInk, saveEditStyle, type EditStyle } from './edit/style';
 import { FONT_FRAC, TICK_FRAC, newTextBox, textFont, tickBox, todayText, type MarkSize } from '../edit/text';
 import { currentLanguage } from '../i18n';
 import type { Box, HighlightColor, InkColor, Mark, Stamp } from '../model/document';
@@ -605,7 +605,7 @@ export function PagePreview({ pageIds, render = renderNow, cache }: Props) {
   const selected = page.marks?.find((m) => m.id === selectedId);
 
   const changeStyle = (next: Partial<EditStyle>) => {
-    const s = { ...style, ...next };
+    const s = { ...style, ...next, ...(next.ink ? { recent: rememberInk(style.recent, next.ink) } : {}) };
     setStyle(s);
     saveEditStyle(s);
     // a selected text or tick takes the new colour / size at once
@@ -613,14 +613,15 @@ export function PagePreview({ pageIds, render = renderNow, cache }: Props) {
     if (next.ink && selected.kind !== 'cover' && selected.kind !== 'highlight') {
       updateMark(page.id, selected.id, { color: next.ink });
     }
+    if (next.line && (selected.kind === 'pen' || selected.kind === 'rect' || selected.kind === 'ellipse' || selected.kind === 'arrow')) {
+      updateMark(page.id, selected.id, { lw: next.line });
+    }
     if (next.highlight && selected.kind === 'highlight') {
       updateMark(page.id, selected.id, { color: next.highlight });
     }
     if (next.size && selected.kind === 'text') {
       const h = selected.text.split('\n').length * 1.25 * FONT_FRAC[next.size];
       updateMark(page.id, selected.id, { size: next.size, h, w: Math.min(1 - selected.x, selected.w * (h / selected.h)) });
-    } else if (next.size && selected.kind === 'pen') {
-      updateMark(page.id, selected.id, { width: next.size });
     } else if (next.size && (selected.kind === 'check' || selected.kind === 'cross')) {
       const w = TICK_FRAC[next.size];
       updateMark(page.id, selected.id, { w, h: (w * pageW) / pageH });
@@ -1128,7 +1129,7 @@ export function PagePreview({ pageIds, render = renderNow, cache }: Props) {
                   coverColor={coverColor}
                   ink={style.ink}
                   highlight={style.highlight}
-                  penWidth={style.size}
+                  line={style.line}
                   zoom={zoom.z}
                   bubbleHost={bubbleHost}
                   selectedId={selectedId}
@@ -1162,6 +1163,8 @@ export function PagePreview({ pageIds, render = renderNow, cache }: Props) {
                       <MarkBubble
                         mark={m}
                         onInk={(ink) => changeStyle({ ink })}
+                        recent={style.recent}
+                        onLine={(line) => changeStyle({ line })}
                         onHighlight={(highlight) => changeStyle({ highlight })}
                         onCover={(c) => {
                           setCoverColor(c);
@@ -1265,6 +1268,9 @@ export function PagePreview({ pageIds, render = renderNow, cache }: Props) {
           onCoverColor={setCoverColor}
           ink={style.ink}
           onInk={(ink: InkColor) => changeStyle({ ink })}
+          recent={style.recent}
+          line={style.line}
+          onLine={(line: number) => changeStyle({ line })}
           size={style.size}
           onSize={(size: MarkSize) => changeStyle({ size })}
           highlight={style.highlight}

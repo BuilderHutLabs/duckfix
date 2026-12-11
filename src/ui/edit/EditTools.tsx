@@ -1,23 +1,16 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { pullDownToClose } from './pullDown';
 import { useBackLayer } from '../backStack';
-import { HIGHLIGHT_COLORS, INK_COLORS, type HighlightColor, type InkColor } from '../../model/document';
+import { HIGHLIGHT_COLORS, type HighlightColor, type InkColor } from '../../model/document';
 import { HIGHLIGHT } from '../../edit/draw';
-import { INK, type MarkSize } from '../../edit/text';
+import type { MarkSize } from '../../edit/text';
+import { LINE_MAX } from '../../edit/draw';
 import { strings } from '../strings';
 import { Icon, type IconName } from './icons';
-import { PLACE_TOOLS, type CoverColor, type EditTool, type PlaceTool } from './MarkLayer';
+import { InkPalette, InkRow, LineButton, LineSlider } from './InkPicker';
+import { PLACE_TOOLS, LINE_TOOLS, type CoverColor, type EditTool, type PlaceTool } from './MarkLayer';
 
-export const INK_LABEL = (c: InkColor) =>
-  ({
-    black: strings.inkBlack,
-    blue: strings.inkBlue,
-    red: strings.inkRed,
-    green: strings.inkGreen,
-    orange: strings.inkOrange,
-    purple: strings.inkPurple,
-    white: strings.inkWhite,
-  })[c];
+export { INK_LABEL } from './InkPicker';
 export const SIZE_LABEL = (s: MarkSize) => (s === 1 ? strings.sizeSmall : s === 2 ? strings.sizeMedium : strings.sizeLarge);
 export const HL_LABEL = (c: HighlightColor) =>
   ({ yellow: strings.hlYellow, green: strings.hlGreen, pink: strings.hlPink, blue: strings.hlBlue, orange: strings.hlOrange })[c];
@@ -151,6 +144,9 @@ export function EditTools({
   onCoverColor,
   ink,
   onInk,
+  recent,
+  line,
+  onLine,
   size,
   onSize,
   highlight,
@@ -176,6 +172,11 @@ export function EditTools({
   onCoverColor(c: CoverColor): void;
   ink: InkColor;
   onInk(c: InkColor): void;
+  /** The two inks used last (shown in the row of colours). */
+  recent: InkColor[];
+  /** "Grubość" of new lines, 1–12. */
+  line: number;
+  onLine(level: number): void;
   size: MarkSize;
   onSize(s: MarkSize): void;
   highlight: HighlightColor;
@@ -204,6 +205,24 @@ export function EditTools({
   // the phone's Back: first the tiles, then the chosen tool (then the preview, one layer below)
   useBackLayer(!!tool, () => onTool(null));
   useBackLayer(moreOpen, () => setMoreOpen(false));
+  /** "Więcej kolorów" or "Grubość" floating over the panel. */
+  const [card, setCard] = useState<'colors' | 'line' | null>(null);
+  useBackLayer(!!card, () => setCard(null));
+  const styleCard = useRef<HTMLDivElement>(null);
+  // another tool, or the panel folded: the card goes
+  useEffect(() => setCard(null), [tool, folded]);
+  // a tap beside the card (on the page, on another button) puts it away; its own button toggles it
+  useEffect(() => {
+    if (!card) return;
+    const away = (e: PointerEvent) => {
+      const t = e.target as Element | null;
+      if (t && (styleCard.current?.contains(t) || t.closest?.('.ink-more, .line-button'))) return;
+      setCard(null);
+    };
+    document.addEventListener('pointerdown', away, true);
+    return () => document.removeEventListener('pointerdown', away, true);
+  }, [card]);
+  const toggleCard = (c: 'colors' | 'line') => setCard((now) => (now === c ? null : c));
   const root = useRef<HTMLDivElement>(null);
   const moreCard = useRef<HTMLDivElement>(null);
   const moreButton = useRef<HTMLButtonElement>(null);
@@ -299,6 +318,7 @@ export function EditTools({
   if (tool) last.current[groupOf(tool)] = tool;
   const active = tool ? GROUPS.find((g) => g.id === groupOf(tool))! : null;
   const placing = PLACE_TOOLS.includes(tool as PlaceTool);
+  const lined = LINE_TOOLS.includes(tool as (typeof LINE_TOOLS)[number]);
 
   const pickGroup = (g: (typeof GROUPS)[number]) => {
     onFold(false);
@@ -320,6 +340,38 @@ export function EditTools({
       >
         <span aria-hidden="true" />
       </button>
+      {!folded && tool && card && (
+        <div className="more-host">
+          <div
+            ref={styleCard}
+            className="edit-more style-card"
+            role="group"
+            aria-label={card === 'colors' ? strings.moreColors : strings.lineWidth}
+          >
+            <p className="style-card-title">
+              <b>{card === 'colors' ? strings.moreColors : strings.lineWidth}</b>
+              <span>{card === 'colors' ? strings.moreColorsHint : strings.lineWidthValue(line, LINE_MAX)}</span>
+            </p>
+            {card === 'colors' ? (
+              <InkPalette
+                value={ink}
+                onPick={(c) => {
+                  onInk(c);
+                  setCard(null);
+                }}
+              />
+            ) : (
+              <>
+                <LineSlider level={line} ink={ink} onPick={onLine} />
+                <p className="line-ends" aria-hidden="true">
+                  <span>{strings.lineThin}</span>
+                  <span>{strings.lineThick}</span>
+                </p>
+              </>
+            )}
+          </div>
+        </div>
+      )}
       {!folded && moreOpen && (
         // floats over the page: the page and the panel under it keep their size and place
         <div className="more-host">
@@ -439,12 +491,18 @@ export function EditTools({
               ) : tool === 'highlight' || tool === 'textHighlight' ? (
                 <Swatches colors={HIGHLIGHT_COLORS} value={highlight} paint={HIGHLIGHT} label={HL_LABEL} onPick={onHighlight} />
               ) : (
-                <Swatches colors={INK_COLORS} value={ink} paint={INK} label={INK_LABEL} onPick={onInk} />
+                <InkRow value={ink} recent={recent} onPick={onInk} paletteOpen={card === 'colors'} onPalette={() => toggleCard('colors')} />
               )}
-              {(placing || tool === 'pen') && (
+              {placing && (
                 <>
                   <span className="edit-sep" aria-hidden="true" />
                   <SizePicker value={size} onPick={onSize} />
+                </>
+              )}
+              {lined && (
+                <>
+                  <span className="edit-sep" aria-hidden="true" />
+                  <LineButton level={line} open={card === 'line'} onClick={() => toggleCard('line')} />
                 </>
               )}
             </div>

@@ -1,6 +1,6 @@
 import type { HighlightColor, InkColor, Mark } from '../model/document';
 import { letterWidth, type FixLine } from './fixText';
-import { PEN_FRAC } from './draw';
+import { LINE_DEFAULT, levelFrac } from './draw';
 
 /** "Na tekście": the three ways of marking real words. */
 export type TextMarkKind = 'highlight' | 'underline' | 'strike';
@@ -140,31 +140,36 @@ export function nearWord(words: WordAt[], p: { x: number; y: number }, aspect: n
 }
 
 /** "Skreśl": a line through the middle of each run of words, ending inside it (a pen line has round ends). */
-export function strikeMarks(runs: Array<{ x: number; y: number; w: number; h: number }>, ink: InkColor): Mark[] {
+export function strikeMarks(runs: Array<{ x: number; y: number; w: number; h: number }>, ink: InkColor, lw: number = LINE_DEFAULT): Mark[] {
   return runs.map((r): Mark => {
     const y = r.y + r.h * 0.55;
-    const end = Math.min(PEN_FRAC / 2, r.w / 4);
-    return { id: crypto.randomUUID(), kind: 'pen', color: ink, points: [r.x + end, y, r.x + r.w - end, y] };
+    const end = Math.min(levelFrac(lw) / 2, r.w / 4);
+    return { id: crypto.randomUUID(), kind: 'pen', color: ink, points: [r.x + end, y, r.x + r.w - end, y], lw };
   });
 }
 
 /** "Kółko": a snug oval around each run of words, in ink. `aspect` = page height / width. */
-export function circleMarks(runs: Array<{ x: number; y: number; w: number; h: number }>, ink: InkColor, aspect: number): Mark[] {
+export function circleMarks(
+  runs: Array<{ x: number; y: number; w: number; h: number }>,
+  ink: InkColor,
+  aspect: number,
+  lw: number = LINE_DEFAULT,
+): Mark[] {
   return runs.map((r): Mark => {
     // the oval passes outside the word's corners: a little wider than the word and half again as tall
     const padX = r.w * 0.12 + r.h * aspect * 0.35;
     const padY = r.h * 0.55;
-    return { id: crypto.randomUUID(), kind: 'ellipse', color: ink, x: r.x - padX, y: r.y - padY, w: r.w + padX * 2, h: r.h + padY * 2 };
+    return { id: crypto.randomUUID(), kind: 'ellipse', color: ink, x: r.x - padX, y: r.y - padY, w: r.w + padX * 2, h: r.h + padY * 2, lw };
   });
 }
 
 /** A tap away from any word (or a page with no text): a short line or a small oval where the finger is. */
-export function wordMarkAt(kind: WordMarkKind, p: { x: number; y: number }, ink: InkColor): Mark {
+export function wordMarkAt(kind: WordMarkKind, p: { x: number; y: number }, ink: InkColor, lw: number = LINE_DEFAULT): Mark {
   const id = crypto.randomUUID();
-  if (kind === 'strike') return { id, kind: 'pen', color: ink, points: [p.x - 0.05, p.y, p.x + 0.05, p.y] };
+  if (kind === 'strike') return { id, kind: 'pen', color: ink, points: [p.x - 0.05, p.y, p.x + 0.05, p.y], lw };
   const w = 0.1;
   const h = 0.026;
-  return { id, kind: 'ellipse', color: ink, x: p.x - w / 2, y: p.y - h / 2, w, h };
+  return { id, kind: 'ellipse', color: ink, x: p.x - w / 2, y: p.y - h / 2, w, h, lw };
 }
 
 /**
@@ -172,7 +177,12 @@ export function wordMarkAt(kind: WordMarkKind, p: { x: number; y: number }, ink:
  * line along the top, across, and along the bottom of the dragged box (moved, recoloured, rubbed out
  * like any line).
  */
-export function zMark(box: { x: number; y: number; w: number; h: number }, ink: InkColor, id: string = crypto.randomUUID()): Mark {
+export function zMark(
+  box: { x: number; y: number; w: number; h: number },
+  ink: InkColor,
+  id: string = crypto.randomUUID(),
+  lw: number = LINE_DEFAULT,
+): Mark {
   const { x, y, w, h } = box;
-  return { id, kind: 'pen', color: ink, points: [x, y, x + w, y, x, y + h, x + w, y + h] };
+  return { id, kind: 'pen', color: ink, points: [x, y, x + w, y, x, y + h, x + w, y + h], lw };
 }

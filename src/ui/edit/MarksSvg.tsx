@@ -1,6 +1,6 @@
 import type { Box, Mark } from '../../model/document';
 import { CROSS_PATH, INK, LINE_HEIGHT, TEXT_FONTS, TICK_PATH, fontFrac } from '../../edit/text';
-import { HEAD_FRAC, HIGHLIGHT, HIGHLIGHT_ALPHA, HIGHLIGHT_FRAC, PEN_FRAC, arrowHead, penFrac } from '../../edit/draw';
+import { HIGHLIGHT, HIGHLIGHT_ALPHA, HIGHLIGHT_FRAC, arrowHead, headFrac, lineFrac } from '../../edit/draw';
 
 const COVER_FILL = { black: '#000', white: '#fff' } as const;
 type BoxMark = Extract<Mark, Box>;
@@ -40,7 +40,7 @@ export function turnedPoints(b: Box, rot: number, pageW: number, pageH: number, 
  */
 export function Marks({ marks, pageW, pageH }: { marks: Mark[] | undefined; pageW: number; pageH: number }) {
   const boxOf = (m: BoxMark): Box => m;
-  const pen = Math.max(1, PEN_FRAC * pageW);
+  const pen = (m: Mark) => Math.max(1, lineFrac(m) * pageW);
   const list = marks ?? [];
   const pct = (v: number) => `${v * 100}%`;
   // texts, ticks and the covers put on after the first of them are drawn in the order they were put on,
@@ -72,14 +72,7 @@ export function Marks({ marks, pageW, pageH }: { marks: Mark[] | undefined; page
             const pts = m.points.length === 2 ? [...m.points, m.points[0] + 0.0001, m.points[1]] : m.points;
             const points = pts.reduce((s, v, i) => s + (i % 2 ? `,${v}` : ` ${v}`), '').trim();
             return m.kind === 'pen' ? (
-              <polyline
-                key={m.id}
-                data-kind="pen"
-                points={points}
-                stroke={INK[m.color]}
-                strokeWidth={Math.max(1, penFrac(m.width) * pageW)}
-                {...line}
-              />
+              <polyline key={m.id} data-kind="pen" points={points} stroke={INK[m.color]} strokeWidth={pen(m)} {...line} />
             ) : (
               <polyline
                 key={m.id}
@@ -101,7 +94,7 @@ export function Marks({ marks, pageW, pageH }: { marks: Mark[] | undefined; page
                 data-kind={m.kind}
                 points={turnedPoints(m, m.rot, pageW, pageH, m.kind === 'rect' ? 4 : 48)}
                 stroke={INK[m.color]}
-                strokeWidth={pen}
+                strokeWidth={pen(m)}
                 {...line}
               />
             );
@@ -116,7 +109,7 @@ export function Marks({ marks, pageW, pageH }: { marks: Mark[] | undefined; page
                 width={m.w}
                 height={m.h}
                 stroke={INK[m.color]}
-                strokeWidth={pen}
+                strokeWidth={pen(m)}
                 {...line}
               />
             );
@@ -131,19 +124,19 @@ export function Marks({ marks, pageW, pageH }: { marks: Mark[] | undefined; page
                 rx={Math.abs(m.w) / 2}
                 ry={Math.abs(m.h) / 2}
                 stroke={INK[m.color]}
-                strokeWidth={pen}
+                strokeWidth={pen(m)}
                 {...line}
               />
             );
           }
           if (m.kind === 'arrow') {
             // the head is shaped in screen pixels, so it is not stretched by the page's proportions
-            const head = arrowHead(m.x * pageW, m.y * pageH, (m.x + m.w) * pageW, (m.y + m.h) * pageH, HEAD_FRAC * pageW)
+            const head = arrowHead(m.x * pageW, m.y * pageH, (m.x + m.w) * pageW, (m.y + m.h) * pageH, headFrac(m) * pageW)
               .map(([x, y]) => `${x / pageW},${y / pageH}`)
               .join(' ');
             return (
               <g key={m.id} data-kind="arrow">
-                <line x1={m.x} y1={m.y} x2={m.x + m.w} y2={m.y + m.h} stroke={INK[m.color]} strokeWidth={pen} {...line} />
+                <line x1={m.x} y1={m.y} x2={m.x + m.w} y2={m.y + m.h} stroke={INK[m.color]} strokeWidth={pen(m)} {...line} />
                 <polygon points={head} fill={INK[m.color]} />
               </g>
             );

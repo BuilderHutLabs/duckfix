@@ -15,6 +15,26 @@ export const HIGHLIGHT_FRAC = 0.024;
 /** Pen thickness steps (Cienkie / Średnie / Grube) as multiples of PEN_FRAC. */
 export const PEN_WIDTH = { 1: 1, 2: 2, 3: 3.5 } as const;
 export const penFrac = (width: 1 | 2 | 3 | undefined) => PEN_FRAC * PEN_WIDTH[width ?? 1];
+
+/** "Grubość": twelve line thicknesses as multiples of PEN_FRAC (level 3 is the line every shape had). */
+const LINE_STEPS = [0.5, 0.75, 1, 1.25, 1.5, 2, 2.5, 3, 3.5, 4.25, 5, 6] as const;
+export const LINE_MAX = LINE_STEPS.length;
+export const LINE_DEFAULT = 3;
+/** The old pen steps (Cienkie / Średnie / Grube) on the new scale: the same lines. */
+const OLD_LEVEL = { 1: 3, 2: 6, 3: 9 } as const;
+type Lined = { kind: string; lw?: number; width?: 1 | 2 | 3 };
+
+/** A line's thickness 1–12: its own, else its old pen step, else the shapes' usual line. */
+export function lineLevel(m: Lined): number {
+  if (m.lw) return Math.min(LINE_MAX, Math.max(1, Math.round(m.lw)));
+  return m.kind === 'pen' && m.width ? OLD_LEVEL[m.width] : LINE_DEFAULT;
+}
+/** A level as a fraction of the page width. */
+export const levelFrac = (level: number) => PEN_FRAC * LINE_STEPS[Math.min(LINE_MAX, Math.max(1, Math.round(level))) - 1];
+/** Line width of a pen line, shape or arrow as a fraction of the page width. */
+export const lineFrac = (m: Lined) => levelFrac(lineLevel(m));
+/** An arrow's head: today's size, bigger on a thick line so the head still shows. */
+export const headFrac = (m: Lined) => HEAD_FRAC * Math.max(1, LINE_STEPS[lineLevel(m) - 1] / 2);
 /** Arrow head length as a fraction of the page width. */
 export const HEAD_FRAC = 0.03;
 
@@ -27,13 +47,16 @@ export function simplify(points: number[], tolerance: number): number[] {
   const stack: Array<[number, number]> = [[0, n - 1]];
   while (stack.length) {
     const [a, b] = stack.pop()!;
-    const ax = points[a * 2], ay = points[a * 2 + 1];
-    const bx = points[b * 2], by = points[b * 2 + 1];
+    const ax = points[a * 2],
+      ay = points[a * 2 + 1];
+    const bx = points[b * 2],
+      by = points[b * 2 + 1];
     const len = Math.hypot(bx - ax, by - ay);
     let far = -1;
     let farD = tolerance;
     for (let i = a + 1; i < b; i++) {
-      const px = points[i * 2], py = points[i * 2 + 1];
+      const px = points[i * 2],
+        py = points[i * 2 + 1];
       const d = len === 0 ? Math.hypot(px - ax, py - ay) : Math.abs((bx - ax) * (ay - py) - (ax - px) * (by - ay)) / len;
       if (d > farD) {
         farD = d;
@@ -63,7 +86,10 @@ export function arrowHead(x0: number, y0: number, x1: number, y1: number, size: 
 
 /** Bounding box of a stroke (fractions). */
 export function strokeBox(points: number[]): { x: number; y: number; w: number; h: number } {
-  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  let x0 = Infinity,
+    y0 = Infinity,
+    x1 = -Infinity,
+    y1 = -Infinity;
   for (let i = 0; i < points.length; i += 2) {
     x0 = Math.min(x0, points[i]);
     x1 = Math.max(x1, points[i]);

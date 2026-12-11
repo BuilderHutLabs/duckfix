@@ -78,6 +78,21 @@ describe('painting marks for the saved page', () => {
     expect(ctx.lineWidth).toBeCloseTo(100 * 0.12);
   });
 
+  it('the saved file draws a line, shape or arrow as thick as chosen, in its new colour', () => {
+    const at = (m: Mark) => {
+      const ctx = fakeCtx();
+      paintMarks(ctx, [m], 1000, 1414);
+      return ctx;
+    };
+    const thin = at({ id: 'a', kind: 'ellipse', color: 'teal', x: 0.1, y: 0.1, w: 0.2, h: 0.1 });
+    const thick = at({ id: 'b', kind: 'ellipse', color: 'teal', x: 0.1, y: 0.1, w: 0.2, h: 0.1, lw: 12 });
+    expect(thin.lineWidth).toBeCloseTo(4); // the line shapes always had
+    expect(thick.lineWidth).toBeCloseTo(24);
+    expect(thick.strokeStyle).toBe(INK.teal);
+    expect(at({ id: 'c', kind: 'pen', color: 'navy', points: [0, 0, 1, 1], width: 3 }).lineWidth).toBeCloseTo(14); // an old thick pen line
+    expect(at({ id: 'd', kind: 'pen', color: 'navy', points: [0, 0, 1, 1], lw: 1 }).lineWidth).toBeCloseTo(2);
+  });
+
   it('box helpers: new text fits its lines, font size from the box, tick is square on screen', () => {
     const b = newTextBox('Jan\nKowalski', 2, { x: 0.2, y: 0.3 }, 600, 800);
     expect(b.h).toBeCloseTo(2 * 1.25 * 0.024);

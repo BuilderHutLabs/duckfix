@@ -1,9 +1,10 @@
 import { useState, type ReactNode } from 'react';
-import { HIGHLIGHT_COLORS, INK_COLORS, stampWhat, type HighlightColor, type InkColor, type Mark, type Stamp } from '../../model/document';
-import { HIGHLIGHT } from '../../edit/draw';
+import { HIGHLIGHT_COLORS, stampWhat, type HighlightColor, type InkColor, type Mark, type Stamp } from '../../model/document';
+import { HIGHLIGHT, lineLevel } from '../../edit/draw';
 import { INK, TICK_FRAC, type MarkSize } from '../../edit/text';
 import { strings } from '../strings';
-import { HL_LABEL, INK_LABEL, SizePicker, Swatches } from './EditTools';
+import { HL_LABEL, SizePicker, Swatches } from './EditTools';
+import { InkPalette, InkRow, LineSample, LineSlider } from './InkPicker';
 import { Icon, type IconName } from './icons';
 
 const COVER_PAINT = { black: '#000000', white: '#ffffff' } as const;
@@ -52,6 +53,8 @@ export function BubbleButton({
 export function MarkBubble({
   mark,
   onInk,
+  recent,
+  onLine,
   onHighlight,
   onCover,
   onSize,
@@ -66,6 +69,10 @@ export function MarkBubble({
 }: {
   mark: Mark;
   onInk(c: InkColor): void;
+  /** The two inks used last (in the row of colours). */
+  recent: InkColor[];
+  /** "Grubość" of a line, arrow or shape: 1–12. */
+  onLine(level: number): void;
   onHighlight(c: HighlightColor): void;
   onCover(c: 'black' | 'white'): void;
   onSize(s: MarkSize): void;
@@ -83,12 +90,18 @@ export function MarkBubble({
   /** "Zablokuj" / "Odblokuj". */
   onLock(locked: boolean): void;
 }) {
-  const [open, setOpen] = useState<'color' | 'size' | 'style' | 'more' | null>(null);
+  const [open, setOpen] = useState<'color' | 'size' | 'line' | 'style' | 'more' | null>(null);
+  /** "Więcej kolorów" open under the row of colours. */
+  const [palette, setPalette] = useState(false);
   if (mark.locked) return <LockedBubble onUnlock={() => onLock(false)} />;
-  const toggle = (row: 'color' | 'size' | 'style' | 'more') => setOpen(open === row ? null : row);
-  const sized = mark.kind === 'text' || mark.kind === 'check' || mark.kind === 'cross' || mark.kind === 'pen';
-  const size =
-    mark.kind === 'text' ? (mark.size as MarkSize) : mark.kind === 'pen' ? (mark.width ?? 1) : sized ? tickSize(mark.w) : undefined;
+  const toggle = (row: 'color' | 'size' | 'line' | 'style' | 'more') => {
+    setPalette(false);
+    setOpen(open === row ? null : row);
+  };
+  const sized = mark.kind === 'text' || mark.kind === 'check' || mark.kind === 'cross';
+  const lined = mark.kind === 'pen' || mark.kind === 'rect' || mark.kind === 'ellipse' || mark.kind === 'arrow';
+  const size = mark.kind === 'text' ? (mark.size as MarkSize) : sized ? tickSize(mark.w) : undefined;
+  const level = lined ? lineLevel(mark) : 0;
   const paint =
     mark.kind === 'cover' ? COVER_PAINT[mark.color] : mark.kind === 'highlight' ? HIGHLIGHT[mark.color] : INK[mark.color as InkColor];
 
@@ -102,9 +115,29 @@ export function MarkBubble({
             ) : mark.kind === 'highlight' ? (
               <Swatches colors={HIGHLIGHT_COLORS} value={mark.color} paint={HIGHLIGHT} label={HL_LABEL} onPick={onHighlight} />
             ) : (
-              <Swatches colors={INK_COLORS} value={mark.color} paint={INK} label={INK_LABEL} onPick={onInk} />
+              <div className="bubble-inks">
+                <div className="bubble-ink-row">
+                  <InkRow
+                    value={mark.color as InkColor}
+                    recent={recent}
+                    onPick={onInk}
+                    paletteOpen={palette}
+                    onPalette={() => setPalette(!palette)}
+                  />
+                </div>
+                {palette && (
+                  <InkPalette
+                    value={mark.color as InkColor}
+                    onPick={(c) => {
+                      onInk(c);
+                      setPalette(false);
+                    }}
+                  />
+                )}
+              </div>
             ))}
           {open === 'size' && <SizePicker value={size} onPick={onSize} />}
+          {open === 'line' && lined && <LineSlider level={level} ink={mark.color as InkColor} onPick={onLine} preview={false} />}
           {open === 'style' && mark.kind === 'text' && onTextStyle && (
             <div className="text-style" role="group" aria-label={strings.textStyle}>
               <StyleToggle icon="bold" label={strings.textBold} on={!!mark.bold} onClick={() => onTextStyle({ bold: !mark.bold })} />
@@ -131,6 +164,11 @@ export function MarkBubble({
             <span className="mark-bubble-size" aria-hidden="true">
               {size === 1 ? 'S' : size === 3 ? 'L' : 'M'}
             </span>
+          </BubbleButton>
+        )}
+        {lined && (
+          <BubbleButton label={strings.lineWidth} pressed={open === 'line'} onClick={() => toggle('line')}>
+            <LineSample level={level} width={22} />
           </BubbleButton>
         )}
         <span className="mark-bubble-sep" aria-hidden="true" />

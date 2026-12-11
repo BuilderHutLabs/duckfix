@@ -43,7 +43,29 @@ export interface Box {
   h: number;
 }
 
-export const INK_COLORS = ['black', 'blue', 'red', 'green', 'orange', 'purple', 'white'] as const;
+/** The first seven are the old ones (saved documents use them); the rest came with "Więcej kolorów". */
+export const INK_COLORS = [
+  'black',
+  'blue',
+  'red',
+  'green',
+  'orange',
+  'purple',
+  'white',
+  'graphite',
+  'gray',
+  'navy',
+  'sky',
+  'teal',
+  'darkGreen',
+  'lime',
+  'yellow',
+  'maroon',
+  'pink',
+  'lavender',
+  'brown',
+  'gold',
+] as const;
 export type InkColor = (typeof INK_COLORS)[number];
 export const HIGHLIGHT_COLORS = ['yellow', 'green', 'pink', 'blue', 'orange'] as const;
 export type HighlightColor = (typeof HIGHLIGHT_COLORS)[number];
@@ -77,10 +99,12 @@ export type Mark =
       } & Box)
     | ({ id: string; kind: 'check' | 'cross'; color: InkColor; rot?: number } & Box)
     /** arrow: from (x, y) to (x + w, y + h); w and h may be negative */
-    | ({ id: string; kind: 'rect' | 'ellipse' | 'arrow'; color: InkColor; rot?: number } & Box)
+    /** lw: line thickness 1–12 (see lineLevel); missing = the thickness every shape had before */
+    | ({ id: string; kind: 'rect' | 'ellipse' | 'arrow'; color: InkColor; rot?: number; lw?: number } & Box)
     /** points: flat [x0, y0, x1, y1, …] */
     /** width: line thickness step (1 thin, 2 normal, 3 thick); missing = 1 */
-    | { id: string; kind: 'pen'; color: InkColor; points: number[]; width?: 1 | 2 | 3 }
+    /** lw: line thickness 1–12, wins over the old three-step width */
+    | { id: string; kind: 'pen'; color: InkColor; points: number[]; width?: 1 | 2 | 3; lw?: number }
     /** thick: band height in page widths ("Na tekście": as tall as the letters); missing = the marker's own width */
     | { id: string; kind: 'highlight'; color: HighlightColor; points: number[]; thick?: number }
   ) & { locked?: boolean };
@@ -96,6 +120,7 @@ export type MarkPatch = Partial<{
   size: 1 | 2 | 3;
   points: number[];
   width: 1 | 2 | 3;
+  lw: number;
   bold: boolean;
   bg: boolean;
   font: 'hand' | 'serif' | 'mono' | undefined;

@@ -9,6 +9,19 @@ export const INK: Record<InkColor, string> = {
   orange: '#ef6c00',
   purple: '#6a1b9a',
   white: '#ffffff',
+  graphite: '#4a4a4a',
+  gray: '#8a8a8a',
+  navy: '#0d2a6b',
+  sky: '#2f7fd6',
+  teal: '#0f8b8d',
+  darkGreen: '#1b5e20',
+  lime: '#7cb342',
+  yellow: '#e0b000',
+  maroon: '#8e1b2a',
+  pink: '#d81b60',
+  lavender: '#8e5ae0',
+  brown: '#6d4c41',
+  gold: '#b08d57',
 };
 
 /** Font height as a fraction of the page height for the three sizes. */
