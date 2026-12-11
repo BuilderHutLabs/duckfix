@@ -54,8 +54,36 @@ export const es: Strings = {
   redactDoneHint: 'Los recuadros negros ocultan los datos para siempre en el archivo guardado. Revisa las páginas antes de guardar.',
   redactFound: (n: number, pages: number) =>
     `${n} ${n === 1 ? 'zona encontrada' : 'zonas encontradas'} en ${pages} ${pages === 1 ? 'página' : 'páginas'}`,
-  redactKinds: { pesel: 'PESEL', account: 'Número de cuenta', id: 'Número de DNI', phone: 'Teléfono', email: 'Correo' },
+  redactKinds: {
+    pesel: 'PESEL',
+    account: 'Número de cuenta',
+    id: 'Número de DNI',
+    phone: 'Teléfono',
+    email: 'Correo',
+    nip: 'NIF polaco (NIP)',
+    card: 'Tarjeta de pago',
+  },
   redactPages: (pages) => `pág. ${pages}`,
+  redactHelpAsk: '¿Qué encuentra el escáner?',
+  redactHelpTitle: 'Cómo funciona el escáner de datos',
+  redactHelpFinds:
+    'Busca en cada página: en el texto del archivo, en los escaneos (tras leerlos) y en el texto añadido en DuckFix. Encuentra:',
+  redactHelpList: [
+    'PESEL',
+    'números de DNI y pasaporte',
+    'NIP (n.º fiscal)',
+    'números de cuenta bancaria',
+    'números de tarjeta de pago',
+    'números de teléfono',
+    'direcciones de e-mail',
+  ],
+  redactHelpChecks:
+    'Los números se comprueban por su dígito de control, para no tachar números de factura o de pedido. Un número justo después de «PESEL» o «NIP» se tacha siempre.',
+  redactHelpMisses:
+    'No reconoce nombres, direcciones, fechas de nacimiento, firmas ni escritura a mano, y en una foto mala puede pasar algo por alto. Tápalos a mano: Editar → Tapar.',
+  redactHelpForGood:
+    'En el archivo guardado el tachado es definitivo: la página con un recuadro negro se guarda como imagen, así que debajo no queda texto que copiar o leer. En DuckFix aún puedes deshacerlo.',
+  redactHelpCheck: 'Revisa siempre las páginas antes de enviarlas.',
   toolUnlock: 'Desbloquear',
   toolAttach: 'Añadir archivo',
   toolToJpg: 'Guardar como JPG',

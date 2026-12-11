@@ -3,11 +3,12 @@ import type { PersonalKind } from '../edit/personal';
 import type { Page } from '../model/document';
 import { useBackdropClose } from './backdrop';
 import { motionOk } from './motion';
+import { RedactHelp } from './RedactHelp';
 import { SaveThumb } from './SaveThumb';
 import { useAppStore, type FoundPersonal } from './store';
 import { strings } from './strings';
 
-const ORDER: PersonalKind[] = ['pesel', 'id', 'account', 'phone', 'email'];
+const ORDER: PersonalKind[] = ['pesel', 'id', 'nip', 'account', 'card', 'phone', 'email'];
 /** The page being read, large; the pages with something found, small (CSS px). */
 const SCAN_BOX = { w: 170, h: 240 };
 const THUMB_BOX = { w: 96, h: 136 };
@@ -56,6 +57,8 @@ export function RedactSheet() {
   const [off, setOff] = useState<Set<PersonalKind>>(new Set());
   /** Blacked out: what was covered (the result step shows it done, with Cofnij). */
   const [covered, setCovered] = useState<FoundPersonal[] | null>(null);
+  /** "Co znajduje skaner?" open over the sheet. */
+  const [help, setHelp] = useState(false);
 
   useEffect(() => {
     const ctrl = new AbortController();
@@ -67,6 +70,7 @@ export function RedactSheet() {
     // looked for once, when the tool opens
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
+    if (help) return; // Escape closes the note first
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && close();
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -217,6 +221,12 @@ export function RedactSheet() {
             <p className="settings-hint">{strings.redactHint}</p>
           </>
         )}
+        {!looking && (
+          <button type="button" className="signature-valid-ask redact-help-ask" onClick={() => setHelp(true)}>
+            {strings.redactHelpAsk}
+          </button>
+        )}
+        {help && <RedactHelp onClose={() => setHelp(false)} />}
         <div className="sheet-actions">
           {covered ? (
             <>

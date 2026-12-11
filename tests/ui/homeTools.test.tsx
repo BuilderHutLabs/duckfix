@@ -136,6 +136,24 @@ describe('Zamaż dane and Podpisz', () => {
   });
 });
 
+describe('Zamaż dane: how the scanner works', () => {
+  it('"Co znajduje skaner?" tells what it finds, what it does not, and that the black is for good', async () => {
+    const store = createAppStore(fakeDeps({ pageLines: vi.fn(async () => []) as never }));
+    render(<App store={store} />);
+    act(() => store.load(docWithFlags(1), [source]));
+    act(() => store.runTool('redact'));
+    const sheet = await screen.findByRole('dialog', { name: strings.redactTitle });
+    fireEvent.click(within(sheet).getByRole('button', { name: strings.redactHelpAsk }));
+    const help = screen.getByRole('dialog', { name: strings.redactHelpTitle });
+    for (const k of strings.redactHelpList) expect(help.textContent).toContain(k);
+    expect(help.textContent).toContain(strings.redactHelpMisses);
+    expect(help.textContent).toContain(strings.redactHelpForGood);
+    fireEvent.click(within(help).getByRole('button', { name: strings.close }));
+    expect(screen.queryByRole('dialog', { name: strings.redactHelpTitle })).toBeNull();
+    expect(screen.getByRole('dialog', { name: strings.redactTitle })).toBeTruthy();
+  });
+});
+
 describe('Zamaż dane: text written on the page', () => {
   it('a PESEL typed with Edytuj → Tekst is found and blacked out too', async () => {
     const pageLines = vi.fn(async () => []);
@@ -159,7 +177,7 @@ describe('Zamaż dane: text written on the page', () => {
     fireEvent.click(within(sheet).getByRole('button', { name: strings.redactGo(1) }));
     const cover = store.getState().doc.pages[0].marks!.find((m) => m.kind === 'cover')!;
     expect(cover).toBeTruthy();
-    expect(cover.kind === 'cover' && cover.y >= 0.29 && cover.y + cover.h <= 0.35).toBe(true);
+    expect(cover.kind === 'cover' && cover.y >= 0.26 && cover.y + cover.h <= 0.38).toBe(true);
   });
 });
 

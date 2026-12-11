@@ -3,7 +3,10 @@ import { storageKey } from '../config';
 import { currentLanguage, formatSize, type Lang } from '../i18n';
 import type { OcrEngine } from '../export/ocr';
 import { WM_DEFAULTS, watermarkLine, type WatermarkOptions, type WatermarkSpec } from '../export/watermark';
-import { findPersonal, textMarkLines } from '../edit/personal';
+import { coverOf, findPersonal, textMarkLines } from '../edit/personal';
+
+/** Width / height of an A4 page. */
+const A4_ASPECT = 210 / 297;
 import { jpgLevel, loadExportOptions, saveExportOptions, sizeLimit, sizeStart, type ExportOptions } from '../export/options';
 import { createContext, createElement, useContext, useMemo, useSyncExternalStore, type ReactNode } from 'react';
 import {
@@ -562,23 +565,25 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
     if (!page || !source) return [];
     // a PDF's own words first (exact, at once, boxes on the whole page); else the page is read
     const own = await deps.pdfWords?.(page, source).catch(() => null);
-    const hits = findPersonal(own?.length ? own : await deps.pageLines(page, source, getOcr));
+    // each black field a little over the data's edges (coverOf); a page about as wide as A4 for its sides
+    const hits = findPersonal(own?.length ? own : await deps.pageLines(page, source, getOcr)).map((h) => coverOf(h, A4_ASPECT));
     // the picture read is the cropped page: back to fractions of the whole page
     const c = own?.length ? { x: 0, y: 0, w: 1, h: 1 } : (page.crop ?? { x: 0, y: 0, w: 1, h: 1 });
-    const PAD = 0.004;
     const clamp = (v: number) => Math.min(1, Math.max(0, v));
     const onPage = hits.map((h) => {
-      const x = clamp(c.x + (h.x0 - PAD) * c.w);
-      const y = clamp(c.y + (h.y0 - PAD) * c.h);
-      return { pageId, kind: h.kind, box: { x, y, w: clamp(c.x + (h.x1 + PAD) * c.w) - x, h: clamp(c.y + (h.y1 + PAD) * c.h) - y } };
+      const x = clamp(c.x + h.x0 * c.w);
+      const y = clamp(c.y + h.y0 * c.h);
+      return { pageId, kind: h.kind, box: { x, y, w: clamp(c.x + h.x1 * c.w) - x, h: clamp(c.y + h.y1 * c.h) - y } };
     });
     // what was written on the page (Edytuj → Tekst, a letter from a template) lies over it, already on the whole page
     const written = (page.marks ?? []).filter((m): m is Extract<Mark, { kind: 'text' }> => m.kind === 'text');
-    const inText = findPersonal(textMarkLines(written)).map((h) => ({
-      pageId,
-      kind: h.kind,
-      box: { x: clamp(h.x0), y: clamp(h.y0 - PAD), w: clamp(h.x1) - clamp(h.x0), h: clamp(h.y1 + PAD) - clamp(h.y0 - PAD) },
-    }));
+    const inText = findPersonal(textMarkLines(written))
+      .map((h) => coverOf(h, A4_ASPECT))
+      .map((h) => ({
+        pageId,
+        kind: h.kind,
+        box: { x: clamp(h.x0), y: clamp(h.y0), w: clamp(h.x1) - clamp(h.x0), h: clamp(h.y1) - clamp(h.y0) },
+      }));
     return [...onPage, ...inText];
   };
 

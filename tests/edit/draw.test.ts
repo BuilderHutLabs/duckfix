@@ -6,7 +6,22 @@ import type { Mark } from '../../src/model/document';
 function fakeCtx() {
   const calls: Array<[string, unknown[]]> = [];
   const ctx: Record<string, unknown> = { calls };
-  for (const f of ['fillRect', 'save', 'restore', 'beginPath', 'moveTo', 'lineTo', 'stroke', 'fill', 'fillText', 'ellipse', 'strokeRect', 'closePath', 'translate', 'rotate'])
+  for (const f of [
+    'fillRect',
+    'save',
+    'restore',
+    'beginPath',
+    'moveTo',
+    'lineTo',
+    'stroke',
+    'fill',
+    'fillText',
+    'ellipse',
+    'strokeRect',
+    'closePath',
+    'translate',
+    'rotate',
+  ])
     ctx[f] = (...a: unknown[]) => {
       calls.push([f, a]);
       if (f === 'stroke' || f === 'fill') calls.push([`${f}:alpha`, [ctx.globalAlpha ?? 1]]);

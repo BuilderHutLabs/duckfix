@@ -154,6 +154,42 @@ const times = (m: number[], n: number[]) => [
  * turned like the page): exact words, at once, for "Popraw tekst". Each word spans from the top of
  * its letters to the baseline (like a word read from the picture); text running up or down is left out.
  */
+/** Widths of the printable ASCII letters (space to ~) in Helvetica / Arial, hundredths of the font size, 3 digits each. */
+const ASCII_WIDTHS =
+  '028028036056056089067019033033039058028033028028056056056056056056056056056056028028058058058056102067067072072067061078072028050067056083072078067078072067061072067094067067061028028028047056033056056050056056028056056022022050022083056056056056033050028056050072050050050033026033058';
+/** Polish letters are as wide as their plain ones. */
+const PLAIN: Record<string, string> = {
+  ą: 'a',
+  ć: 'c',
+  ę: 'e',
+  ł: 'l',
+  ń: 'n',
+  ó: 'o',
+  ś: 's',
+  ź: 'z',
+  ż: 'z',
+  Ą: 'A',
+  Ć: 'C',
+  Ę: 'E',
+  Ł: 'L',
+  Ń: 'N',
+  Ó: 'O',
+  Ś: 'S',
+  Ź: 'Z',
+  Ż: 'Z',
+};
+
+/**
+ * About how wide a letter is, as a share of the font size (Helvetica / Arial, the common sans): a run
+ * of PDF text gives only its whole width, and "i" or ":" take far less of it than "m" or "@". Shared
+ * out by these, a word's box lies where the word is (even widths put it a letter off in a long run).
+ */
+export function letterWidth(c: string): number {
+  const code = (PLAIN[c] ?? c).charCodeAt(0);
+  if (code >= 32 && code < 127) return Number(ASCII_WIDTHS.slice((code - 32) * 3, (code - 32) * 3 + 3)) / 100;
+  return 0.56;
+}
+
 export function pdfTextLines(items: PdfTextItem[], viewport: number[], vw: number, vh: number): OcrLine[] {
   type Word = { text: string; x0: number; x1: number; top: number; base: number; size: number };
   const words: Word[] = [];
@@ -165,15 +201,15 @@ export function pdfTextLines(items: PdfTextItem[], viewport: number[], vw: numbe
     if (!size || t[0] <= 0 || Math.abs(t[1]) > 0.1 * Math.abs(t[0])) continue;
     const scale = Math.hypot(t[0], t[1]) / Math.hypot(it.transform[0], it.transform[1]);
     const width = it.width * scale;
-    const chars = [...it.str];
-    const per = width / Math.max(1, chars.length);
-    let i = 0;
+    const weigh = (s: string) => [...s].reduce((n, c) => n + letterWidth(c), 0);
+    const per = width / Math.max(0.01, weigh(it.str));
+    let at = 0;
     for (const part of it.str.split(/(\s+)/u)) {
-      const n = [...part].length;
+      const w = weigh(part);
       if (part.trim()) {
-        words.push({ text: part, x0: t[4] + i * per, x1: t[4] + (i + n) * per, top: t[5] - size * 0.75, base: t[5], size });
+        words.push({ text: part, x0: t[4] + at * per, x1: t[4] + (at + w) * per, top: t[5] - size * 0.75, base: t[5], size });
       }
-      i += n;
+      at += w;
     }
   }
   words.sort((a, b) => a.base - b.base || a.x0 - b.x0);

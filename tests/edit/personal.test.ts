@@ -75,3 +75,33 @@ describe('personal data in text written on the page (Edytuj → Tekst, letters f
     expect(findPersonal(textMarkLines([mark('Pesel 2808777')]))).toEqual([]);
   });
 });
+
+describe('more kinds of personal data', () => {
+  const line = (text: string): OcrLine[] => [
+    { words: text.split(' ').map((t, i) => ({ text: t, bbox: { x0: i * 10, y0: 0, x1: i * 10 + 8, y1: 10 } })) },
+  ];
+  const kinds = (text: string) => findPersonal(line(text)).map((h) => h.kind);
+
+  it('11 digits right after the word PESEL are a PESEL even with a wrong check digit (a typo is still someone’s number)', () => {
+    expect(kinds('PESEL 98031400000')).toEqual(['pesel']);
+    expect(kinds('PESEL: 90052100000, NIP')).toEqual(['pesel']);
+    expect(kinds('nr pesel 95110700000')).toEqual(['pesel']);
+    expect(kinds('Numer 98031400000 zamówienia')).toEqual([]); // no word PESEL: the check digit decides
+  });
+
+  it('NIP: with dashes and a right check digit, or after the word NIP', () => {
+    expect(kinds('123-456-32-18')).toEqual(['nip']);
+    expect(kinds('NIP 1234563218')).toEqual(['nip']);
+    expect(kinds('NIP: 000-000-00-00')).toEqual(['nip']);
+    expect(kinds('PL1234563218 NIP')).toEqual([]); // the word after it does not count
+    expect(kinds('123-456-32-19')).toEqual([]); // wrong check digit, no word NIP
+    expect(kinds('Zamówienie 1234563218')).toEqual([]); // 10 plain digits alone are not taken for a NIP
+  });
+
+  it('a payment card number (its check digit right), with or without spaces', () => {
+    expect(kinds('Karta: 4111 1111 1111 1111.')).toEqual(['card']);
+    expect(kinds('4111111111111111')).toEqual(['card']);
+    expect(kinds('4111 1111 1111 1112')).toEqual([]);
+    expect(kinds('PL61 1090 1014 0000 0712 1981 2874')).toEqual(['account']); // an account stays an account
+  });
+});

@@ -11,7 +11,7 @@ export interface OcrWord {
 export interface OcrLine {
   words: OcrWord[];
 }
-export type PersonalKind = 'account' | 'pesel' | 'id' | 'phone' | 'email';
+export type PersonalKind = 'account' | 'pesel' | 'id' | 'phone' | 'email' | 'nip' | 'card';
 export interface PersonalHit {
   kind: PersonalKind;
   x0: number;
@@ -28,11 +28,38 @@ export function validPesel(d: string): boolean {
   return (10 - (sum % 10)) % 10 === Number(d[10]);
 }
 
+/** NIP check digit (weights 6 5 7 2 3 4 5 6 7, sum mod 11). */
+export function validNip(d: string): boolean {
+  if (!/^\d{10}$/.test(d)) return false;
+  const w = [6, 5, 7, 2, 3, 4, 5, 6, 7];
+  const sum = w.reduce((s, k, i) => s + k * Number(d[i]), 0) % 11;
+  return sum !== 10 && sum === Number(d[9]);
+}
+
+/** A payment card number's check digit (Luhn), 13 to 19 digits. */
+export function validCard(d: string): boolean {
+  if (!/^\d{13,19}$/.test(d)) return false;
+  let sum = 0;
+  for (let i = 0; i < d.length; i++) {
+    let v = Number(d[d.length - 1 - i]);
+    if (i % 2) v = v * 2 > 9 ? v * 2 - 9 : v * 2;
+    sum += v;
+  }
+  return sum % 10 === 0;
+}
+
 /** Patterns in the order they are tried; a later one never takes text an earlier one took. */
 const PATTERNS: Array<{ kind: PersonalKind; re: RegExp; check?(m: string): boolean }> = [
   // bank account: 26 digits, usually in groups of four, optionally with PL in front
   { kind: 'account', re: /(?<![\dA-Z])(?:PL ?)?\d{2}(?: ?\d{4}){6}(?!\d)/gi },
   { kind: 'pesel', re: /(?<!\d)\d{11}(?!\d)/g, check: validPesel },
+  // right after the word PESEL it is one even with a wrong check digit (a typo is still someone's number)
+  { kind: 'pesel', re: /(?<=\bPESEL\W{0,3})\d{11}(?!\d)/gi },
+  // NIP: after the word NIP in any usual form; alone, only written with dashes and with a right check digit
+  { kind: 'nip', re: /(?<=\bNIP\W{0,3})(?:PL ?)?(?:\d{10}|\d{3}[- ]\d{3}[- ]\d{2}[- ]\d{2}|\d{3}[- ]\d{2}[- ]\d{2}[- ]\d{3})(?!\d)/gi },
+  { kind: 'nip', re: /(?<![\d-])(?:\d{3}-\d{3}-\d{2}-\d{2}|\d{3}-\d{2}-\d{2}-\d{3})(?![\d-])/g, check: validNip },
+  // payment card: 16 digits in fours (or 13-19 together), with a right check digit
+  { kind: 'card', re: /(?<![\d-])(?:\d{13,19}|\d{4}(?:[ -]\d{4}){3}(?:[ -]\d{1,3})?|\d{4}[ -]\d{6}[ -]\d{5})(?![\d])/g, check: validCard },
   // ID card (ABC 123456) and passport (AB 1234567)
   { kind: 'id', re: /(?<![A-Za-z0-9])(?:[A-Z]{3} ?\d{6}|[A-Z]{2} ?\d{7})(?!\d)/g },
   // mobile 601 234 567 / +48 601-234-567, landline 22 123 45 67
@@ -43,6 +70,19 @@ const PATTERNS: Array<{ kind: PersonalKind; re: RegExp; check?(m: string): boole
     re: /[\w.+-]+(?:@|[Q©®](?=[\w-]+(?:\.[\w-]+)*\.(?:pl|com|eu|net|org|de|es|info|io|me|uk)\b))[\w-]+(?:\.[\w-]+)+/g,
   },
 ];
+
+/** How much a place to black out is widened on each side, as a share of its height (about half a letter of a wide font). */
+const MARGIN = 0.7;
+
+/**
+ * The black field for a place found: a little over its edges, as where letters lie is known only
+ * roughly (a run of PDF text, a picture read), and a field a hair too big is better than a letter of
+ * the data showing. In the hit's own units (its height sets the margin, so the page's shape does not).
+ */
+export function coverOf(h: PersonalHit, aspect = 1): PersonalHit {
+  const m = (h.y1 - h.y0) * MARGIN;
+  return { ...h, x0: h.x0 - m / aspect, x1: h.x1 + m / aspect, y0: h.y0 - m, y1: h.y1 + m };
+}
 
 export function findPersonal(lines: OcrLine[]): PersonalHit[] {
   const hits: PersonalHit[] = [];

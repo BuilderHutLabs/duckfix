@@ -570,6 +570,15 @@
 .redact-center {
   text-align: center;
 }
+.redact-help-ask {
+  margin: 0 auto 6px;
+}
+.redact-help-list {
+  margin: 0 0 12px;
+  padding-left: 22px;
+  font-size: calc(15px * var(--ts));
+  line-height: 1.5;
+}
 /* four kinds (Zakreśl, Podkreśl, Przekreśl, Ręcznie) fit a phone without cutting the last one */
 .edit-kinds:has(> button:nth-child(4)) button {
   gap: 4px;

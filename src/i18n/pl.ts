@@ -60,11 +60,35 @@ export const pl = {
   redactDoneHint: 'Czarne pola na stałe ukrywają dane w zapisanym pliku. Sprawdź strony przed zapisem.',
   redactFound: (n: number, pages: number) =>
     `Znalazłem ${n} ${plural(n, 'miejsce', 'miejsca', 'miejsc')} na ${pages} ${pages === 1 ? 'stronie' : 'stronach'}`,
-  redactKinds: { pesel: 'PESEL', account: 'Numer konta', id: 'Numer dowodu', phone: 'Telefon', email: 'E-mail' } as Record<
-    'pesel' | 'account' | 'id' | 'phone' | 'email',
-    string
-  >,
+  redactKinds: {
+    pesel: 'PESEL',
+    account: 'Numer konta',
+    id: 'Dowód lub paszport',
+    phone: 'Telefon',
+    email: 'E-mail',
+    nip: 'NIP',
+    card: 'Karta płatnicza',
+  } as Record<'pesel' | 'account' | 'id' | 'phone' | 'email' | 'nip' | 'card', string>,
   redactPages: (pages: string) => `str. ${pages}`,
+  redactHelpAsk: 'Co znajduje skaner?',
+  redactHelpTitle: 'Jak działa skaner danych',
+  redactHelpFinds: 'Szuka na każdej stronie: w tekście pliku, na skanach (po odczytaniu tekstu) i w napisach dodanych w DuckFix. Znajduje:',
+  redactHelpList: [
+    'PESEL',
+    'numer dowodu osobistego i paszportu',
+    'NIP',
+    'numer konta bankowego',
+    'numer karty płatniczej',
+    'numer telefonu',
+    'adres e-mail',
+  ],
+  redactHelpChecks:
+    'Numery sprawdza po cyfrze kontrolnej, żeby nie zamazywać numerów faktur czy zamówień. Numer zaraz po słowie „PESEL” albo „NIP” zamaże zawsze.',
+  redactHelpMisses:
+    'Nie rozpozna imion i nazwisk, adresów, dat urodzenia, podpisów ani pisma odręcznego, a na słabym zdjęciu może coś przeoczyć. Takie miejsca zakryj ręcznie: Edytuj → Zakryj.',
+  redactHelpForGood:
+    'Zamazanie w zapisanym pliku jest trwałe: strona z czarnym polem zapisuje się jako obraz, więc pod polem nie zostaje tekst do skopiowania ani odczytania. W DuckFix możesz je jeszcze cofnąć.',
+  redactHelpCheck: 'Przed wysłaniem zawsze przejrzyj strony.',
   toolUnlock: 'Odblokuj',
   toolAttach: 'Dołącz plik',
   toolToJpg: 'Zapisz jako JPG',

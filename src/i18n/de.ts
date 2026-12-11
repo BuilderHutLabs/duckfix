@@ -54,8 +54,36 @@ export const de: Strings = {
   redactDoneHint: 'Schwarze Felder verbergen die Daten dauerhaft in der gespeicherten Datei. Prüfe die Seiten vor dem Speichern.',
   redactFound: (n: number, pages: number) =>
     `${n} ${n === 1 ? 'Stelle' : 'Stellen'} auf ${pages} ${pages === 1 ? 'Seite' : 'Seiten'} gefunden`,
-  redactKinds: { pesel: 'PESEL', account: 'Kontonummer', id: 'Ausweisnummer', phone: 'Telefon', email: 'E-Mail' },
+  redactKinds: {
+    pesel: 'PESEL',
+    account: 'Kontonummer',
+    id: 'Ausweisnummer',
+    phone: 'Telefon',
+    email: 'E-Mail',
+    nip: 'Steuernummer (NIP)',
+    card: 'Zahlungskarte',
+  },
   redactPages: (pages) => `S. ${pages}`,
+  redactHelpAsk: 'Was findet der Scanner?',
+  redactHelpTitle: 'So funktioniert der Datenscanner',
+  redactHelpFinds:
+    'Er sucht auf jeder Seite: im Text der Datei, auf Scans (nach dem Lesen) und in Text, der in DuckFix hinzugefügt wurde. Er findet:',
+  redactHelpList: [
+    'PESEL',
+    'Ausweis- und Passnummern',
+    'NIP (Steuernummer)',
+    'Kontonummern',
+    'Zahlungskartennummern',
+    'Telefonnummern',
+    'E-Mail-Adressen',
+  ],
+  redactHelpChecks:
+    'Nummern werden anhand ihrer Prüfziffer geprüft, damit Rechnungs- oder Bestellnummern bleiben. Eine Nummer direkt nach „PESEL“ oder „NIP“ wird immer geschwärzt.',
+  redactHelpMisses:
+    'Namen, Adressen, Geburtsdaten, Unterschriften und Handschrift erkennt er nicht, und auf einem schlechten Foto kann er etwas übersehen. Solche Stellen von Hand abdecken: Bearbeiten → Abdecken.',
+  redactHelpForGood:
+    'In der gespeicherten Datei ist das Schwärzen dauerhaft: Eine Seite mit schwarzem Feld wird als Bild gespeichert, darunter bleibt kein Text zum Kopieren oder Auslesen. In DuckFix kannst du es noch rückgängig machen.',
+  redactHelpCheck: 'Sieh dir die Seiten vor dem Senden immer an.',
   toolUnlock: 'Entsperren',
   toolAttach: 'Datei anhängen',
   toolToJpg: 'Als JPG speichern',
