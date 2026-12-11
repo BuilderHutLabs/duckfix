@@ -2,7 +2,8 @@ import { useBackdropClose } from './backdrop';
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { extractInk, extractStampInk, trimToInk } from '../signature/extract';
 import { cropRgba, inkBox, type PxRect } from '../signature/geometry';
-import { drawStrokes, type PadPoint } from '../signature/strokes';
+import { drawStrokes, steady, type PadPoint } from '../signature/strokes';
+import { SignatureHelp } from './SignatureHelp';
 import { SignatureCrop } from './SignatureCrop';
 import { addSignature, type SavedSignature, type SignatureKind, type StoredSignature } from '../signature/storage';
 import { loadPhoto } from '../scan/warp';
@@ -60,12 +61,18 @@ export function SignatureSheet({
   const pad = useRef<HTMLCanvasElement>(null);
   const photoInput = useRef<HTMLInputElement>(null);
   const drawing = useRef<number | null>(null);
+  /** "Wygładź": the strokes drawn steadier (off: as the finger went); it can be switched back any time. */
+  const [smooth, setSmooth] = useState(false);
+  const smoothOn = useRef(false);
+  /** "Czy taki podpis jest ważny?" open over the sheet. */
+  const [help, setHelp] = useState(false);
 
   useEffect(() => {
+    if (help) return; // Escape closes the note first
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  }, [onClose, help]);
 
   const point = (e: { clientX: number; clientY: number }, r: DOMRect): PadPoint => ({
     x: ((e.clientX - r.left) / r.width) * PAD_W,
@@ -75,7 +82,7 @@ export function SignatureSheet({
     const ctx = pad.current?.getContext('2d');
     if (!ctx) return;
     ctx.clearRect(0, 0, PAD_W, PAD_H);
-    drawStrokes(ctx, strokes.current, INKS[ink_], PEN);
+    drawStrokes(ctx, smoothOn.current ? strokes.current.map(steady) : strokes.current, INKS[ink_], PEN);
   };
   const down = (e: ReactPointerEvent<HTMLCanvasElement>) => {
     if (drawing.current !== null) return; // a second finger does not draw
@@ -207,30 +214,57 @@ export function SignatureSheet({
                 <p className="sheet-option-hint" style={{ visibility: drawn ? 'hidden' : 'visible' }}>
                   {strings.signatureDrawHint}
                 </p>
-                <button
-                  type="button"
-                  className="signature-undo"
-                  aria-label={strings.signatureUndo}
-                  tabIndex={drawn ? 0 : -1}
-                  style={{ visibility: drawn ? 'visible' : 'hidden' }}
-                  onClick={undoStroke}
-                >
-                  <svg
-                    width="18"
-                    height="18"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2.2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
+                <div className="pad-tools" style={{ visibility: drawn ? 'visible' : 'hidden' }}>
+                  <button
+                    type="button"
+                    className="signature-undo"
+                    aria-label={strings.signatureUndo}
+                    tabIndex={drawn ? 0 : -1}
+                    onClick={undoStroke}
                   >
-                    <path d="M9 14 4 9l5-5" />
-                    <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
-                  </svg>
-                  {strings.signatureUndo}
-                </button>
+                    <svg
+                      width="18"
+                      height="18"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2.2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M9 14 4 9l5-5" />
+                      <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
+                    </svg>
+                    {strings.signatureUndo}
+                  </button>
+                  <button
+                    type="button"
+                    className="signature-undo signature-smooth"
+                    aria-label={strings.signatureSmooth}
+                    aria-pressed={smooth}
+                    tabIndex={drawn ? 0 : -1}
+                    onClick={() => {
+                      smoothOn.current = !smoothOn.current;
+                      setSmooth(smoothOn.current);
+                      redraw();
+                    }}
+                  >
+                    <svg
+                      width="18"
+                      height="18"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2.2"
+                      strokeLinecap="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M3 15c3-6 5-6 7-3s4 3 6-1 3-3 5-1" />
+                    </svg>
+                    {strings.signatureSmooth}
+                  </button>
+                </div>
               </div>
               {(['blue', 'black'] as const).map((k) => (
                 <button
@@ -290,6 +324,12 @@ export function SignatureSheet({
             />
           </div>
         )}
+        {!stamp && (
+          <button type="button" className="signature-valid-ask" onClick={() => setHelp(true)}>
+            {strings.signatureValidAsk}
+          </button>
+        )}
+        {help && <SignatureHelp onClose={() => setHelp(false)} />}
         <div className="sheet-actions">
           {mode === 'draw' ? (
             <button type="button" className="btn" disabled={!drawn} onClick={clear}>

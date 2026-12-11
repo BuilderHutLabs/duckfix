@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { createCanvas } from '@napi-rs/canvas';
 import { describe, expect, it } from 'vitest';
-import { drawStrokes } from '../../src/signature/strokes';
+import { drawStrokes, steady } from '../../src/signature/strokes';
 
 const W = 200;
 const H = 100;
@@ -48,5 +48,42 @@ describe('drawing a signature', () => {
     expect(ink(40, 20)).toBeGreaterThan(100);
     expect(ink(150, 70)).toBeGreaterThan(100);
     expect(ink(100, 45)).toBe(0); // nothing joins them
+  });
+});
+
+describe('"Wygładź": a steadier line', () => {
+  const jitter = Array.from({ length: 61 }, (_, i) => ({ x: 10 + i * 3, y: 50 + (i % 2 ? 4 : -4) }));
+
+  it('the shake of the finger goes: a trembling line becomes even', () => {
+    const out = steady(jitter);
+    const inner = out.slice(3, -3);
+    expect(Math.max(...inner.map((p) => Math.abs(p.y - 50)))).toBeLessThan(1.5);
+  });
+
+  it('a strong tremble on a quick line (points ~4.5 px apart, ±9 px) is evened too', () => {
+    const shaky = Array.from({ length: 160 }, (_, i) => ({ x: 20 + i * 4.5, y: 120 + (i % 2 ? 9 : -9) }));
+    const inner = steady(shaky).slice(4, -4);
+    expect(Math.max(...inner.map((p) => Math.abs(p.y - 120)))).toBeLessThan(1);
+  });
+
+  it('it starts and ends where the finger did', () => {
+    const out = steady(jitter);
+    expect(out[0]).toEqual(jitter[0]);
+    expect(out[out.length - 1]).toEqual(jitter[jitter.length - 1]);
+  });
+
+  it('the shape stays: a big loop keeps its size', () => {
+    const loop = Array.from({ length: 120 }, (_, i) => {
+      const a = (i / 119) * Math.PI * 1.8;
+      return { x: 100 + 60 * Math.cos(a), y: 100 + 60 * Math.sin(a) };
+    });
+    const out = steady(loop);
+    const r = out.slice(5, -5).map((p) => Math.hypot(p.x - 100, p.y - 100));
+    expect(Math.min(...r)).toBeGreaterThan(54);
+    expect(Math.max(...r)).toBeLessThan(61);
+  });
+
+  it('a dot stays a dot', () => {
+    expect(steady([{ x: 5, y: 6 }])).toEqual([{ x: 5, y: 6 }]);
   });
 });

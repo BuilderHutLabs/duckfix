@@ -491,6 +491,17 @@ export const es: Strings = {
   signatureNotFound: 'No se encontró la firma. Prueba con papel blanco y un bolígrafo oscuro.',
   signatureClear: 'Borrar',
   signatureUndo: 'Deshacer',
+  signatureSmooth: 'Suavizar',
+  signatureValidAsk: '¿Es válida esta firma?',
+  signatureHelpTitle: 'Firmas en DuckFix',
+  signatureHelpImage:
+    'Una firma dibujada con el dedo o tomada de una foto es una imagen en el documento, como una firma en una hoja escaneada. No es una firma electrónica (cualificada, de perfil de confianza ni de DNI electrónico).',
+  signatureHelpEnough:
+    'Suele bastar cuando el destinatario acepta el escaneo de un documento firmado, p. ej. en muchas empresas, escuelas o para consentimientos sencillos.',
+  signatureHelpOfficial:
+    'Si una oficina o un contrato exige firma electrónica, usa la firma del perfil de confianza polaco (gratis, en gov.pl), la del DNI electrónico o una cualificada.',
+  signatureHelpNoEdit: 'No cambies en DuckFix un archivo firmado electrónicamente: cualquier cambio invalida la firma.',
+  signatureHelpNote: 'Es información, no asesoramiento legal. Si tienes dudas, pregunta al destinatario qué firma acepta.',
   signatureSave: 'Guardar firma',
   signatureTitle: 'Nueva firma',
   stampTool: 'Sello',

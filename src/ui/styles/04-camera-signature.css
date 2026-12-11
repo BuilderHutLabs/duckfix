@@ -281,6 +281,45 @@
 .ink-slot > * {
   grid-area: 1 / 1;
 }
+/* "Cofnij" and "Wygładź" side by side, in the hint's place */
+.pad-tools {
+  display: flex;
+  gap: 8px;
+}
+.signature-smooth[aria-pressed='true'] {
+  background: var(--accent);
+  color: #fff;
+}
+/* "Czy taki podpis jest ważny?": a quiet link under the pad */
+.signature-valid-ask {
+  display: block;
+  margin: 10px 0 0;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--text-2);
+  font: inherit;
+  font-size: calc(14px * var(--ts));
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+/* "Podpisy w DuckFix" */
+.signature-help-backdrop {
+  z-index: 60;
+}
+.signature-help p {
+  margin: 0 0 10px;
+  font-size: calc(15px * var(--ts));
+  line-height: 1.45;
+}
+.signature-help .saved-trusted {
+  margin: 4px 0 12px;
+}
+.signature-help .signature-help-note {
+  color: var(--text-2);
+  font-size: calc(13px * var(--ts));
+}
 /* "Cofnij" under the pad, where the hint was: the last stroke goes */
 .signature-undo {
   display: inline-flex;

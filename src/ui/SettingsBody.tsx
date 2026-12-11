@@ -4,6 +4,7 @@ import { LANGS, LANG_NAMES, useLanguage } from '../i18n';
 import { useBackdropClose } from './backdrop';
 import { openTour } from './DuckTour';
 import { OfflineOcrRow } from './OfflineOcrRow';
+import { SignatureHelp } from './SignatureHelp';
 import { Check, Chevron, RowIcon, SettingsGroup, privacyHref, type Glyph } from './SettingsRows';
 import { revealChange } from './motion';
 import { useAppStore } from './store';
@@ -217,6 +218,8 @@ export function SettingsBody({ onDone }: { onDone(): void }) {
   const [grid] = gridSize.use();
   const [motion, setMotion] = motionPref.use();
   const [page, setPage] = useState<Page>('main');
+  /** "Podpisy w DuckFix" open over the settings. */
+  const [signHelp, setSignHelp] = useState(false);
   if (page !== 'main') return <ChoicePage page={page} onBack={() => setPage('main')} />;
 
   const themeName = themeOptions().find(([v]) => v === theme)?.[1];
@@ -322,6 +325,8 @@ export function SettingsBody({ onDone }: { onDone(): void }) {
             openDiagnostics();
           }}
         />
+        <NavRow glyph="sign" label={strings.signatureHelpTitle} onClick={() => setSignHelp(true)} />
+        {signHelp && <SignatureHelp onClose={() => setSignHelp(false)} />}
         <a className="ios-row" href={privacyHref(lang)} target="_blank" rel="noopener">
           <RowIcon glyph="shield" />
           <span className="ios-label">{strings.privacyPolicy}</span>

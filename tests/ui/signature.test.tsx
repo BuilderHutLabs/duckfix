@@ -205,6 +205,54 @@ describe('signature', () => {
     expect(saveBtn.disabled).toBe(false);
   });
 
+  it('"Wygładź" appears with "Cofnij"; off at first, a tap turns it on and off again', () => {
+    const store = createAppStore(fakeDeps());
+    store.load(docWithFlags(1), [source]);
+    render(<App store={store} />);
+    act(() => store.openPreview('p1'));
+    vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 1000);
+    fireEvent.click(screen.getByRole('button', { name: strings.edit }));
+    fireEvent.click(screen.getByRole('button', { name: strings.sign }));
+    const sheet = screen.getByRole('dialog', { name: strings.signatureTitle });
+    const smooth = () => within(sheet).queryByRole('button', { name: strings.signatureSmooth });
+    expect(smooth()).toBeNull();
+    const pad = sheet.querySelector('canvas.signature-pad')!;
+    fireEvent.pointerDown(pad, { pointerId: 1, clientX: 10, clientY: 10 });
+    fireEvent.pointerMove(pad, { pointerId: 1, clientX: 30, clientY: 20 });
+    fireEvent.pointerUp(pad, { pointerId: 1 });
+    expect(smooth()!.getAttribute('aria-pressed')).toBe('false');
+    fireEvent.click(smooth()!);
+    expect(smooth()!.getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(smooth()!);
+    expect(smooth()!.getAttribute('aria-pressed')).toBe('false');
+  });
+
+  it('"Czy taki podpis jest ważny?" in the drawing sheet: a short note with the link to podpis zaufany on gov.pl', () => {
+    const store = createAppStore(fakeDeps());
+    store.load(docWithFlags(1), [source]);
+    render(<App store={store} />);
+    act(() => store.openPreview('p1'));
+    vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 1000);
+    fireEvent.click(screen.getByRole('button', { name: strings.edit }));
+    fireEvent.click(screen.getByRole('button', { name: strings.sign }));
+    fireEvent.click(screen.getByRole('button', { name: strings.signatureValidAsk }));
+    const help = screen.getByRole('dialog', { name: strings.signatureHelpTitle });
+    expect(help.textContent).toContain(strings.signatureHelpImage);
+    const link = within(help).getByRole('link', { name: new RegExp(strings.trustedSign) });
+    expect(link.getAttribute('href')).toMatch(/^https:\/\/www\.gov\.pl\//);
+    fireEvent.click(within(help).getByRole('button', { name: strings.close }));
+    expect(screen.queryByRole('dialog', { name: strings.signatureHelpTitle })).toBeNull();
+    expect(screen.getByRole('dialog', { name: strings.signatureTitle })).toBeTruthy(); // the drawing is still there
+  });
+
+  it('Ustawienia → Pomoc: the same note on signatures', () => {
+    render(<App store={createAppStore(fakeDeps())} />);
+    fireEvent.click(screen.getByRole('button', { name: strings.welcomeStart }));
+    fireEvent.click(screen.getByRole('button', { name: strings.settings }));
+    fireEvent.click(screen.getByRole('button', { name: strings.signatureHelpTitle }));
+    expect(screen.getByRole('dialog', { name: strings.signatureHelpTitle }).textContent).toContain(strings.signatureHelpImage);
+  });
+
   it('"Moje podpisy" from the ⋯ menu: the saved ones to keep or remove, new ones added, the place-and-date switch; nothing put on a page', () => {
     addSignature(SIG, 'signature');
     const store = createAppStore(fakeDeps());

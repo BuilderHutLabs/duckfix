@@ -494,6 +494,17 @@ export const pl = {
   signatureNotFound: 'Nie znaleziono podpisu. Spróbuj na białej kartce, ciemnym długopisem.',
   signatureClear: 'Wyczyść',
   signatureUndo: 'Cofnij',
+  signatureSmooth: 'Wygładź',
+  signatureValidAsk: 'Czy taki podpis jest ważny?',
+  signatureHelpTitle: 'Podpisy w DuckFix',
+  signatureHelpImage:
+    'Podpis narysowany palcem albo zrobiony ze zdjęcia to obrazek na dokumencie — tak jak podpis na zeskanowanej kartce. Nie jest to podpis elektroniczny (kwalifikowany, zaufany ani osobisty).',
+  signatureHelpEnough:
+    'Zwykle wystarcza tam, gdzie odbiorca przyjmuje skan podpisanego dokumentu, np. w wielu firmach, szkołach czy przy prostych zgodach.',
+  signatureHelpOfficial:
+    'Gdy urząd albo umowa wymaga podpisu elektronicznego, użyj podpisu zaufanego (bezpłatnie, na gov.pl), osobistego (e-dowód) albo kwalifikowanego.',
+  signatureHelpNoEdit: 'Pliku podpisanego elektronicznie nie zmieniaj już w DuckFix: każda zmiana unieważnia podpis.',
+  signatureHelpNote: 'To informacja, nie porada prawna. W razie wątpliwości zapytaj odbiorcę dokumentu, jaki podpis przyjmie.',
   signatureSave: 'Zapisz podpis',
   signatureTitle: 'Nowy podpis',
   stampTool: 'Pieczątka',

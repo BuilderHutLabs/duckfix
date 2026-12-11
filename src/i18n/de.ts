@@ -485,6 +485,17 @@ export const de: Strings = {
   signatureNotFound: 'Keine Unterschrift gefunden. Versuche weißes Papier und einen dunklen Stift.',
   signatureClear: 'Löschen',
   signatureUndo: 'Rückgängig',
+  signatureSmooth: 'Glätten',
+  signatureValidAsk: 'Ist diese Unterschrift gültig?',
+  signatureHelpTitle: 'Unterschriften in DuckFix',
+  signatureHelpImage:
+    'Eine mit dem Finger gezeichnete oder von einem Foto übernommene Unterschrift ist ein Bild auf dem Dokument, wie eine Unterschrift auf einem gescannten Blatt. Sie ist keine elektronische Signatur (qualifiziert, Vertrauensprofil oder e-ID).',
+  signatureHelpEnough:
+    'Sie reicht meist dort, wo der Empfänger einen Scan eines unterschriebenen Dokuments annimmt, z. B. bei vielen Firmen, Schulen oder einfachen Einwilligungen.',
+  signatureHelpOfficial:
+    'Verlangt eine Behörde oder ein Vertrag eine elektronische Signatur, nutze die polnische Vertrauensprofil-Signatur (kostenlos, auf gov.pl), die e-ID-Signatur oder eine qualifizierte.',
+  signatureHelpNoEdit: 'Ändere eine elektronisch signierte Datei nicht mehr in DuckFix: Jede Änderung macht die Signatur ungültig.',
+  signatureHelpNote: 'Dies ist eine Information, keine Rechtsberatung. Frag im Zweifel den Empfänger, welche Unterschrift er annimmt.',
   signatureSave: 'Unterschrift speichern',
   signatureTitle: 'Neue Unterschrift',
   stampTool: 'Stempel',

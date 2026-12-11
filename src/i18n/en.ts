@@ -483,6 +483,17 @@ export const en: Strings = {
   signatureNotFound: 'No signature found. Try white paper and a dark pen.',
   signatureClear: 'Clear',
   signatureUndo: 'Undo',
+  signatureSmooth: 'Smooth',
+  signatureValidAsk: 'Is this signature valid?',
+  signatureHelpTitle: 'Signatures in DuckFix',
+  signatureHelpImage:
+    'A signature drawn with a finger or taken from a photo is a picture on the document, like a signature on a scanned page. It is not an electronic signature (qualified, trusted profile or e-ID).',
+  signatureHelpEnough:
+    'It is usually enough where the recipient accepts a scan of a signed document, e.g. at many companies, schools or for simple consents.',
+  signatureHelpOfficial:
+    'When an office or a contract requires an electronic signature, use the Polish trusted profile signature (free, on gov.pl), the e-ID signature or a qualified one.',
+  signatureHelpNoEdit: 'Do not change an electronically signed file in DuckFix: any change makes the signature invalid.',
+  signatureHelpNote: 'This is information, not legal advice. If in doubt, ask the recipient which signature they accept.',
   signatureSave: 'Save signature',
   signatureTitle: 'New signature',
   stampTool: 'Stamp',
