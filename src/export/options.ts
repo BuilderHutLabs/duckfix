@@ -31,6 +31,16 @@ export function sizeLimit(o: ExportOptions): number {
   return o.size === 'custom' ? Math.round((o.customMb ?? CUSTOM_MB_DEFAULT) * 1_000_000) - 10_000 : SIZE_LIMIT[o.size];
 }
 
+/**
+ * "JPG": the sizes are picture qualities, not limits (a limit of a mail means little for one picture):
+ * "Najlepsza jakość" full, "Średnia" 150 DPI, "Mała" 100 DPI (see LEVELS in rasterize). "Własny limit" stays a limit,
+ * for all the pictures together; null for it.
+ */
+const JPG_LEVEL: Record<Exclude<ExportSize, 'custom'>, number> = { best: 0, mail: 2, office: 4 };
+export function jpgLevel(o: ExportOptions): number | null {
+  return o.format === 'jpg' && o.size !== 'custom' ? JPG_LEVEL[o.size] : null;
+}
+
 /** The quality level the first try starts at: a step smaller for a small limit. */
 export function sizeStart(o: ExportOptions): number {
   return o.size === 'custom' ? ((o.customMb ?? CUSTOM_MB_DEFAULT) <= 5 ? 1 : 0) : SIZE_START[o.size];

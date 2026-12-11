@@ -4,7 +4,7 @@ import { currentLanguage, formatSize, type Lang } from '../i18n';
 import type { OcrEngine } from '../export/ocr';
 import { WM_DEFAULTS, watermarkLine, type WatermarkOptions, type WatermarkSpec } from '../export/watermark';
 import { findPersonal } from '../edit/personal';
-import { loadExportOptions, saveExportOptions, sizeLimit, sizeStart, type ExportOptions } from '../export/options';
+import { jpgLevel, loadExportOptions, saveExportOptions, sizeLimit, sizeStart, type ExportOptions } from '../export/options';
 import { createContext, createElement, useContext, useMemo, useSyncExternalStore, type ReactNode } from 'react';
 import {
   applyAnalysis,
@@ -1272,9 +1272,11 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
       });
       try {
         // a size with a limit: saved again smaller until it fits (or the smallest is reached)
-        const limit = sizeLimit(opts);
+        // JPG "Średnia" / "Mała": a fixed picture quality, no limit to reach
+        const fixed = jpgLevel(opts);
+        const limit = fixed !== null ? Infinity : sizeLimit(opts);
         // a file that already fits starts at full quality (its text and sharpness kept): only bigger ones shrink
-        let level = sizeBefore <= limit ? 0 : sizeStart(opts);
+        let level = fixed ?? (sizeBefore <= limit ? 0 : sizeStart(opts));
         const smaller = (bytes: number) => {
           if (bytes <= limit || level >= MAX_LEVEL || pass >= MAX_LEVEL) return false; // never more tries than levels
           level = Math.min(MAX_LEVEL, level + (bytes / limit > 2.5 ? 2 : 1));

@@ -92,14 +92,36 @@ describe('save sheet', () => {
     expect(store.getState().notice).toContain(strings.sizeTooBig(formatSize(4_990_000), formatSize(20_000_000)));
   });
 
-  it('JPG with "Do urzędu": the pictures together fit the limit', async () => {
+  it('JPG "Średnia" / "Mała": one save at a fixed picture quality (150 / 100 DPI), no limit to chase', async () => {
+    const exportImages = vi.fn(async () => [new Blob([new Uint8Array(9_000_000)])]);
+    const { store } = setup({ exportImages });
+    await act(() => store.export({ size: 'office', ocr: false, format: 'jpg' }));
+    await act(() => store.export({ size: 'mail', ocr: false, format: 'jpg' }));
+    expect(exportImages.mock.calls.map((c) => (c as unknown[])[3] as { compress: number }).map((o) => o.compress)).toEqual([4, 2]);
+    expect(store.getState().notice).not.toContain(strings.tooBigTitle);
+  });
+
+  it('JPG with "Własny limit": the pictures together fit the limit', async () => {
     const exportImages = vi.fn(async (_d: unknown, _s: unknown, _p: unknown, o: { compress: number }) =>
       o.compress < 2 ? [new Blob([new Uint8Array(4_000_000)]), new Blob([new Uint8Array(4_000_000)])] : [new Blob([new Uint8Array(1_000)])],
     );
     const { deps, store } = setup({ exportImages });
-    await act(() => store.export({ size: 'office', ocr: false, format: 'jpg' }));
+    await act(() => store.export({ size: 'custom', customMb: 5, ocr: false, format: 'jpg' }));
     expect(exportImages.mock.calls.map((c) => c[3].compress)).toEqual([1, 2]);
     expect(vi.mocked(deps.download)).toHaveBeenCalledTimes(1);
+  });
+
+  it('JPG chosen: the tiles are picture qualities (Najlepsza / Średnia / Mała), the own limit is for all together', () => {
+    setup();
+    fireEvent.click(saveButton());
+    fireEvent.click(screen.getByRole('button', { name: 'JPG' }));
+    const group = screen.getByRole('group', { name: strings.jpgQuality });
+    const names = [...group.querySelectorAll('button strong')].map((e) => e.textContent);
+    expect(names).toEqual([strings.sizeBest, strings.jpgMid, strings.jpgSmall, strings.sizeCustom]);
+    fireEvent.click(within(group).getByRole('button', { name: new RegExp(`^${strings.sizeCustom}`) }));
+    expect(group.textContent).toContain(strings.jpgCustomTogether(2));
+    fireEvent.click(screen.getByRole('button', { name: 'PDF' }));
+    expect(screen.getByRole('group', { name: strings.fileSize })).toBeTruthy();
   });
 
   it('after saving pictures (JPG), "Zapisz PDF" opens with PDF chosen again', async () => {

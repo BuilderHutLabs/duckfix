@@ -314,8 +314,10 @@ export function SaveSheet() {
         )}
         {(!tool || tool === 'compress') && (
           <div className="sheet-field">
-            <span className="sheet-option-hint">{tool === 'compress' ? strings.compressNow(formatSize(sizeNow)) : strings.fileSize}</span>
-            <SizeOptions size={opts.size} customMb={opts.customMb} onPick={(size) => setOpts((o) => ({ ...o, size }))} />
+            <span className="sheet-option-hint">
+              {tool === 'compress' ? strings.compressNow(formatSize(sizeNow)) : pdf ? strings.fileSize : strings.jpgQuality}
+            </span>
+            <SizeOptions size={opts.size} customMb={opts.customMb} jpg={!pdf} onPick={(size) => setOpts((o) => ({ ...o, size }))} />
             {opts.size === 'custom' && (
               <label className="pages-span size-custom">
                 <span>{strings.sizeCustomField}</span>
@@ -336,7 +338,8 @@ export function SaveSheet() {
                 />
               </label>
             )}
-            {opts.size !== 'best' && <span className="sheet-option-hint size-hint">{strings.sizeHint}</span>}
+            {pdf && opts.size !== 'best' && <span className="sheet-option-hint size-hint">{strings.sizeHint}</span>}
+            {!pdf && opts.size === 'custom' && <span className="sheet-option-hint size-hint">{strings.jpgSizeHint}</span>}
           </div>
         )}
         {!tool && (
