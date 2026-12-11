@@ -90,7 +90,7 @@ interface Header {
   docs: Array<{
     meta: DocMeta;
     doc: Doc;
-    sources: Array<{ id: string; name: string; type: SourceFile['type']; mime: string; size: number }>;
+    sources: Array<{ id: string; name: string; type: SourceFile['type']; mime: string; size: number; signed?: boolean }>;
   }>;
 }
 
@@ -104,7 +104,14 @@ export function writeBackup(data: BackupData): Blob {
     docs: data.docs.map(({ meta, session }) => ({
       meta,
       doc: session.doc,
-      sources: session.sources.map((s) => ({ id: s.id, name: s.name, type: s.type, mime: s.blob.type, size: s.blob.size })),
+      sources: session.sources.map((s) => ({
+        id: s.id,
+        name: s.name,
+        type: s.type,
+        mime: s.blob.type,
+        size: s.blob.size,
+        ...(s.signed ? { signed: true } : {}),
+      })),
     })),
   };
   const json = new TextEncoder().encode(JSON.stringify(header));
@@ -137,7 +144,7 @@ export async function readBackup(file: Blob): Promise<BackupData> {
       sources: d.sources.map((s) => {
         const blob = file.slice(at, at + s.size, s.mime);
         at += s.size;
-        return { id: s.id, name: s.name, type: s.type, blob };
+        return { id: s.id, name: s.name, type: s.type, blob, ...(s.signed ? { signed: true } : {}) };
       }),
     },
   }));

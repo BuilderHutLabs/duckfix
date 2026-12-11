@@ -7,6 +7,9 @@ import { strings } from './strings';
 import { SaveThumb } from './SaveThumb';
 import { SizeMeter } from './SizeMeter';
 
+/** gov.pl: where a file is signed with podpis zaufany (a file cannot be handed over from here: it is picked there). */
+const TRUSTED_SIGN_URL = 'https://www.gov.pl/web/gov/podpisz-dokument-elektronicznie-wykorzystaj-podpis-zaufany';
+
 /**
  * "Zapisano": after a plain save that went well, a short sheet instead of a note: the first page with a ✓,
  * how big the file is, how many pages, where it went, and what to do next (share or open it, save it differently).
@@ -73,6 +76,12 @@ export function SavedSheet({ card }: { card: NoticeCard & { saved: NonNullable<N
               {strings.savedDone}
             </button>
           </div>
+          {/\.pdf$/i.test(saved.name) && (
+            <a className="saved-trusted" href={TRUSTED_SIGN_URL} target="_blank" rel="noopener noreferrer">
+              <span className="saved-trusted-title">{strings.trustedSign} ↗</span>
+              <span className="saved-trusted-hint">{strings.trustedSignHint}</span>
+            </a>
+          )}
         </div>
       </div>
     </div>

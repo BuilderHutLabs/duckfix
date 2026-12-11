@@ -275,6 +275,11 @@ export const en: Strings = {
   pagesN: (n) => `${n} ${n === 1 ? 'page' : 'pages'}`,
   savedWhere: 'Downloads',
   saveAgain: 'Save differently',
+  signedNotice: 'This PDF has an electronic signature',
+  signedDetail: 'Any change makes it invalid.',
+  signedSaveNote: 'The file was signed electronically. This copy will not have a valid signature — sign it again if you need to.',
+  trustedSign: 'Sign with podpis zaufany',
+  trustedSignHint: 'On gov.pl you upload this file from Downloads, sign in and download it signed.',
   savedDone: 'Done',
 
   saveOptions: 'Save PDF',

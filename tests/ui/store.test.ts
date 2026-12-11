@@ -279,6 +279,16 @@ describe('app store', () => {
     expect(store.getState().noticeCard).toMatchObject({ kind: 'warn' });
   });
 
+  it('a file with an electronic signature: a warning says changes are not signed; it opens anyway', async () => {
+    const deps = fakeDeps();
+    vi.mocked(deps.importFiles).mockResolvedValueOnce({ sources: [{ ...source, signed: true }], pages: [page('n1')], skipped: [] });
+    const store = createAppStore(deps);
+    await store.open([new File(['x'], 'umowa.pdf')]);
+    expect(store.getState().phase).not.toBe('home');
+    expect(store.getState().notice).toBe(strings.signedNotice);
+    expect(store.getState().noticeCard).toMatchObject({ kind: 'warn', detail: strings.signedDetail });
+  });
+
   it('a locked source file: the message names it and says how to open it, no "try again"', async () => {
     const { LockedPdfError } = await import('../../src/export/exportPdf');
     const store = createAppStore(fakeDeps({ exportPdf: vi.fn(async () => Promise.reject(new LockedPdfError('umowa.pdf'))) }));

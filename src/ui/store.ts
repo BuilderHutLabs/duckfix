@@ -336,6 +336,13 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
     set({ notice, noticeCard: { notice, kind: 'warn', title: notice } });
   };
 
+  /** A file with an electronic signature: open as usual, but told that a change makes the signature invalid. */
+  const tellSigned = (sources: SourceFile[]) => {
+    if (!sources.some((f) => f.signed)) return;
+    const notice = strings.signedNotice;
+    set({ notice, noticeCard: { notice, kind: 'warn', title: notice, detail: strings.signedDetail } });
+  };
+
   const saveDocNow = () => {
     cancelDocSave();
     persistedDoc = history.present;
@@ -645,6 +652,7 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
         docName = null;
         docRenamed = false;
         saveAll();
+        tellSigned(sources);
         tellSkipped(skipped);
         if (tool) actions.runTool(tool);
       } catch (e) {
@@ -1133,6 +1141,7 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
         history.push(insertPages(history.present, at, pages));
         set({ sources: all, busy: null });
         saveAll();
+        tellSigned(sources);
         tellSkipped(skipped);
         void runAnalysis(pages);
       } catch (e) {

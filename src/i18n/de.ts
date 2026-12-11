@@ -276,6 +276,11 @@ export const de: Strings = {
   pagesN: (n) => `${n} ${n === 1 ? 'Seite' : 'Seiten'}`,
   savedWhere: 'Downloads',
   saveAgain: 'Anders speichern',
+  signedNotice: 'Dieses PDF ist elektronisch signiert',
+  signedDetail: 'Jede Änderung macht die Signatur ungültig.',
+  signedSaveNote: 'Die Datei war elektronisch signiert. Diese Kopie hat keine gültige Signatur — signiere sie bei Bedarf erneut.',
+  trustedSign: 'Mit podpis zaufany signieren',
+  trustedSignHint: 'Auf gov.pl lädst du diese Datei aus den Downloads hoch, meldest dich an und lädst sie signiert herunter.',
   savedDone: 'Fertig',
 
   saveOptions: 'PDF speichern',

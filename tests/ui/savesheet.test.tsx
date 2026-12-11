@@ -634,6 +634,22 @@ describe('after saving: the "Zapisano" sheet', () => {
     expect(store.getState().notice).toBeNull();
   });
 
+  it('a PDF: a link to sign it with podpis zaufany on gov.pl, in a new tab; not for JPG', async () => {
+    const { store } = setup();
+    await act(() => store.export({ size: 'best', ocr: false, format: 'pdf' }));
+    const link = within(screen.getByRole('dialog', { name: strings.savedTitle })).getByRole('link', {
+      name: new RegExp(strings.trustedSign),
+    });
+    expect(link.getAttribute('href')).toMatch(/^https:\/\/www\.gov\.pl\//);
+    expect(link.getAttribute('target')).toBe('_blank');
+    expect(link.getAttribute('rel')).toContain('noopener');
+    fireEvent.click(screen.getByRole('button', { name: strings.savedDone }));
+    await act(() => store.export({ size: 'best', ocr: false, format: 'jpg' }));
+    expect(
+      within(screen.getByRole('dialog', { name: strings.savedTitle })).queryByRole('link', { name: new RegExp(strings.trustedSign) }),
+    ).toBeNull();
+  });
+
   it('"Zapisz inaczej" closes it and opens the save options again', async () => {
     const { store } = setup();
     await act(() => store.export({ size: 'best', ocr: false, format: 'pdf' }));
@@ -705,5 +721,19 @@ describe('saving: the main button fills as the pages are done', () => {
       finish(new Uint8Array(10));
       await saving;
     });
+  });
+});
+
+describe('a document from a signed PDF', () => {
+  it('the save options say the new file will not carry the signature', () => {
+    setup({}, { ...bigSource, signed: true });
+    fireEvent.click(saveButton());
+    expect(screen.getByRole('dialog', { name: strings.saveOptions }).textContent).toContain(strings.signedSaveNote);
+  });
+
+  it('an unsigned one says nothing about it', () => {
+    setup();
+    fireEvent.click(saveButton());
+    expect(screen.getByRole('dialog', { name: strings.saveOptions }).textContent).not.toContain(strings.signedSaveNote);
   });
 });

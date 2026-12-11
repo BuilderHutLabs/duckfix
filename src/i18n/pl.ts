@@ -286,6 +286,11 @@ export const pl = {
   pagesN: (n: number) => `${n} ${plural(n, 'strona', 'strony', 'stron')}`,
   savedWhere: 'Pobrane',
   saveAgain: 'Zapisz inaczej',
+  signedNotice: 'Ten PDF ma podpis elektroniczny',
+  signedDetail: 'Każda zmiana go unieważni.',
+  signedSaveNote: 'Plik był podpisany elektronicznie. Ta kopia nie będzie miała ważnego podpisu — w razie potrzeby podpisz ją jeszcze raz.',
+  trustedSign: 'Podpisz podpisem zaufanym',
+  trustedSignHint: 'Na gov.pl wgrasz ten plik z Pobranych, zalogujesz się i pobierzesz podpisany.',
   savedDone: 'Gotowe',
 
   saveOptions: 'Zapisz PDF',

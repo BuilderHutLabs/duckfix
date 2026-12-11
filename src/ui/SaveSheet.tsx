@@ -256,6 +256,7 @@ export function SaveSheet() {
             <p className="sheet-sub">{ids ? strings.pageLookCount(ids.length) : strings.pagesN(count)}</p>
           </div>
         </div>
+        {[...s.sources.values()].some((f) => f.signed) && <p className="save-signed">{strings.signedSaveNote}</p>}
         <label className="sheet-field">
           <span className="sheet-option-hint">{strings.fileName}</span>
           <span className="sheet-name">

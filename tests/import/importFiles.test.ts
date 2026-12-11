@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { PDFDocument, PDFHexString, PDFNumber, StandardFonts, degrees } from 'pdf-lib';
+import { PDFDocument, PDFHexString, PDFName, PDFNumber, StandardFonts, degrees } from 'pdf-lib';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { ImportError } from '../../src/import/errors';
 import { importFiles } from '../../src/import/importFiles';
@@ -53,6 +53,36 @@ async function shortTextPdf(lines: string[], scan = false): Promise<Uint8Array> 
   const font = await doc.embedFont(StandardFonts.Helvetica);
   lines.forEach((t, i) => page.drawText(t, { x: 50, y: 800 - i * 20, size: 12, font }));
   return doc.save();
+}
+
+/** A PDF with an electronic signature (as gov.pl or a qualified signature leaves it): a signature field with a value. */
+async function signedPdf(withValue = true): Promise<Uint8Array> {
+  const doc = await PDFDocument.create();
+  const page = doc.addPage([200, 300]);
+  const ctx = doc.context;
+  const field: Record<string, unknown> = {
+    FT: 'Sig',
+    T: PDFHexString.fromText('Podpis1'),
+    Type: 'Annot',
+    Subtype: 'Widget',
+    Rect: [0, 0, 0, 0],
+    P: page.ref,
+  };
+  if (withValue) {
+    field.V = ctx.register(
+      ctx.obj({
+        Type: 'Sig',
+        Filter: 'Adobe.PPKLite',
+        SubFilter: 'ETSI.CAdES.detached',
+        ByteRange: [0, 100, 200, 50],
+        Contents: PDFHexString.of('00'.repeat(64)),
+      }),
+    );
+  }
+  const ref = ctx.register(ctx.obj(field as never));
+  page.node.set(PDFName.of('Annots'), ctx.obj([ref]));
+  doc.catalog.set(PDFName.of('AcroForm'), ctx.obj({ Fields: [ref], SigFlags: 3 }));
+  return doc.save({ useObjectStreams: false });
 }
 
 describe('importFiles', () => {
@@ -203,5 +233,18 @@ describe('importFiles: a PDF with a password ("Odblokuj")', () => {
     const err = await importFiles([file], { passwords: new Map([[file, 'zle']]) }).catch((e) => e);
     expect(err.code).toBe('wrongPassword');
     expect(err.file).toBe(file);
+  });
+
+  it('a PDF with an electronic signature is marked signed; a plain one, an empty signature field and a picture are not', async () => {
+    const { sources } = await importFiles(
+      [
+        pdfFile(await signedPdf(), 'podpisany.pdf'),
+        pdfFile(await threePagePdf(), 'zwykly.pdf'),
+        pdfFile(await signedPdf(false), 'puste-pole.pdf'),
+        new File([PNG as BlobPart], 'zdjecie.png', { type: 'image/png' }),
+      ],
+      { canDecodeImage: async () => true },
+    );
+    expect(sources.map((s) => Boolean(s.signed))).toEqual([true, false, false, false]);
   });
 });

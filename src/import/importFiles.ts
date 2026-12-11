@@ -8,6 +8,11 @@ export interface SourceFile {
   name: string;
   type: 'pdf' | 'image';
   blob: Blob;
+  /**
+   * The PDF carries an electronic signature (podpis zaufany, a qualified one): any change, even a
+   * turned page, makes it invalid, and a file saved from DuckFix is a new file without it.
+   */
+  signed?: boolean;
 }
 
 const IMAGE_EXT = /\.(jpe?g|png|webp|heic)$/i;
@@ -157,14 +162,26 @@ async function unlockPdf(file: File, password: string): Promise<Blob> {
 }
 
 /** Whether a PDF names a lock anywhere (a cheap look at its bytes; its dictionaries are never packed). */
-async function namesLock(file: File): Promise<boolean> {
-  const bytes = new Uint8Array(await file.arrayBuffer());
-  const needle = [47, 69, 110, 99, 114, 121, 112, 116]; // "/Encrypt"
+function holds(bytes: Uint8Array, text: string): boolean {
+  const needle = Array.from(text, (c) => c.charCodeAt(0));
   outer: for (let i = 0; i + needle.length <= bytes.length; i++) {
     for (let k = 0; k < needle.length; k++) if (bytes[i + k] !== needle[k]) continue outer;
     return true;
   }
   return false;
+}
+
+async function namesLock(file: File): Promise<boolean> {
+  return holds(new Uint8Array(await file.arrayBuffer()), '/Encrypt');
+}
+
+/**
+ * A signature that was made, not just an empty field to sign in: its value says which bytes it
+ * covers (/ByteRange). Signers write it in plain text, never in a compressed object stream, since
+ * they fill it in after the file is written.
+ */
+export async function isSigned(file: Blob): Promise<boolean> {
+  return holds(new Uint8Array(await file.arrayBuffer()), '/ByteRange');
 }
 
 /**
@@ -219,6 +236,7 @@ export async function importFiles(files: File[], opts: ImportOptions = {}): Prom
       const password = type === 'pdf' ? opts.passwords?.get(file) : undefined;
       const blob = password !== undefined ? await unlockPdf(file, password) : type === 'pdf' ? await withoutOwnerLock(file) : file;
       const source: SourceFile = { id: crypto.randomUUID(), name: file.name, type, blob };
+      if (type === 'pdf' && (await isSigned(file))) source.signed = true;
       let added: Page[];
       try {
         if (type === 'pdf') added = await importPdf(source);

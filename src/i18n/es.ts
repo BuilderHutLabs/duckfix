@@ -283,6 +283,11 @@ export const es: Strings = {
   pagesN: (n) => `${n} ${n === 1 ? 'página' : 'páginas'}`,
   savedWhere: 'Descargas',
   saveAgain: 'Guardar de otra forma',
+  signedNotice: 'Este PDF tiene una firma electrónica',
+  signedDetail: 'Cualquier cambio la invalida.',
+  signedSaveNote: 'El archivo tenía firma electrónica. Esta copia no tendrá una firma válida: fírmala de nuevo si lo necesitas.',
+  trustedSign: 'Firmar con podpis zaufany',
+  trustedSignHint: 'En gov.pl subes este archivo desde Descargas, inicias sesión y lo descargas firmado.',
   savedDone: 'Listo',
 
   saveOptions: 'Guardar PDF',

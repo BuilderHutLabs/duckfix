@@ -1448,6 +1448,36 @@ button.live-camera-thumb {
   flex: 1 1 0;
   min-width: 0;
 }
+/* "Podpisz podpisem zaufanym": a quiet link under the buttons, to gov.pl */
+.saved-trusted {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--fill);
+  color: var(--text);
+  text-decoration: none;
+  text-align: left;
+}
+.saved-trusted-title {
+  font-weight: 700;
+  font-size: calc(15px * var(--ts));
+}
+.saved-trusted-hint {
+  color: var(--text-2);
+  font-size: calc(13px * var(--ts));
+}
+/* "Zapisz PDF" for a signed file: the copy has no valid signature */
+.save-signed {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--flag) 16%, transparent);
+  color: var(--flag-text);
+  font-size: calc(14px * var(--ts));
+  font-weight: 600;
+}
 @media (prefers-reduced-motion: reduce) {
   .saved-top .save-thumb,
   .saved-check {

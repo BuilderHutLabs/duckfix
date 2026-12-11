@@ -67,6 +67,14 @@ describe('backup file (.duckfix)', () => {
     expect(back.settings['duckfix-tour3']).toBeUndefined();
   });
 
+  it('a file with an electronic signature is still marked so after a restore', async () => {
+    const s = session([1, 2]);
+    s.sources[0] = { ...s.sources[0], type: 'pdf', signed: true };
+    const { lib } = memLibrary([{ meta: meta('a'), s }]);
+    const back = await readBackup(writeBackup(await collectBackup(lib, memStorage(), '')));
+    expect(back.docs[0].session.sources[0].signed).toBe(true);
+  });
+
   it('the test link keeps its own settings: a backup reads them under its name and gives them back under the plain one', async () => {
     const { lib } = memLibrary();
     const storage = memStorage({ 'duckfix-v2:duckfix-palette': 'mint' });
