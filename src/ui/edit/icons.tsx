@@ -13,6 +13,7 @@ const PATHS = {
   arrow: 'M5 19L19 5M10 5h9v9',
   rect: 'M4 6h16v12H4z',
   ellipse: 'M21 12c0 4-4 7-9 7s-9-3-9-7 4-7 9-7 9 3 9 7z',
+  zline: 'M5 6h14L5 18h14',
   hide: 'M3 9h18v6H3zM6 12h12',
   cover: 'M3 9h18v6H3zM6 12h12',
   crop: 'M6 2v16h16M2 6h16v16',

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { circleMarks, formWords, nearWord, strikeMarks, wordMarkAt } from '../../src/edit/textMarks';
+import { circleMarks, formWords, nearWord, strikeMarks, wordMarkAt, zMark } from '../../src/edit/textMarks';
 import { PEN_FRAC } from '../../src/edit/draw';
 import type { FixLine } from '../../src/edit/fixText';
 
@@ -98,5 +98,14 @@ describe('strikeMarks', () => {
     expect(m.points[0] - PEN_FRAC / 2).toBeGreaterThanOrEqual(0.2);
     expect(m.points[2] + PEN_FRAC / 2).toBeLessThanOrEqual(0.25);
     expect(m.points[1]).toBeCloseTo(0.3 + 0.012 * 0.55, 6);
+  });
+});
+
+describe('zMark: "Zetka" over an empty part of a page', () => {
+  it('is one pen line: along the top, across, and along the bottom of the dragged box', () => {
+    const m = zMark({ x: 0.1, y: 0.5, w: 0.7, h: 0.2 }, 'blue');
+    expect(m).toMatchObject({ kind: 'pen', color: 'blue' });
+    if (m.kind !== 'pen') return;
+    [0.1, 0.5, 0.8, 0.5, 0.1, 0.7, 0.8, 0.7].forEach((v, i) => expect(m.points[i]).toBeCloseTo(v, 9));
   });
 });

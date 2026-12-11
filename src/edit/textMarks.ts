@@ -166,3 +166,13 @@ export function wordMarkAt(kind: WordMarkKind, p: { x: number; y: number }, ink:
   const h = 0.026;
   return { id, kind: 'ellipse', color: ink, x: p.x - w / 2, y: p.y - h / 2, w, h };
 }
+
+/**
+ * "Zetka": an empty part of a form crossed out with a Z, so nothing can be written in later. One pen
+ * line along the top, across, and along the bottom of the dragged box (moved, recoloured, rubbed out
+ * like any line).
+ */
+export function zMark(box: { x: number; y: number; w: number; h: number }, ink: InkColor, id: string = crypto.randomUUID()): Mark {
+  const { x, y, w, h } = box;
+  return { id, kind: 'pen', color: ink, points: [x, y, x + w, y, x, y + h, x + w, y + h] };
+}

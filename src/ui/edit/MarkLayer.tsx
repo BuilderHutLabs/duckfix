@@ -21,6 +21,7 @@ import {
   textMarks,
   wordAt,
   wordMarkAt,
+  zMark,
   type TextMarkKind,
   type WordMarkKind,
 } from '../../edit/textMarks';
@@ -30,7 +31,7 @@ import { LockBadge } from './LockBadge';
 /** Tools that put something on the page with a tap. */
 export type PlaceTool = 'write' | 'tick' | 'cross' | 'date';
 /** Tools that draw with a finger drag. */
-export type DrawTool = 'pen' | 'highlight' | 'eraser' | 'arrow' | 'rect' | 'ellipse';
+export type DrawTool = 'pen' | 'highlight' | 'eraser' | 'arrow' | 'rect' | 'ellipse' | 'zline';
 /** "Na tekście": highlight, underline or strike through real words of the page. */
 export type TextTool = 'textHighlight' | 'textUnderline' | 'textStrike';
 export const TEXT_TOOLS: readonly TextTool[] = ['textHighlight', 'textUnderline', 'textStrike'];
@@ -43,7 +44,7 @@ const WORD_KIND: Record<WordTool, WordMarkKind> = { wordStrike: 'strike', wordCi
 export const needsWords = (t: EditTool) => TEXT_TOOLS.includes(t as TextTool) || WORD_TOOLS.includes(t as WordTool);
 export type EditTool = 'cover' | 'crop' | 'fixText' | TextTool | WordTool | PlaceTool | DrawTool | null;
 export const PLACE_TOOLS: readonly PlaceTool[] = ['write', 'tick', 'cross', 'date'];
-export const DRAW_TOOLS: readonly DrawTool[] = ['pen', 'highlight', 'eraser', 'arrow', 'rect', 'ellipse'];
+export const DRAW_TOOLS: readonly DrawTool[] = ['pen', 'highlight', 'eraser', 'arrow', 'rect', 'ellipse', 'zline'];
 const isPlaceTool = (t: EditTool): t is PlaceTool => PLACE_TOOLS.includes(t as PlaceTool);
 export type CoverColor = 'black' | 'white';
 
@@ -528,7 +529,7 @@ export function MarkLayer({
       return;
     }
 
-    // Zasłoń, Popraw napis, Strzałka, Prostokąt, Kółko: a drag from corner to corner (arrow: from start to tip)
+    // Zasłoń, Popraw napis, Strzałka, Prostokąt, Kółko, Zetka: a drag from corner to corner (arrow: from start to tip)
     let b = a;
     const shape = (): Mark => {
       if (tool === 'arrow') return { id, kind: 'arrow', color: ink, x: a.x, y: a.y, w: clamp01(b.x) - a.x, h: clamp01(b.y) - a.y };
@@ -536,6 +537,7 @@ export function MarkLayer({
       const y = clamp01(Math.min(a.y, b.y));
       const box = { x, y, w: clamp01(Math.max(a.x, b.x)) - x, h: clamp01(Math.max(a.y, b.y)) - y };
       if (tool === 'fixText') return { id, kind: 'cover', color: 'white', ...box };
+      if (tool === 'zline') return zMark(box, ink, id);
       return tool === 'cover'
         ? { id, kind: 'cover', color: coverColor, ...box }
         : { id, kind: tool as 'rect' | 'ellipse', color: ink, ...box };

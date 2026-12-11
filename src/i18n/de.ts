@@ -424,6 +424,8 @@ export const de: Strings = {
   toolWordCircle: 'Einkreisen',
   wordStrikeHint: 'Tippe auf das Wort, das nicht zutrifft. Ich streiche es durch.',
   wordCircleHint: 'Tippe auf die Antwort, die du einkreisen willst.',
+  toolZline: 'Z-Linie',
+  zlineHint: 'Ziehe von Ecke zu Ecke über die leere Stelle.',
   writeTitle: 'Text eingeben',
   writePlaceholder: 'z. B. Max Mustermann',
   writeInsert: 'Einfügen',

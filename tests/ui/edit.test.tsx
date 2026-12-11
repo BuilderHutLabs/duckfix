@@ -415,7 +415,7 @@ describe('Edytuj: tekst, ✓/✗, data', () => {
       await waitFor(() => expect(screen.queryByText(strings.textMarkFinding)).toBeNull());
     };
 
-    it('Znaki offers Ptaszek, Krzyżyk, Skreśl, Kółko and Data', async () => {
+    it('Znaki offers Ptaszek, Krzyżyk, Skreśl, Kółko, Zetka and Data', async () => {
       await openForm();
       const kinds = within(document.querySelector('.edit-kinds') as HTMLElement).getAllByRole('button');
       expect(kinds.map((b) => b.getAttribute('aria-label'))).toEqual([
@@ -423,6 +423,7 @@ describe('Edytuj: tekst, ✓/✗, data', () => {
         strings.toolCross,
         strings.toolWordStrike,
         strings.toolWordCircle,
+        strings.toolZline,
         strings.toolDate,
       ]);
     });
@@ -451,6 +452,22 @@ describe('Edytuj: tekst, ✓/✗, data', () => {
       expect(m.x + m.w).toBeGreaterThan(0.56);
       expect(m.y).toBeLessThan(0.2);
       expect(m.y + m.h).toBeGreaterThan(0.22);
+    });
+
+    it('Zetka: a drag over an empty part draws a Z from corner to corner (one line); a tap draws nothing', async () => {
+      const store = await openForm();
+      fireEvent.click(screen.getByRole('button', { name: strings.toolZline }));
+      expect(screen.getByText(strings.zlineHint)).toBeTruthy();
+      tap(layer(), 250, 350);
+      expect(marks(store)).toHaveLength(0);
+      fireEvent.pointerDown(layer(), { clientX: 50, clientY: 350, pointerId: 1 });
+      fireEvent.pointerMove(layer(), { clientX: 450, clientY: 490, pointerId: 1 });
+      fireEvent.pointerUp(layer(), { clientX: 450, clientY: 490, pointerId: 1 });
+      const m = marks(store)[0] as { kind: string; points: number[] };
+      expect(m.kind).toBe('pen');
+      [0.1, 0.5, 0.9, 0.5, 0.1, 0.7, 0.9, 0.7].forEach((v, i) => expect(m.points[i]).toBeCloseTo(v));
+      act(() => store.undo());
+      expect(marks(store)).toHaveLength(0);
     });
 
     it('a page with no words: Skreśl still draws a short line where the finger is', async () => {

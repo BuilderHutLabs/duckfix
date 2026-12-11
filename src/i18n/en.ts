@@ -421,6 +421,8 @@ export const en: Strings = {
   toolWordCircle: 'Circle',
   wordStrikeHint: 'Tap the word that does not apply. I will cross it out.',
   wordCircleHint: 'Tap the answer you want to circle.',
+  toolZline: 'Z line',
+  zlineHint: 'Drag from corner to corner over the empty space.',
   writeTitle: 'Type text',
   writePlaceholder: 'e.g. John Smith',
   writeInsert: 'Insert',

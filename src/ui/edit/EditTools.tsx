@@ -33,6 +33,7 @@ const HINT: Record<Tool, () => string> = {
   date: () => strings.dateHint,
   wordStrike: () => strings.wordStrikeHint,
   wordCircle: () => strings.wordCircleHint,
+  zline: () => strings.zlineHint,
   pen: () => strings.penHint,
   highlight: () => strings.highlightHint,
   textHighlight: () => strings.textMarkHint,
@@ -50,7 +51,7 @@ const HINT: Record<Tool, () => string> = {
 export type ToolGroup = 'text' | 'marks' | 'draw' | 'highlight' | 'shapes' | 'hide';
 const GROUPS: Array<{ id: ToolGroup; icon: IconName; label: () => string; tools: Tool[] }> = [
   { id: 'text', icon: 'text', label: () => strings.toolWrite, tools: ['write', 'fixText'] },
-  { id: 'marks', icon: 'marks', label: () => strings.toolMarks, tools: ['tick', 'cross', 'wordStrike', 'wordCircle', 'date'] },
+  { id: 'marks', icon: 'marks', label: () => strings.toolMarks, tools: ['tick', 'cross', 'wordStrike', 'wordCircle', 'zline', 'date'] },
   { id: 'draw', icon: 'draw', label: () => strings.groupDraw, tools: ['pen', 'eraser'] },
   {
     id: 'highlight',
@@ -74,6 +75,7 @@ const SUB: Partial<Record<Tool, [IconName, () => string]>> = {
   cross: ['cross', () => strings.toolCross],
   wordStrike: ['strike', () => strings.toolWordStrike],
   wordCircle: ['ellipse', () => strings.toolWordCircle],
+  zline: ['zline', () => strings.toolZline],
   date: ['date', () => strings.toolDate],
   pen: ['pen', () => strings.toolPen],
   eraser: ['eraser', () => strings.toolEraser],
