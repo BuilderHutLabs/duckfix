@@ -754,6 +754,7 @@ export const es: Strings = {
   templateSearch: 'Buscar plantilla',
   templateNone: 'No hay coincidencias.',
   templateOptional: 'opcional',
+  templatePageOf: (i, n) => `Página ${i} de ${n}`,
   templateSuggest: 'Sugerencias',
   templateSkip: 'Omitir',
   templateSkipped: 'Omitido, no aparece en la página',

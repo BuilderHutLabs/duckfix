@@ -100,6 +100,76 @@ describe('"Z szablonu"', () => {
     expect(page()).toContain('legitymującą/ego się dowodem osobistym nr');
   });
 
+  it('"Pomiń": what was typed in a skipped own field stays in this letter only; emptying a field forgets it', async () => {
+    const store = createAppStore(fakeDeps());
+    const { unmount } = render(<App store={store} />);
+    openTemplates();
+    fireEvent.click(screen.getByRole('button', { name: /^Upoważnienie/ }));
+    let form = screen.getByRole('dialog', { name: 'Upoważnienie' });
+    fireEvent.change(within(form).getByRole('textbox', { name: /^Mój numer dowodu/ }), { target: { value: 'TEST 000001' } });
+    fireEvent.click(within(form).getByRole('button', { name: `${strings.templateSkip}: Mój numer dowodu` }));
+    await act(async () => fireEvent.click(within(form).getByRole('button', { name: strings.textDocCreate })));
+    unmount();
+    const second = render(<App store={createAppStore(fakeDeps())} />);
+    openTemplates();
+    fireEvent.click(screen.getByRole('button', { name: /^Pełnomocnictwo/ }));
+    form = screen.getByRole('dialog', { name: 'Pełnomocnictwo' });
+    const id = () =>
+      within(document.querySelector('.tpl-sheet') as HTMLElement).getByRole('textbox', { name: /^Mój numer dowodu/ }) as HTMLInputElement;
+    expect(id().value).toBe('');
+    // remembered on purpose, then emptied: forgotten
+    fireEvent.change(id(), { target: { value: 'TEST 000002' } });
+    await act(async () => fireEvent.click(within(form).getByRole('button', { name: strings.textDocCreate })));
+    second.unmount();
+    const third = render(<App store={createAppStore(fakeDeps())} />);
+    openTemplates();
+    fireEvent.click(screen.getByRole('button', { name: /^Upoważnienie/ }));
+    expect(id().value).toBe('TEST 000002');
+    fireEvent.change(id(), { target: { value: '' } });
+    await act(async () =>
+      fireEvent.click(within(document.querySelector('.tpl-sheet') as HTMLElement).getByRole('button', { name: strings.textDocCreate })),
+    );
+    third.unmount();
+    render(<App store={createAppStore(fakeDeps())} />);
+    openTemplates();
+    fireEvent.click(screen.getByRole('button', { name: /^Upoważnienie/ }));
+    expect(id().value).toBe('');
+  });
+
+  it('Escape with the ready answers open closes only them; the form and what was typed stay', () => {
+    render(<App store={createAppStore(fakeDeps())} />);
+    openTemplates();
+    fireEvent.click(screen.getByRole('button', { name: /^Upoważnienie/ }));
+    const form = screen.getByRole('dialog', { name: 'Upoważnienie' });
+    fireEvent.change(within(form).getByLabelText(/^Upoważniam/), { target: { value: 'Annę Nowak' } });
+    const arrow = within(form).getByRole('button', { name: strings.templateSuggest });
+    fireEvent.click(arrow);
+    expect(within(form).getAllByRole('option')).toHaveLength(12);
+    fireEvent.keyDown(arrow, { key: 'Escape' });
+    expect(within(form).queryAllByRole('option')).toHaveLength(0);
+    expect(screen.getByRole('dialog', { name: 'Upoważnienie' })).toBeTruthy();
+    expect((within(form).getByLabelText(/^Upoważniam/) as HTMLInputElement).value).toBe('Annę Nowak');
+    expect(document.activeElement).toBe(within(form).getByLabelText(/Do czego/));
+    // a second Escape closes the form as before
+    fireEvent.keyDown(within(form).getByLabelText(/Do czego/), { key: 'Escape' });
+    expect(screen.queryByRole('dialog', { name: 'Upoważnienie' })).toBeNull();
+  });
+
+  it('a letter longer than one page: the preview shows its pages as the PDF will have them, signatures on the last', () => {
+    render(<App store={createAppStore(fakeDeps())} />);
+    openTemplates();
+    fireEvent.click(screen.getByRole('button', { name: /^Potwierdzenie odbioru/ }));
+    const form = screen.getByRole('dialog', { name: 'Potwierdzenie odbioru' });
+    const items = Array.from({ length: 75 }, (_, i) => `Pozycja ${i + 1}`).join('\n');
+    fireEvent.change(within(form).getByLabelText(/^Co \(/), { target: { value: items } });
+    const pages = [...form.querySelectorAll('.tpl-laid')];
+    expect(pages.length).toBeGreaterThan(1);
+    expect(pages.at(-1)!.textContent).toContain(strings.templatePageOf(pages.length, pages.length));
+    expect(pages.at(-1)!.textContent).toContain('Pozycja 75');
+    expect(pages.at(-1)!.textContent).toContain('odbierający');
+    expect(pages[0].textContent).not.toContain('odbierający');
+  });
+
   it('the list can be searched', () => {
     render(<App store={createAppStore(fakeDeps())} />);
     openTemplates();

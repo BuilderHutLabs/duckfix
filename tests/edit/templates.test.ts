@@ -1,5 +1,7 @@
 import { BLANK, SHORT_BLANK, TEMPLATES, segText, skipKey, todayPl } from '../../src/edit/templates';
 import { layoutTemplate } from '../../src/edit/templateLayout';
+import { TEXT_DOC } from '../../src/edit/textLayout';
+import type { Mark } from '../../src/model/document';
 
 const measure = (line: string, px: number) => line.length * 0.5 * px;
 const upo = TEMPLATES.find((t) => t.id === 'upowaznienie')!;
@@ -91,5 +93,26 @@ describe('Szablony', () => {
       ),
     ).filter((m) => m.align === 'center' && m.text.startsWith('....') && m.text.includes('\n'));
     expect(two.map((m) => m.text.split('\n')[1])).toEqual(['przekazujący', 'odbierający']);
+  });
+});
+
+describe('long letters go on over the next page, nothing falls off', () => {
+  const marks = (pages: ReturnType<typeof layoutTemplate>) =>
+    pages.flat().filter((m) => m.kind === 'text') as Extract<Mark, { kind: 'text' }>[];
+
+  it('Wypowiedzenie with a 60-line addressee: every line, the end mark and the title, in this order, all inside the pages', () => {
+    const wyp = TEMPLATES.find((t) => t.id === 'wypowiedzenie')!;
+    const company = [...Array.from({ length: 60 }, (_, i) => `Adres ${String(i + 1).padStart(2, '0')}`), 'KONIEC ADRESU'].join('\n');
+    const pages = layoutTemplate(wyp, { company }, measure);
+    expect(pages.length).toBeGreaterThan(1);
+    const all = marks(pages)
+      .map((m) => m.text)
+      .join('\n');
+    const at = (s: string) => all.indexOf(s);
+    for (let i = 1; i <= 60; i++) expect(at(`Adres ${String(i).padStart(2, '0')}`)).toBeGreaterThan(-1);
+    expect(at('Adres 60')).toBeLessThan(at('KONIEC ADRESU'));
+    expect(at('KONIEC ADRESU')).toBeLessThan(at('WYPOWIEDZENIE UMOWY'));
+    expect(at('WYPOWIEDZENIE UMOWY')).toBeLessThan(at('Niniejszym wypowiadam'));
+    for (const m of marks(pages)) expect(m.y + m.h).toBeLessThanOrEqual(1 - TEXT_DOC.marginY + 1e-6);
   });
 });

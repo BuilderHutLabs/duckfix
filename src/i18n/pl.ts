@@ -759,6 +759,7 @@ export const pl = {
   templateSearch: 'Szukaj szablonu',
   templateNone: 'Nic nie pasuje.',
   templateOptional: 'nieobowiązkowe',
+  templatePageOf: (i: number, n: number) => `Strona ${i} z ${n}`,
   templateSuggest: 'Podpowiedzi',
   templateSkip: 'Pomiń',
   templateSkipped: 'Pominięte, nie będzie na stronie',

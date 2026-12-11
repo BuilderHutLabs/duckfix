@@ -1,6 +1,8 @@
-import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
 import { storageKey } from '../config';
-import { layoutTemplate } from '../edit/templateLayout';
+import { F, TITLE, layoutTemplate } from '../edit/templateLayout';
+import { TEXT_DOC } from '../edit/textLayout';
+import type { Mark } from '../model/document';
 import {
   TEMPLATES,
   fieldText,
@@ -13,7 +15,7 @@ import {
   type TplField,
   type Values,
 } from '../edit/templates';
-import { textFont } from '../edit/text';
+import { LINE_HEIGHT, textFont } from '../edit/text';
 import { useBackdropClose } from './backdrop';
 import { useAppStore } from './store';
 import { strings } from './strings';
@@ -36,9 +38,18 @@ export function setMyData(patch: MyData) {
     // private mode: not remembered
   }
 }
-function saveMyData(t: Template, v: Values) {
+/**
+ * Remembers what was typed in the person's own fields for the next template. A skipped field ("Pomiń") is left
+ * as it was: what was typed there stays in this letter only. A field emptied on purpose forgets its value.
+ */
+export function saveMyData(t: Template, v: Values) {
   const mine = loadMyData();
-  for (const f of t.fields) if (f.remember && v[f.key]?.trim()) mine[f.remember] = v[f.key].trim();
+  for (const f of t.fields) {
+    if (!f.remember || isSkipped(f.key, v)) continue;
+    const val = v[f.key]?.trim();
+    if (val) mine[f.remember] = val;
+    else delete mine[f.remember];
+  }
   try {
     localStorage.setItem(MY_KEY, JSON.stringify(mine));
   } catch {
@@ -170,9 +181,7 @@ function TemplateForm({ t, onDone }: { t: Template; onDone(): void }) {
   return (
     <>
       <div className="tpl-scroll">
-        <div className="tpl-preview">
-          <TemplatePage t={t} v={v} focus={focus} />
-        </div>
+        <TemplatePreview t={t} v={v} focus={focus} />
         {t.fields.map((f) => (
           <Field
             key={f.key}
@@ -238,6 +247,15 @@ function Field({
     setOpen(false);
     setTyping(false);
   };
+  /** Escape with the ready answers shown closes only them (not the whole form), and the field keeps the focus. */
+  const onKeyDown = (e: ReactKeyboardEvent) => {
+    if (e.key !== 'Escape' || list.length === 0) return;
+    e.stopPropagation();
+    e.nativeEvent.stopImmediatePropagation();
+    setOpen(false);
+    setTyping(false);
+    document.getElementById(id)?.focus();
+  };
   const common = {
     id,
     value,
@@ -249,7 +267,7 @@ function Field({
     },
   };
   return (
-    <div className="tpl-field" ref={box}>
+    <div className="tpl-field" ref={box} onKeyDown={onKeyDown}>
       <div className="tpl-label-row">
         <label htmlFor={id}>
           {f.label}
@@ -316,6 +334,59 @@ function Field({
         </>
       )}
     </div>
+  );
+}
+
+/**
+ * The letter as it will come out. One page: the small page with the field being filled in glowing on it.
+ * Longer: every page exactly as the PDF lays it out (the same breaks, the signatures where they land).
+ */
+function TemplatePreview({ t, v, focus }: { t: Template; v: Values; focus: string | null }) {
+  const pages = useMemo(() => layoutTemplate(t, v, measure), [t, v]);
+  if (pages.length <= 1)
+    return (
+      <div className="tpl-preview">
+        <TemplatePage t={t} v={v} focus={focus} />
+      </div>
+    );
+  return (
+    <div className="tpl-preview tpl-pages no-sheet-drag">
+      {pages.map((marks, i) => (
+        <figure key={i} className="tpl-laid">
+          <LaidPage marks={marks} />
+          <figcaption>{strings.templatePageOf(i + 1, pages.length)}</figcaption>
+        </figure>
+      ))}
+    </div>
+  );
+}
+
+/** One laid-out page drawn from its text marks (as in the PDF), in page units. */
+function LaidPage({ marks }: { marks: Mark[] }) {
+  const { pageW, pageH } = TEXT_DOC;
+  return (
+    <svg className="tpl-page laid" viewBox={`0 0 ${pageW} ${pageH}`} aria-hidden="true">
+      {marks.map((m) => {
+        if (m.kind !== 'text') return null;
+        const size = F * (m.bold ? TITLE : 1) * pageH;
+        const align = m.align ?? 'left';
+        const x = (align === 'center' ? m.x + m.w / 2 : align === 'right' ? m.x + m.w : m.x) * pageW;
+        return (
+          <text
+            key={m.id}
+            fontSize={size}
+            fontWeight={m.bold ? 700 : 400}
+            textAnchor={align === 'center' ? 'middle' : align === 'right' ? 'end' : 'start'}
+          >
+            {m.text.split('\n').map((line, k) => (
+              <tspan key={k} x={x} y={m.y * pageH + size * (0.95 + (LINE_HEIGHT - 1) / 2) + k * size * LINE_HEIGHT}>
+                {line}
+              </tspan>
+            ))}
+          </text>
+        );
+      })}
+    </svg>
   );
 }
 

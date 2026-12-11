@@ -746,6 +746,7 @@ export const en: Strings = {
   templateSearch: 'Search templates',
   templateNone: 'Nothing matches.',
   templateOptional: 'optional',
+  templatePageOf: (i, n) => `Page ${i} of ${n}`,
   templateSuggest: 'Suggestions',
   templateSkip: 'Skip',
   templateSkipped: 'Skipped, not on the page',

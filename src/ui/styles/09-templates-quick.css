@@ -1021,3 +1021,37 @@ button.ios-row:disabled {
   flex: 1 1 0;
   min-width: 0;
 }
+
+/* a letter longer than one page: its pages side by side, as the PDF will have them */
+.tpl-pages {
+  display: flex;
+  gap: 14px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  scroll-snap-type: x mandatory;
+}
+.tpl-laid {
+  flex: none;
+  margin: 0;
+  scroll-snap-align: center;
+  text-align: center;
+}
+.tpl-laid:first-child {
+  margin-left: auto;
+}
+.tpl-laid:last-child {
+  margin-right: auto;
+}
+.tpl-page.laid {
+  display: block;
+  padding: 0;
+  font-family: Georgia, 'Times New Roman', serif;
+}
+.tpl-page.laid text {
+  fill: #1c1c1e;
+}
+.tpl-laid figcaption {
+  margin-top: 6px;
+  font-size: calc(12px * var(--ts));
+  color: var(--text-2);
+}

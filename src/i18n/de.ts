@@ -751,6 +751,7 @@ export const de: Strings = {
   templateSearch: 'Vorlage suchen',
   templateNone: 'Nichts gefunden.',
   templateOptional: 'optional',
+  templatePageOf: (i, n) => `Seite ${i} von ${n}`,
   templateSuggest: 'Vorschläge',
   templateSkip: 'Weglassen',
   templateSkipped: 'Weggelassen, nicht auf der Seite',
