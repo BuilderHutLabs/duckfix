@@ -123,6 +123,13 @@ export interface Stamp {
   under?: boolean;
   /** "Zablokuj": cannot be moved, resized or turned until unlocked. */
   locked?: boolean;
+  /** What it is, for the names read out by screen readers: a QR code, a stamp (missing: a signature, or a stamp with `preset`). */
+  what?: 'qr' | 'stamp';
+}
+
+/** What an image on a page is: its own name and the names of its buttons. */
+export function stampWhat(s: Pick<Stamp, 'what' | 'preset'>): 'qr' | 'stamp' | 'signature' {
+  return s.what ?? (s.preset ? 'stamp' : 'signature');
 }
 
 export interface StampPreset {

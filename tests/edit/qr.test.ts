@@ -1,4 +1,4 @@
-import { cardPayload, normalizeAccount, payPayload, qrMatrix, utf8Binary } from '../../src/edit/qr';
+import { accountProblem, cardPayload, normalizeAccount, parsePhone, payPayload, qrMatrix, utf8Binary } from '../../src/edit/qr';
 
 describe('Kod QR: przelew (polski standard dla aplikacji bankowych)', () => {
   const pay = {
@@ -19,13 +19,27 @@ describe('Kod QR: przelew (polski standard dla aplikacji bankowych)', () => {
     expect(payPayload({ ...pay, account: '123' })).toBeNull();
   });
 
-  it('Polish letters are written plainly (banks read them reliably); the name keeps 20 signs, the title 32', () => {
-    const p = payPayload({ ...pay, name: 'Łódzka Spółdzielnia Mieszkaniowa', title: 'Opłata za czynsz i media za listopad 2026 r.' })!;
+  it('Polish letters are written plainly (banks read them reliably)', () => {
+    const p = payPayload({ ...pay, name: 'Łódzka Spółdzielnia', title: 'Opłata za czynsz' })!;
     const [, , , , name, title] = p.split('|');
-    expect(name).toBe('Lodzka Spoldzielnia ');
-    expect(name).toHaveLength(20);
-    expect(title).toHaveLength(32);
-    expect(title.startsWith('Oplata za czynsz')).toBe(true);
+    expect(name).toBe('Lodzka Spoldzielnia');
+    expect(title).toBe('Oplata za czynsz');
+  });
+
+  it('a recipient over 20 signs or a title over 32 is refused, never cut (a cut title could lose the number that identifies the payment)', () => {
+    expect(payPayload({ ...pay, name: 'Fundacja Pomocy Rodzinom QA' })).toBeNull();
+    expect(payPayload({ ...pay, title: 'Oplata za warsztaty szkolne grupa A numer 107' })).toBeNull();
+    expect(payPayload({ ...pay, name: 'x'.repeat(20), title: 'y'.repeat(32) })).not.toBeNull();
+  });
+
+  it('the account check digits must match (IBAN modulo 97): 26 zeros or one digit changed is refused', () => {
+    expect(accountProblem('61 1090 1014 0000 0712 1981 2874')).toBeNull();
+    expect(accountProblem('PL61109010140000071219812874')).toBeNull();
+    expect(accountProblem('0'.repeat(26))).toBe('sum');
+    expect(accountProblem('61 1090 1014 0000 0712 1981 2875')).toBe('sum');
+    expect(accountProblem('61 1090')).toBe('digits');
+    expect(normalizeAccount('0'.repeat(26))).toBeNull();
+    expect(payPayload({ ...pay, account: '0'.repeat(26) })).toBeNull();
   });
 
   it('amount: "50", "50.5" and "1 234,56" work; empty means no amount; above 9999,99 is refused', () => {
@@ -58,6 +72,21 @@ describe('Kod QR: wizytówka', () => {
       'EMAIL:lukasz@example.com',
       'END:VCARD',
     ]);
+  });
+
+  it('an extension stays apart from the main number (after a pause), it does not join its digits', () => {
+    expect(parsePhone('22 123 45 67 wew. 89')).toEqual({ main: '221234567', ext: '89' });
+    expect(parsePhone('+48 22 123-45-67 ext 12')).toEqual({ main: '+48221234567', ext: '12' });
+    expect(parsePhone('(22) 123 45 67')).toEqual({ main: '221234567', ext: '' });
+    const v = cardPayload({ name: 'Jan Nowak', phone: '22 123 45 67 wew. 89', email: '', org: '' })!;
+    expect(v).toContain('TEL:221234567,89');
+    expect(v).not.toContain('TEL:22123456789');
+  });
+
+  it('a phone that is not one is refused (not turned into other digits)', () => {
+    expect(parsePhone('zadzwoń 600')).toBeNull();
+    expect(parsePhone('12')).toBeNull();
+    expect(cardPayload({ name: 'Jan', phone: 'abc 600 100 200', email: 'jan@example.com', org: '' })).toBeNull();
   });
 
   it('needs a name and a phone or an e-mail', () => {

@@ -551,7 +551,7 @@ export function PagePreview({ pageIds, render = renderNow, cache }: Props) {
     return stamp;
   };
   /** A ready-made stamp goes into the upper right part of the page, a third of its width. */
-  const placeStamp = (s: PickedStamp, allPages: boolean) => {
+  const placeStamp = (s: PickedStamp, allPages: boolean, what: 'qr' | 'stamp' = 'stamp') => {
     const pageAspect = pageAspectNow();
     const { w, h } = fitStamp(s.kind === 'certified' ? 0.36 : 0.3, pageAspect, s.aspect, 0.4);
     const id = crypto.randomUUID();
@@ -561,7 +561,7 @@ export function PagePreview({ pageIds, render = renderNow, cache }: Props) {
     const hit = (yy: number) => (page.stamps ?? []).find((o) => o.x < x + w && o.x + o.w > x && o.y < yy + h && o.y + o.h > yy);
     for (let o = hit(y); o && y < 1 - h; o = hit(y)) y = o.y + o.h + 0.015;
     y = Math.min(y, Math.max(0, 1 - h - 0.02));
-    const stamp = { id, src: s.src, x, y, w, h, ...(s.preset ? { preset: s.preset } : {}) };
+    const stamp = { id, src: s.src, x, y, w, h, what, ...(s.preset ? { preset: s.preset } : {}) };
     addStamp(page.id, stamp);
     setSelectedId(id); // ready to be moved
     if (allPages) void stampOnAllPages(page.id, stamp, pageAspect);
@@ -1399,7 +1399,7 @@ export function PagePreview({ pageIds, render = renderNow, cache }: Props) {
           onClose={() => setQr(false)}
           onInsert={(img) => {
             setQr(false);
-            placeStamp({ kind: 'own', src: img.src, aspect: img.aspect }, false);
+            placeStamp({ kind: 'own', src: img.src, aspect: img.aspect }, false, 'qr');
           }}
         />
       )}

@@ -3,7 +3,10 @@ import { rafThrottle } from './device';
 import { useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import type { PageBox, Rect } from './edit/pageBox';
 import { BUBBLE_GAP, BubbleAnchor, bubblePlace } from './edit/MarkLayer';
-import type { Page, Stamp } from '../model/document';
+import { stampWhat, type Page, type Stamp } from '../model/document';
+
+/** "Obróć kod QR" / "Obróć pieczątkę" / "Obróć podpis": what is selected, said by its name. */
+const rotateLabel = (s: Stamp) => ({ qr: strings.rotateQr, stamp: strings.rotateStamp, signature: strings.rotateSignature })[stampWhat(s)];
 import { useAppStore } from './store';
 import { strings } from './strings';
 import { LockBadge } from './edit/LockBadge';
@@ -173,7 +176,7 @@ export function StampLayer({
           >
             <img
               src={s.src}
-              alt={strings.signature}
+              alt={{ qr: strings.qrTitle, stamp: strings.stampName, signature: strings.signature }[stampWhat(s)]}
               draggable={false}
               style={opacity !== undefined && opacity < 1 ? { opacity } : undefined}
             />
@@ -184,8 +187,8 @@ export function StampLayer({
                 <button
                   type="button"
                   className="stamp-rotate"
-                  aria-label={strings.rotateSignature}
-                  title={strings.rotateSignature}
+                  aria-label={rotateLabel(s)}
+                  title={rotateLabel(s)}
                   onPointerDown={startRotate(s)}
                 >
                   ↻

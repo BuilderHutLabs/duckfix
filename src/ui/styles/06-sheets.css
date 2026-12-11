@@ -1499,3 +1499,17 @@ button.live-camera-thumb {
   margin-top: 14px;
   text-align: left;
 }
+
+/* "Kod QR" → Przelew: how many signs the code keeps, beside the label */
+.qr-label {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.qr-count {
+  font-variant-numeric: tabular-nums;
+}
+.qr-count.over {
+  color: var(--danger);
+  font-weight: 600;
+}

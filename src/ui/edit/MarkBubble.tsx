@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { HIGHLIGHT_COLORS, INK_COLORS, type HighlightColor, type InkColor, type Mark, type Stamp } from '../../model/document';
+import { HIGHLIGHT_COLORS, INK_COLORS, stampWhat, type HighlightColor, type InkColor, type Mark, type Stamp } from '../../model/document';
 import { HIGHLIGHT } from '../../edit/draw';
 import { INK, TICK_FRAC, type MarkSize } from '../../edit/text';
 import { strings } from '../strings';
@@ -336,7 +336,12 @@ export function StampBubble({
           onClick={() => setOpen(open === 'opacity' ? null : 'opacity')}
         />
         <BubbleButton icon="copy" label={strings.duplicate} onClick={onDuplicate} />
-        <BubbleButton icon="trash" label={strings.removeSignature} danger onClick={onRemove} />
+        <BubbleButton
+          icon="trash"
+          label={{ qr: strings.removeQr, stamp: strings.removeStamp, signature: strings.removeSignature }[stampWhat(stamp)]}
+          danger
+          onClick={onRemove}
+        />
         <span className="mark-bubble-sep" aria-hidden="true" />
         <BubbleButton
           icon="more"
