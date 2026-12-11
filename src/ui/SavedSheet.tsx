@@ -5,6 +5,7 @@ import { useAppStore } from './store';
 import type { NoticeCard } from './storeTypes';
 import { strings } from './strings';
 import { SaveThumb } from './SaveThumb';
+import { SizeMeter } from './SizeMeter';
 
 /**
  * "Zapisano": after a plain save that went well, a short sheet instead of a note: the first page with a ✓,
@@ -44,8 +45,9 @@ export function SavedSheet({ card }: { card: NoticeCard & { saved: NonNullable<N
           </SaveThumb>
           <h2 className="sheet-title">{strings.savedTitle}</h2>
           <p className="sheet-sub saved-name">{saved.name}</p>
+          {saved.from && saved.to ? <SizeMeter from={saved.from} to={saved.to} /> : null}
           <div className="saved-chips">
-            <span>{saved.size}</span>
+            {!(saved.from && saved.to) && <span>{saved.size}</span>}
             <span>{strings.pagesN(saved.pages)}</span>
             <span>{strings.savedWhere}</span>
           </div>

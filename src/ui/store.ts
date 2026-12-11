@@ -1252,6 +1252,9 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
       // "Kompresuj": afterwards say how big the file was and is
       const compressing = state.tool === 'compress';
       const sizeBefore = [...state.sources.values()].reduce((n, f) => n + f.blob.size, 0);
+      /** A smaller size chosen for the whole document, and it came out smaller: "Zapisano" shows before → after. */
+      const shrank = (bytes: number) =>
+        opts.size !== 'best' && !extra.ids && !groups && bytes < sizeBefore * 0.95 ? { from: sizeBefore, to: bytes } : {};
       const ctrl = new AbortController();
       exportCtrl = ctrl;
       set({
@@ -1325,7 +1328,9 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
                 title: tooBig(bytes) ? strings.tooBigTitle : strings.savedTitle,
                 detail: strings.savedDetail(name, formatSize(bytes)),
                 file: files.length === 1 ? files[0] : undefined,
-                saved: tooBig(bytes) ? undefined : { name, size: formatSize(bytes), pages: doc.pages.length, page: doc.pages[0] },
+                saved: tooBig(bytes)
+                  ? undefined
+                  : { name, size: formatSize(bytes), pages: doc.pages.length, page: doc.pages[0], ...shrank(bytes) },
               },
             });
           }
@@ -1428,7 +1433,16 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
                   : strings.savedTitle,
               detail: over || strings.savedDetail(savedName, size),
               file: files.length === 1 ? files[0] : undefined,
-              saved: over || ocrFailed || compressing ? undefined : { name: savedName, size, pages: doc.pages.length, page: doc.pages[0] },
+              saved:
+                over || ocrFailed || compressing
+                  ? undefined
+                  : {
+                      name: savedName,
+                      size,
+                      pages: doc.pages.length,
+                      page: doc.pages[0],
+                      ...shrank(files.reduce((n, f) => n + f.size, 0)),
+                    },
             },
           });
         }

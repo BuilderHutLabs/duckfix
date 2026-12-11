@@ -10,6 +10,7 @@ import type { WatermarkOptions } from '../export/watermark';
 import { storageKey } from '../config';
 import { IconEye, IconEyeOff } from './icons';
 import { SaveThumb } from './SaveThumb';
+import { SizeOptions } from './SizeOptions';
 
 function Switch({ label, hint, on, onChange }: { label: string; hint: string; on: boolean; onChange(v: boolean): void }) {
   return (
@@ -314,21 +315,7 @@ export function SaveSheet() {
         {(!tool || tool === 'compress') && (
           <div className="sheet-field">
             <span className="sheet-option-hint">{tool === 'compress' ? strings.compressNow(formatSize(sizeNow)) : strings.fileSize}</span>
-            <div className="size-options" role="group" aria-label={strings.fileSize}>
-              {(
-                [
-                  ['best', strings.sizeBest, ''],
-                  ['mail', strings.sizeMail, strings.sizeMailHint],
-                  ['office', strings.sizeOffice, strings.sizeOfficeHint],
-                  ['custom', strings.sizeCustom, opts.size === 'custom' ? `${opts.customMb} MB` : strings.sizeCustomPick],
-                ] as const
-              ).map(([v, label, hint]) => (
-                <button key={v} type="button" aria-pressed={opts.size === v} onClick={() => setOpts((o) => ({ ...o, size: v }))}>
-                  <strong>{label}</strong>
-                  {hint && <span>{hint}</span>}
-                </button>
-              ))}
-            </div>
+            <SizeOptions size={opts.size} customMb={opts.customMb} onPick={(size) => setOpts((o) => ({ ...o, size }))} />
             {opts.size === 'custom' && (
               <label className="pages-span size-custom">
                 <span>{strings.sizeCustomField}</span>

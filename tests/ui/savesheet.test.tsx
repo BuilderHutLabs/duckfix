@@ -440,6 +440,17 @@ describe('Więcej opcji', () => {
     expect(sheet.querySelector('.save-actions')).toBeTruthy();
   });
 
+  it('each size says how sharp it stays (bars: 4, 3, 2, none for Własny limit); the chosen one sits on the sliding card', () => {
+    setup();
+    openSave();
+    const tiles = [...screen.getByRole('group', { name: strings.fileSize }).querySelectorAll('button')];
+    expect(tiles.map((b) => b.querySelectorAll('.size-sharp b.on').length)).toEqual([4, 3, 2, 0]);
+    expect(document.querySelector('.size-options .size-pill')).toBeTruthy();
+    fireEvent.click(tiles[2]);
+    expect(tiles[2].getAttribute('aria-pressed')).toBe('true');
+    expect(document.querySelectorAll('.size-options .size-pill')).toHaveLength(1);
+  });
+
   it('something on inside (the remembered searchable text): "Więcej opcji" opens by itself', () => {
     setup({ storage: { getItem: () => JSON.stringify({ size: 'best', ocr: true, format: 'pdf' }), setItem: () => {} } });
     openSave();
@@ -616,6 +627,17 @@ describe('after saving: the "Zapisano" sheet', () => {
     act(() => vi.advanceTimersByTime(15000));
     vi.useRealTimers();
     expect(screen.getByRole('dialog', { name: strings.savedTitle })).toBeTruthy();
+  });
+
+  it('a smaller size that made the file smaller: it shows before → after; at full quality only the size', async () => {
+    const { store } = setup();
+    await act(() => store.export({ size: 'office', ocr: false, format: 'pdf' }));
+    let sheet = screen.getByRole('dialog', { name: strings.savedTitle });
+    expect(sheet.querySelector('.size-meter')!.getAttribute('aria-label')).toMatch(/^6(,0)? MB → /);
+    fireEvent.click(within(sheet).getByRole('button', { name: strings.savedDone }));
+    await act(() => store.export({ size: 'best', ocr: false, format: 'pdf' }));
+    sheet = screen.getByRole('dialog', { name: strings.savedTitle });
+    expect(sheet.querySelector('.size-meter')).toBeNull();
   });
 
   it('a file that stayed too big is still a warning note, not "Zapisano"', async () => {
