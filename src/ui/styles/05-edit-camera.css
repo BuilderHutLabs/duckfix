@@ -1718,7 +1718,7 @@ span.live-camera-side {
 .mark-bubble-pos .mark-bubble::after {
   content: '';
   position: absolute;
-  left: 50%;
+  left: var(--arrow-x, 50%); /* at the item, also when the bar was moved in from the screen's edge */
   margin-left: -7px;
   border: 7px solid transparent;
 }
@@ -1840,4 +1840,3 @@ span.live-camera-side {
 .live-camera-modes button {
   min-width: 70px;
 }
-

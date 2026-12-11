@@ -1,6 +1,7 @@
 import { loupeAt, loupeOff } from '../loupe';
 import { createPortal } from 'react-dom';
-import { useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
+import { fitBubble } from './bubbleFit';
 import { buzz } from '../motion';
 import type { Box, HighlightColor, InkColor, Mark, Page } from '../../model/document';
 import { dragCrop, type CropHandle } from '../../signature/geometry';
@@ -106,6 +107,9 @@ export interface BubbleAt {
   above: boolean;
   /** No room over or under the item: in its middle (the corner dots stay free). */
   inside?: boolean;
+  /** The item itself (page px, as left/top) and the room kept from it (screen px): the bar is fitted on the screen from these. */
+  item?: { x: number; y: number; w: number; h: number };
+  gap?: number;
 }
 
 /**
@@ -118,9 +122,11 @@ export function bubblePlace(b: Box, rect: PageBox, zoom = 1, gap = BUBBLE_GAP.ma
   const cx = rect.left + (b.x + b.w / 2) * rect.width;
   const left = Math.min(Math.max(cx, half + 8), rect.stageW - half - 8) - rect.left;
   const need = (BUBBLE.h + gap) / zoom;
-  if (rect.top + b.y * rect.height - need > 0) return { left, top: b.y * rect.height - gap / zoom, above: true };
-  if (rect.top + (b.y + b.h) * rect.height + need < rect.stageH) return { left, top: (b.y + b.h) * rect.height + gap / zoom, above: false };
-  return { left, top: (b.y + b.h / 2) * rect.height, above: false, inside: true };
+  const fit = { item: { x: b.x * rect.width, y: b.y * rect.height, w: b.w * rect.width, h: b.h * rect.height }, gap };
+  if (rect.top + b.y * rect.height - need > 0) return { left, top: b.y * rect.height - gap / zoom, above: true, ...fit };
+  if (rect.top + (b.y + b.h) * rect.height + need < rect.stageH)
+    return { left, top: (b.y + b.h) * rect.height + gap / zoom, above: false, ...fit };
+  return { left, top: (b.y + b.h / 2) * rect.height, above: false, inside: true, ...fit };
 }
 
 /**
@@ -140,12 +146,67 @@ export function BubbleAnchor({
   host?: HTMLElement | null;
   children: ReactNode;
 }) {
+  const anchorEl = useRef<HTMLDivElement>(null);
+  const posEl = useRef<HTMLDivElement>(null);
+  // the first guess (above) is then fitted on the screen as it really is: the bar's own size, the zoom
+  // and the page moved by the fingers, the top bar and the tools at the bottom (they cover the page)
+  useLayoutEffect(() => {
+    const anchor = anchorEl.current;
+    const pos = posEl.current;
+    const bar = pos?.firstElementChild as HTMLElement | null;
+    const root = anchor?.closest('.preview');
+    if (!anchor || !pos || !bar || !root || !at.item) return;
+    const item = at.item;
+    const place = () => {
+      const r = root.getBoundingClientRect();
+      if (r.height === 0 || bar.offsetWidth === 0) return; // not laid out (tests): the guess stays
+      const top = root.querySelector('.preview-bar')?.getBoundingClientRect();
+      const lows = [...root.querySelectorAll('.edit-tools, .preview-actions')]
+        .map((e) => e.getBoundingClientRect())
+        .filter((b) => b.height > 0)
+        .map((b) => b.top);
+      const area = {
+        left: Math.max(r.left, 0),
+        right: Math.min(r.right, window.innerWidth),
+        top: Math.max(r.top, top?.bottom ?? r.top),
+        bottom: Math.min(r.bottom, window.innerHeight, ...lows),
+      };
+      const p = anchor.getBoundingClientRect();
+      const fit = fitBubble(
+        {
+          left: p.left + (item.x - at.left) * zoom,
+          right: p.left + (item.x + item.w - at.left) * zoom,
+          top: p.top + (item.y - at.top) * zoom,
+          bottom: p.top + (item.y + item.h - at.top) * zoom,
+        },
+        { w: bar.offsetWidth, h: bar.offsetHeight },
+        at.gap ?? BUBBLE_GAP.mark,
+        area,
+      );
+      pos.style.transform = `translate(${fit.x - p.left}px, ${fit.y - p.top}px)`;
+      pos.classList.remove('above', 'below', 'inside');
+      pos.classList.add(fit.side);
+      pos.style.setProperty('--arrow-x', `${fit.arrow}px`);
+      pos.style.visibility = fit.hidden ? 'hidden' : '';
+    };
+    place();
+    // a row opened in the bar (colours, sizes) makes it bigger: fitted again
+    const seen = typeof ResizeObserver === 'function' ? new ResizeObserver(place) : null;
+    seen?.observe(bar);
+    window.addEventListener('resize', place);
+    return () => {
+      seen?.disconnect();
+      window.removeEventListener('resize', place);
+    };
+  });
   const anchor = (
     <div
+      ref={anchorEl}
       className="mark-bubble-anchor"
       style={{ left: at.left + (shift?.x ?? 0), top: at.top + (shift?.y ?? 0), transform: zoom !== 1 ? `scale(${1 / zoom})` : undefined }}
     >
       <div
+        ref={posEl}
         className={`mark-bubble-pos ${at.inside ? 'inside' : at.above ? 'above' : 'below'}`}
         style={{ transform: at.inside ? 'translate(-50%, -50%)' : at.above ? 'translate(-50%, -100%)' : 'translate(-50%, 0)' }}
       >
