@@ -1293,12 +1293,25 @@ button.live-camera-thumb {
     0 0 0 1px rgba(80, 60, 30, 0.08),
     0 3px 10px rgba(60, 40, 10, 0.22);
 }
-/* any shape of page (a tall phone screenshot too) fits inside the small sheet of paper */
-.save-thumb img {
+/* any shape of page (a tall phone screenshot too) fits inside the small sheet of paper; its text and signatures over it */
+.save-thumb-page {
+  position: relative;
+  overflow: hidden;
+  border-radius: 6px;
+}
+.save-thumb-page > img {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  max-width: none;
+}
+.save-thumb-over {
   position: absolute;
   inset: 0;
-  width: 100%;
-  height: 100%;
+  pointer-events: none;
+}
+.save-thumb-over > img {
+  position: absolute;
   object-fit: contain;
 }
 .save-thumb-pending {
