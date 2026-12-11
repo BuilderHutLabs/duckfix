@@ -23,9 +23,13 @@ const DEFAULT: EditStyle = { ink: 'black', size: 2, highlight: 'yellow', line: L
 
 const isInk = (c: unknown): c is InkColor => INK_COLORS.includes(c as InkColor);
 
-/** The two last-used inks after picking `c`: it goes first (black, blue, red and white are always in the row). */
+/**
+ * The two last-used inks after picking `c`. A colour already in the row stays where it is (the dots never
+ * jump under the finger); a new one from the palette comes first and the older of the two goes. Black,
+ * blue, red and white are always in the row.
+ */
 export function rememberInk(recent: InkColor[], c: InkColor): InkColor[] {
-  if (ALWAYS.includes(c)) return recent;
+  if (ALWAYS.includes(c) || recent.includes(c)) return recent;
   return [c, ...recent.filter((r) => r !== c)].slice(0, 2);
 }
 

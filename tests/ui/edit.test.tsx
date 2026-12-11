@@ -386,7 +386,7 @@ describe('Edytuj: tekst, ✓/✗, data', () => {
     expect(JSON.parse(localStorage.getItem(Object.keys(localStorage).find((k) => k.includes('edit-style'))!)!).ink).toBe('purple');
   });
 
-  it('"Więcej kolorów": twenty inks; the one picked comes into the row, the card closes', () => {
+  it('"Więcej kolorów": the inks not in the row; the one picked comes into the row, the card closes', () => {
     const store = openPreview();
     startTool(strings.toolTick);
     const row = () => document.querySelector('.edit-style') as HTMLElement;
@@ -395,9 +395,21 @@ describe('Edytuj: tekst, ✓/✗, data', () => {
         .getAllByRole('button', { name: /tusz|ink/i })
         .map((b) => b.getAttribute('aria-label')),
     ).toEqual([strings.inkBlack, strings.inkBlue, strings.inkRed, strings.inkGreen, strings.inkOrange, strings.inkWhite]);
+    // tapping a colour of the row keeps every dot in its place
+    fireEvent.click(within(row()).getByRole('button', { name: strings.inkOrange }));
+    const labels = () =>
+      within(row())
+        .getAllByRole('button', { name: /tusz|ink/i })
+        .map((b) => b.getAttribute('aria-label'));
+    expect(labels()).toEqual([strings.inkBlack, strings.inkBlue, strings.inkRed, strings.inkGreen, strings.inkOrange, strings.inkWhite]);
     fireEvent.click(screen.getByRole('button', { name: strings.moreColors }));
     const palette = screen.getByRole('group', { name: strings.moreColors });
-    expect(within(palette).getAllByRole('button')).toHaveLength(20);
+    // only the colours not in the row: twenty less the six there
+    const offered = within(palette)
+      .getAllByRole('button')
+      .map((b) => b.getAttribute('aria-label'));
+    expect(offered).toHaveLength(14);
+    for (const c of labels()) expect(offered).not.toContain(c);
     fireEvent.click(within(palette).getByRole('button', { name: strings.inkTeal }));
     expect(screen.queryByRole('group', { name: strings.moreColors })).toBeNull();
     const teal = within(row()).getByRole('button', { name: strings.inkTeal });

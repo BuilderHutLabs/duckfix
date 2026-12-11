@@ -7,7 +7,7 @@ import type { MarkSize } from '../../edit/text';
 import { LINE_MAX } from '../../edit/draw';
 import { strings } from '../strings';
 import { Icon, type IconName } from './icons';
-import { InkPalette, InkRow, LineButton, LineSlider } from './InkPicker';
+import { InkPalette, InkRow, LineButton, LineSlider, rowInks } from './InkPicker';
 import { PLACE_TOOLS, LINE_TOOLS, type CoverColor, type EditTool, type PlaceTool } from './MarkLayer';
 
 export { INK_LABEL } from './InkPicker';
@@ -355,6 +355,7 @@ export function EditTools({
             {card === 'colors' ? (
               <InkPalette
                 value={ink}
+                shown={rowInks(ink, recent)}
                 onPick={(c) => {
                   onInk(c);
                   setCard(null);

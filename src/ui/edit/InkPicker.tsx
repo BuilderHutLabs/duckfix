@@ -97,11 +97,11 @@ export function InkRow({
   );
 }
 
-/** All twenty inks, five to a row. */
-export function InkPalette({ value, onPick }: { value: InkColor; onPick(c: InkColor): void }) {
+/** The inks not in the row (the row shows `shown`), five to a line. */
+export function InkPalette({ value, shown, onPick }: { value: InkColor; shown: InkColor[]; onPick(c: InkColor): void }) {
   return (
     <div className="ink-palette">
-      {PALETTE.map((c) => (
+      {PALETTE.filter((c) => !shown.includes(c)).map((c) => (
         <Dot key={c} c={c} on={value === c} onPick={onPick} />
       ))}
     </div>

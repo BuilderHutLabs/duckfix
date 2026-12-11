@@ -67,7 +67,10 @@ describe('the edit style on this phone', () => {
 
   it('black, blue, red and white always stay in the row, so they are not remembered', () => {
     expect(rememberInk(['green', 'orange'], 'red')).toEqual(['green', 'orange']);
-    expect(rememberInk(['green', 'orange'], 'orange')).toEqual(['orange', 'green']);
+    // a colour already in the row stays where it is: the dots never jump under the finger
+    expect(rememberInk(['green', 'orange'], 'orange')).toEqual(['green', 'orange']);
+    // a new one from the palette comes first, the older of the two goes
+    expect(rememberInk(['green', 'orange'], 'teal')).toEqual(['teal', 'green']);
   });
 
   it('a broken or old saved style falls back safely', () => {
