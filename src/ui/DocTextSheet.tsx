@@ -88,7 +88,7 @@ export function DocTextSheet({ onClose }: { onClose(): void }) {
           <p className="sheet-sub">{strings.docTextNone}</p>
         ) : (
           <>
-            <p className="sheet-sub">{strings.docTextSummary(withText, words(joined.replace(/^— .* —$/gm, '')))}</p>
+            <p className="sheet-sub">{strings.docTextSummary(withText, words(joined.replace(/^\[[^\]\n]*\]$/gm, '')))}</p>
             <label className="switch-row doc-text-marks">
               <input
                 type="checkbox"
