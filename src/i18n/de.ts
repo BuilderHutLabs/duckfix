@@ -61,6 +61,7 @@ export const de: Strings = {
   compressedReady: 'Die Datei ist fertig und kleiner.',
   compressedNotice: (name, before, after) => `„${name}“ gespeichert: vorher ${before}, jetzt ${after}.`,
   sizeCustom: 'Eigenes Limit',
+  sizeCustomPick: 'selbst festlegen',
   sizeCustomField: 'Limit in MB',
   encryptTitle: 'PDF verschlüsseln',
   encryptGo: 'Verschlüsseln und speichern',
@@ -264,6 +265,10 @@ export const de: Strings = {
   noteShare: 'Teilen',
   savedDetail: (name, size) => `${name} · ${size} · Downloads`,
   savedNotice: (name, size) => `„${name}“ (${size}) wurde unter Downloads gespeichert.`,
+  pagesN: (n) => `${n} ${n === 1 ? 'Seite' : 'Seiten'}`,
+  savedWhere: 'Downloads',
+  saveAgain: 'Anders speichern',
+  savedDone: 'Fertig',
 
   saveOptions: 'PDF speichern',
   fileSize: 'Dateigröße',

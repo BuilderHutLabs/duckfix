@@ -415,6 +415,31 @@ describe('Więcej opcji', () => {
     expect(screen.getByRole('button', { name: strings.moreSaveOptions }).getAttribute('aria-expanded')).toBe('true');
   });
 
+  it('folded with something on inside: it says what ("Znak wodny"), unfolded it does not', () => {
+    setup();
+    openSave();
+    const more = () => document.querySelector('.save-more') as HTMLElement;
+    fireEvent.click(more());
+    fireEvent.click(screen.getByRole('switch', { name: strings.watermarkSwitch }));
+    expect(more().textContent).not.toContain(strings.watermarkSwitch);
+    fireEvent.click(more());
+    expect(more().textContent).toContain(strings.watermarkSwitch);
+    expect(more().classList.contains('has-on')).toBe(true);
+  });
+
+  it('the top shows the first page and how many pages are saved; "Własny limit" shows its MB only when chosen', () => {
+    setup();
+    openSave();
+    const sheet = screen.getByRole('dialog', { name: strings.saveOptions });
+    expect(sheet.querySelector('.save-head .save-thumb')).toBeTruthy();
+    expect(sheet.querySelector('.save-head')!.textContent).toContain(strings.pagesN(2));
+    const custom = screen.getByRole('button', { name: new RegExp(`^${strings.sizeCustom}`) });
+    expect(custom.textContent).toContain(strings.sizeCustomPick);
+    fireEvent.click(custom);
+    expect(custom.textContent).toMatch(/MB/);
+    expect(sheet.querySelector('.save-actions')).toBeTruthy();
+  });
+
   it('something on inside (the remembered searchable text): "Więcej opcji" opens by itself', () => {
     setup({ storage: { getItem: () => JSON.stringify({ size: 'best', ocr: true, format: 'pdf' }), setItem: () => {} } });
     openSave();
@@ -558,31 +583,46 @@ describe('PDF tools leave the usual save choices alone', () => {
   });
 });
 
-describe('the note after saving (compact, over the pages)', () => {
-  it('Zapisano with the file, its size and where; a button opens the file; ✕ closes it', async () => {
+describe('after saving: the "Zapisano" sheet', () => {
+  it('shows the name, size, pages and where; Otwórz opens the file; Gotowe closes it', async () => {
     const { store } = setup();
     const open = vi.spyOn(window, 'open').mockImplementation(() => null);
     if (!URL.createObjectURL) (URL as unknown as { createObjectURL: () => string }).createObjectURL = () => 'blob:x';
-    await act(() => store.export({ size: 'best', ocr: false, format: 'pdf' }));
-    const note = screen.getByRole('status', { name: strings.savedTitle });
-    expect(note.classList.contains('kind-success')).toBe(true);
-    expect(note.textContent).toContain(strings.savedTitle);
-    expect(note.textContent).toMatch(/\.pdf · .* · /);
-    expect(note.closest('.review-notes')).toBeTruthy();
-    fireEvent.click(within(note).getByRole('button', { name: strings.noteOpen }));
+    await act(() => store.export({ size: 'best', ocr: false, format: 'pdf' }, { name: 'Faktura' }));
+    const sheet = screen.getByRole('dialog', { name: strings.savedTitle });
+    expect(sheet.textContent).toContain('Faktura.pdf');
+    expect(sheet.textContent).toContain(strings.pagesN(2));
+    expect(sheet.textContent).toContain(strings.savedWhere);
+    expect(sheet.textContent).toMatch(/\d+(,\d+)? (B|kB|MB)/);
+    fireEvent.click(within(sheet).getByRole('button', { name: strings.noteOpen }));
     expect(open).toHaveBeenCalled();
-    fireEvent.click(within(note).getByRole('button', { name: strings.close }));
-    expect(screen.queryByRole('status', { name: strings.savedTitle })).toBeNull();
+    fireEvent.click(within(sheet).getByRole('button', { name: strings.savedDone }));
+    expect(screen.queryByRole('dialog', { name: strings.savedTitle })).toBeNull();
+    expect(store.getState().notice).toBeNull();
   });
 
-  it('it goes by itself after a few seconds', async () => {
+  it('"Zapisz inaczej" closes it and opens the save options again', async () => {
+    const { store } = setup();
+    await act(() => store.export({ size: 'best', ocr: false, format: 'pdf' }));
+    fireEvent.click(screen.getByRole('button', { name: strings.saveAgain }));
+    expect(screen.queryByRole('dialog', { name: strings.savedTitle })).toBeNull();
+    expect(screen.getByRole('dialog', { name: strings.saveOptions })).toBeTruthy();
+  });
+
+  it('it does not go away by itself', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const { store } = setup();
     await act(() => store.export({ size: 'best', ocr: false, format: 'pdf' }));
-    expect(screen.getByRole('status', { name: strings.savedTitle })).toBeTruthy();
-    act(() => vi.advanceTimersByTime(6500));
+    act(() => vi.advanceTimersByTime(15000));
     vi.useRealTimers();
-    expect(screen.queryByRole('status', { name: strings.savedTitle })).toBeNull();
+    expect(screen.getByRole('dialog', { name: strings.savedTitle })).toBeTruthy();
+  });
+
+  it('a file that stayed too big is still a warning note, not "Zapisano"', async () => {
+    const { store } = setup();
+    await act(() => store.export({ size: 'custom', customMb: 0.000001, ocr: false, format: 'pdf' }));
+    expect(screen.queryByRole('dialog', { name: strings.savedTitle })).toBeNull();
+    expect(screen.getByRole('status', { name: strings.tooBigTitle })).toBeTruthy();
   });
 
   it('iPhone: after the share menu a short "Gotowe"', async () => {

@@ -1,4 +1,4 @@
-import type { Box, Doc } from '../model/document';
+import type { Box, Doc, Page } from '../model/document';
 import type { PersonalKind } from '../edit/personal';
 import type { ExportOptions } from '../export/options';
 import type { SourceFile } from '../import/importFiles';
@@ -24,6 +24,8 @@ export interface NoticeCard {
   file?: File;
   /** "Cofnij" on the note takes the change back (pages removed). */
   undo?: boolean;
+  /** A plain save that went well: shown as the "Zapisano" sheet (first page, size, pages) instead of a note. */
+  saved?: { name: string; size: string; pages: number; page: Page };
 }
 
 /** "Narzędzia PDF": what the user set out to do (a tile on the start screen, or ⋯ in the editor). */

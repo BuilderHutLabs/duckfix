@@ -1,5 +1,5 @@
 import { useBackdropClose } from './backdrop';
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { pageRangeExample, parsePageRange } from '../model/pageRange';
 import { SHEET_TOOLS, useAppStore } from './store';
 import { CUSTOM_MB_DEFAULT, CUSTOM_MB_MAX, CUSTOM_MB_MIN } from '../export/options';
@@ -9,6 +9,7 @@ import { WatermarkPanel, loadWatermarkLook, saveWatermarkLook } from './Watermar
 import type { WatermarkOptions } from '../export/watermark';
 import { storageKey } from '../config';
 import { IconEye, IconEyeOff } from './icons';
+import { SaveThumb } from './SaveThumb';
 
 function Switch({ label, hint, on, onChange }: { label: string; hint: string; on: boolean; onChange(v: boolean): void }) {
   return (
@@ -224,12 +225,36 @@ export function SaveSheet() {
     </span>
   );
 
+  /** What is on inside the folded "Więcej opcji", said on it ("Strony 3–5 · Znak wodny"), so nothing is forgotten. */
+  const onInside = [
+    some ? `${strings.pagesField} ${pagesMode === 'range' ? `${fromN}–${toN}` : range.trim()}` : '',
+    pdf && opts.ocr ? strings.searchableText : '',
+    pdf && split && count > 1 ? strings.splitPages : '',
+    marked ? strings.watermarkSwitch : '',
+    pdf && locked ? strings.passwordSwitch : '',
+  ].filter(Boolean);
+  const firstPage = (ids ? all.find((p) => p.id === ids[0]) : some ? all[picked![0]] : all[0]) ?? all[0];
+
+  // the buttons stay at the bottom; a shadow over them only while there is more to scroll to
+  const sheetRef = useRef<HTMLDivElement>(null);
+  const [under, setUnder] = useState(false);
+  const measure = () => {
+    const el = sheetRef.current;
+    if (el) setUnder(el.scrollHeight - el.scrollTop - el.clientHeight > 2);
+  };
+  useLayoutEffect(measure);
+
   return (
     <div className="sheet-backdrop" {...backdrop}>
-      <div className="sheet" role="dialog" aria-modal="true" aria-label={title}>
+      <div ref={sheetRef} className="sheet save-sheet" role="dialog" aria-modal="true" aria-label={title} onScroll={measure}>
         <div className="sheet-grabber" aria-hidden="true" />
-        <h2 className="sheet-title">{title}</h2>
-        {ids && <p className="sheet-sub">{strings.pageLookCount(ids.length)}</p>}
+        <div className="save-head">
+          {firstPage && <SaveThumb page={firstPage} count={count} />}
+          <div className="save-head-text">
+            <h2 className="sheet-title">{title}</h2>
+            <p className="sheet-sub">{ids ? strings.pageLookCount(ids.length) : strings.pagesN(count)}</p>
+          </div>
+        </div>
         <label className="sheet-field">
           <span className="sheet-option-hint">{strings.fileName}</span>
           <span className="sheet-name">
@@ -295,7 +320,7 @@ export function SaveSheet() {
                   ['best', strings.sizeBest, ''],
                   ['mail', strings.sizeMail, strings.sizeMailHint],
                   ['office', strings.sizeOffice, strings.sizeOfficeHint],
-                  ['custom', strings.sizeCustom, `${opts.customMb} MB`],
+                  ['custom', strings.sizeCustom, opts.size === 'custom' ? `${opts.customMb} MB` : strings.sizeCustomPick],
                 ] as const
               ).map(([v, label, hint]) => (
                 <button key={v} type="button" aria-pressed={opts.size === v} onClick={() => setOpts((o) => ({ ...o, size: v }))}>
@@ -330,14 +355,17 @@ export function SaveSheet() {
         {!tool && (
           <button
             type="button"
-            className="save-more"
+            className={!moreShown && onInside.length ? 'save-more has-on' : 'save-more'}
             aria-expanded={moreShown}
             onClick={() => {
               setMore(!more);
               rememberMore(!more);
             }}
           >
-            <span>{strings.moreSaveOptions}</span>
+            <span className="save-more-text">
+              <span>{strings.moreSaveOptions}</span>
+              {!moreShown && onInside.length > 0 && <small className="save-more-on">{onInside.join(' · ')}</small>}
+            </span>
             <span className="save-more-chev" aria-hidden="true">
               ▾
             </span>
@@ -379,7 +407,7 @@ export function SaveSheet() {
             {pdf && locked && passwordField}
           </div>
         )}
-        <div className="sheet-actions">
+        <div className={under ? 'sheet-actions save-actions under' : 'sheet-actions save-actions'}>
           <button type="button" className="btn" onClick={() => s.closeSaveSheet()}>
             {strings.cancel}
           </button>

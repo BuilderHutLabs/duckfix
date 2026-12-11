@@ -60,6 +60,7 @@ export const en: Strings = {
   compressedReady: 'The file is ready and smaller.',
   compressedNotice: (name, before, after) => `Saved “${name}”: it was ${before}, now ${after}.`,
   sizeCustom: 'Own limit',
+  sizeCustomPick: 'set your own',
   sizeCustomField: 'Limit in MB',
   encryptTitle: 'Encrypt PDF',
   encryptGo: 'Encrypt and save',
@@ -263,6 +264,10 @@ export const en: Strings = {
   noteShare: 'Share',
   savedDetail: (name, size) => `${name} · ${size} · Downloads`,
   savedNotice: (name, size) => `Saved “${name}” (${size}) to Downloads.`,
+  pagesN: (n) => `${n} ${n === 1 ? 'page' : 'pages'}`,
+  savedWhere: 'Downloads',
+  saveAgain: 'Save differently',
+  savedDone: 'Done',
 
   saveOptions: 'Save PDF',
   fileSize: 'File size',

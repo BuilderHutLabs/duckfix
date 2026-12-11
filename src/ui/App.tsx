@@ -17,6 +17,7 @@ import { DuckTour } from './DuckTour';
 import { IconClose } from './icons';
 import { ActionBar } from './ActionBar';
 import { SaveSheet } from './SaveSheet';
+import { SavedSheet } from './SavedSheet';
 import { PasswordPrompt } from './PasswordPrompt';
 import { FilterSheet } from './FilterSheet';
 import { ScanCrop } from './ScanCrop';
@@ -189,6 +190,7 @@ function Shell() {
           <ErrorBanner />
           {tool === 'merge' ? <MergeScreen /> : <SplitScreen />}
           <SaveSheetHost />
+          <SavedSheetHost />
           <PasswordPromptHost />
         </div>
       ) : (
@@ -211,6 +213,7 @@ function Shell() {
           <QuickActions />
           <ActionBar />
           <SaveSheetHost />
+          <SavedSheetHost />
           <FilterSheetHost />
           <DocSheetsHost />
           <PasswordPromptHost />
@@ -297,6 +300,12 @@ function SaveSheetHost() {
   return saveSheetOpen ? <SaveSheet /> : null;
 }
 
+function SavedSheetHost() {
+  const { notice, noticeCard } = useAppStore();
+  const saved = notice && noticeCard?.notice === notice ? noticeCard.saved : undefined;
+  return saved && noticeCard ? <SavedSheet card={{ ...noticeCard, saved }} /> : null;
+}
+
 function ErrorBanner() {
   const { error, dismissError } = useAppStore();
   if (!error) return null;
@@ -318,6 +327,7 @@ function NoticeBanner() {
   const size = sizeChange && sizeChange.notice === notice ? sizeChange : null;
   const card = noticeCard && noticeCard.notice === notice ? noticeCard : null;
   const file = card?.file;
+  if (card?.saved) return null; // shown as the "Zapisano" sheet, over everything (SavedSheetHost)
   return (
     <NoteCard
       kind={card?.kind ?? 'info'}

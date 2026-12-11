@@ -61,6 +61,7 @@ export const es: Strings = {
   compressedReady: 'El archivo está listo y es más pequeño.',
   compressedNotice: (name, before, after) => `Guardado «${name}»: antes ${before}, ahora ${after}.`,
   sizeCustom: 'Límite propio',
+  sizeCustomPick: 'elige tú',
   sizeCustomField: 'Límite en MB',
   encryptTitle: 'Cifrar PDF',
   encryptGo: 'Cifrar y guardar',
@@ -271,6 +272,10 @@ export const es: Strings = {
   noteShare: 'Compartir',
   savedDetail: (name, size) => `${name} · ${size} · Descargas`,
   savedNotice: (name, size) => `Se guardó «${name}» (${size}) en Descargas.`,
+  pagesN: (n) => `${n} ${n === 1 ? 'página' : 'páginas'}`,
+  savedWhere: 'Descargas',
+  saveAgain: 'Guardar de otra forma',
+  savedDone: 'Listo',
 
   saveOptions: 'Guardar PDF',
   fileSize: 'Tamaño del archivo',

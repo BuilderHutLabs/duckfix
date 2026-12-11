@@ -1325,6 +1325,7 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
                 title: tooBig(bytes) ? strings.tooBigTitle : strings.savedTitle,
                 detail: strings.savedDetail(name, formatSize(bytes)),
                 file: files.length === 1 ? files[0] : undefined,
+                saved: tooBig(bytes) ? undefined : { name, size: formatSize(bytes), pages: doc.pages.length, page: doc.pages[0] },
               },
             });
           }
@@ -1427,6 +1428,7 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
                   : strings.savedTitle,
               detail: over || strings.savedDetail(savedName, size),
               file: files.length === 1 ? files[0] : undefined,
+              saved: over || ocrFailed || compressing ? undefined : { name: savedName, size, pages: doc.pages.length, page: doc.pages[0] },
             },
           });
         }

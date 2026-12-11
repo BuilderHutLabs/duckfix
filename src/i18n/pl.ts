@@ -70,6 +70,7 @@ export const pl = {
   compressedReady: 'Plik jest gotowy i mniejszy.',
   compressedNotice: (name: string, before: string, after: string) => `Zapisano „${name}”: było ${before}, jest ${after}.`,
   sizeCustom: 'Własny limit',
+  sizeCustomPick: 'wpisz sam',
   sizeCustomField: 'Limit w MB',
   encryptTitle: 'Zaszyfruj PDF',
   encryptGo: 'Zaszyfruj i zapisz',
@@ -274,6 +275,10 @@ export const pl = {
   noteShare: 'Udostępnij',
   savedDetail: (name: string, size: string) => `${name} · ${size} · Pobrane`,
   savedNotice: (name: string, size: string) => `Zapisano plik „${name}” (${size}) w folderze Pobrane.`,
+  pagesN: (n: number) => `${n} ${plural(n, 'strona', 'strony', 'stron')}`,
+  savedWhere: 'Pobrane',
+  saveAgain: 'Zapisz inaczej',
+  savedDone: 'Gotowe',
 
   saveOptions: 'Zapisz PDF',
   fileSize: 'Rozmiar pliku',
