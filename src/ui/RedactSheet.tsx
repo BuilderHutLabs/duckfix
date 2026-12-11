@@ -8,7 +8,7 @@ import { SaveThumb } from './SaveThumb';
 import { useAppStore, type FoundPersonal } from './store';
 import { strings } from './strings';
 
-const ORDER: PersonalKind[] = ['pesel', 'id', 'nip', 'account', 'card', 'phone', 'email'];
+const ORDER: PersonalKind[] = ['pesel', 'maybePesel', 'id', 'nip', 'account', 'card', 'phone', 'email'];
 /** The page being read, large; the pages with something found, small (CSS px). */
 const SCAN_BOX = { w: 170, h: 240 };
 const THUMB_BOX = { w: 96, h: 136 };

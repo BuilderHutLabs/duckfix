@@ -68,7 +68,8 @@ export const pl = {
     email: 'E-mail',
     nip: 'NIP',
     card: 'Karta płatnicza',
-  } as Record<'pesel' | 'account' | 'id' | 'phone' | 'email' | 'nip' | 'card', string>,
+    maybePesel: 'Możliwy PESEL (11 cyfr)',
+  } as Record<'pesel' | 'account' | 'id' | 'phone' | 'email' | 'nip' | 'card' | 'maybePesel', string>,
   redactPages: (pages: string) => `str. ${pages}`,
   redactHelpAsk: 'Co znajduje skaner?',
   redactHelpTitle: 'Jak działa skaner danych',
@@ -84,6 +85,8 @@ export const pl = {
   ],
   redactHelpChecks:
     'Numery sprawdza po cyfrze kontrolnej, żeby nie zamazywać numerów faktur czy zamówień. Numer zaraz po słowie „PESEL” albo „NIP” zamaże zawsze.',
+  redactHelpMaybe:
+    'Liczba z 11 cyframi, która nie przechodzi sprawdzenia PESEL-u (np. z literówką), pojawi się osobno jako „Możliwy PESEL”. Odznacz ją, jeśli to np. numer zamówienia.',
   redactHelpMisses:
     'Nie rozpozna imion i nazwisk, adresów, dat urodzenia, podpisów ani pisma odręcznego, a na słabym zdjęciu może coś przeoczyć. Takie miejsca zakryj ręcznie: Edytuj → Zakryj.',
   redactHelpForGood:

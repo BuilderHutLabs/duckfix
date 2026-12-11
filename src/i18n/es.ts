@@ -62,6 +62,7 @@ export const es: Strings = {
     email: 'Correo',
     nip: 'NIF polaco (NIP)',
     card: 'Tarjeta de pago',
+    maybePesel: 'Posible PESEL (11 dígitos)',
   },
   redactPages: (pages) => `pág. ${pages}`,
   redactHelpAsk: '¿Qué encuentra el escáner?',
@@ -79,6 +80,8 @@ export const es: Strings = {
   ],
   redactHelpChecks:
     'Los números se comprueban por su dígito de control, para no tachar números de factura o de pedido. Un número justo después de «PESEL» o «NIP» se tacha siempre.',
+  redactHelpMaybe:
+    'Un número de 11 dígitos que no pasa la comprobación del PESEL (p. ej. con una errata) aparece aparte como «Posible PESEL». Desmárcalo si es, por ejemplo, un número de pedido.',
   redactHelpMisses:
     'No reconoce nombres, direcciones, fechas de nacimiento, firmas ni escritura a mano, y en una foto mala puede pasar algo por alto. Tápalos a mano: Editar → Tapar.',
   redactHelpForGood:

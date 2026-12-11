@@ -13,11 +13,11 @@ function line(text: string, y = 100): OcrLine {
 }
 
 describe('finding personal data in recognised text', () => {
-  it('PESEL with a valid check digit; a wrong check digit is not a PESEL', () => {
+  it('PESEL with a valid check digit; with a wrong one it is only a possible PESEL, listed on its own', () => {
     expect(validPesel('44051401359')).toBe(true);
     expect(validPesel('44051401358')).toBe(false);
     const found = findPersonal([line('PESEL: 44051401359 data'), line('nr 44051401358', 140)]);
-    expect(found).toHaveLength(1);
+    expect(found.map((f) => f.kind)).toEqual(['pesel', 'maybePesel']);
     expect(found[0]).toMatchObject({ kind: 'pesel', x0: 70, x1: 180 });
   });
 
@@ -86,7 +86,10 @@ describe('more kinds of personal data', () => {
     expect(kinds('PESEL 98031400000')).toEqual(['pesel']);
     expect(kinds('PESEL: 90052100000, NIP')).toEqual(['pesel']);
     expect(kinds('nr pesel 95110700000')).toEqual(['pesel']);
-    expect(kinds('Numer 98031400000 zamówienia')).toEqual([]); // no word PESEL: the check digit decides
+    expect(kinds('Numer 98031400000 zamówienia')).toEqual(['maybePesel']); // no word PESEL, wrong check digit: possible only
+    expect(kinds('98031400000')).toEqual(['maybePesel']);
+    expect(kinds('44051401458')).toEqual(['pesel']);
+    expect(kinds('nr 123456789012 i +48601234567')).toEqual(['phone']); // 12 digits are not; +48… is a phone, not a possible PESEL
   });
 
   it('NIP: with dashes and a right check digit, or after the word NIP', () => {

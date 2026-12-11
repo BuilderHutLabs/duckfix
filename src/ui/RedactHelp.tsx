@@ -31,6 +31,7 @@ export function RedactHelp({ onClose }: { onClose(): void }) {
           ))}
         </ul>
         <p>{strings.redactHelpChecks}</p>
+        <p>{strings.redactHelpMaybe}</p>
         <p>{strings.redactHelpMisses}</p>
         <p>{strings.redactHelpForGood}</p>
         <p className="signature-help-note">{strings.redactHelpCheck}</p>

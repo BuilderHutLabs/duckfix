@@ -62,6 +62,7 @@ export const de: Strings = {
     email: 'E-Mail',
     nip: 'Steuernummer (NIP)',
     card: 'Zahlungskarte',
+    maybePesel: 'Mögliche PESEL (11 Ziffern)',
   },
   redactPages: (pages) => `S. ${pages}`,
   redactHelpAsk: 'Was findet der Scanner?',
@@ -79,6 +80,8 @@ export const de: Strings = {
   ],
   redactHelpChecks:
     'Nummern werden anhand ihrer Prüfziffer geprüft, damit Rechnungs- oder Bestellnummern bleiben. Eine Nummer direkt nach „PESEL“ oder „NIP“ wird immer geschwärzt.',
+  redactHelpMaybe:
+    'Eine 11-stellige Zahl, die die PESEL-Prüfung nicht besteht (z. B. mit Tippfehler), erscheint extra als „Mögliche PESEL“. Hake sie ab, wenn es z. B. eine Bestellnummer ist.',
   redactHelpMisses:
     'Namen, Adressen, Geburtsdaten, Unterschriften und Handschrift erkennt er nicht, und auf einem schlechten Foto kann er etwas übersehen. Solche Stellen von Hand abdecken: Bearbeiten → Abdecken.',
   redactHelpForGood:

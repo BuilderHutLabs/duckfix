@@ -136,6 +136,30 @@ describe('Zamaż dane and Podpisz', () => {
   });
 });
 
+describe('Zamaż dane: a possible PESEL', () => {
+  it('11 digits that fail the PESEL check are listed on their own row, chosen, and can be left out with one tap', async () => {
+    const pageLines = vi.fn(async () => [
+      {
+        words: [
+          { text: '44051401458', bbox: { x0: 0.1, y0: 0.2, x1: 0.3, y1: 0.22 } },
+          { text: '98031400000', bbox: { x0: 0.5, y0: 0.2, x1: 0.7, y1: 0.22 } },
+        ],
+      },
+    ]);
+    const store = createAppStore(fakeDeps({ pageLines: pageLines as never }));
+    render(<App store={store} />);
+    act(() => store.load(docWithFlags(1), [source]));
+    act(() => store.runTool('redact'));
+    const sheet = await screen.findByRole('dialog', { name: strings.redactTitle });
+    const maybe = (await within(sheet).findByText(strings.redactKinds.maybePesel)).closest('label')!;
+    expect((maybe.querySelector('input') as HTMLInputElement).checked).toBe(true);
+    expect(within(sheet).getByRole('button', { name: strings.redactGo(2) })).toBeTruthy();
+    fireEvent.click(maybe.querySelector('input')!);
+    fireEvent.click(within(sheet).getByRole('button', { name: strings.redactGo(1) }));
+    expect(store.getState().doc.pages[0].marks).toHaveLength(1);
+  });
+});
+
 describe('Zamaż dane: how the scanner works', () => {
   it('"Co znajduje skaner?" tells what it finds, what it does not, and that the black is for good', async () => {
     const store = createAppStore(fakeDeps({ pageLines: vi.fn(async () => []) as never }));
@@ -147,6 +171,7 @@ describe('Zamaż dane: how the scanner works', () => {
     const help = screen.getByRole('dialog', { name: strings.redactHelpTitle });
     for (const k of strings.redactHelpList) expect(help.textContent).toContain(k);
     expect(help.textContent).toContain(strings.redactHelpMisses);
+    expect(help.textContent).toContain(strings.redactHelpMaybe);
     expect(help.textContent).toContain(strings.redactHelpForGood);
     fireEvent.click(within(help).getByRole('button', { name: strings.close }));
     expect(screen.queryByRole('dialog', { name: strings.redactHelpTitle })).toBeNull();

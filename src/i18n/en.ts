@@ -60,6 +60,7 @@ export const en: Strings = {
     email: 'E-mail',
     nip: 'Tax ID (NIP)',
     card: 'Payment card',
+    maybePesel: 'Possible PESEL (11 digits)',
   },
   redactPages: (pages) => `p. ${pages}`,
   redactHelpAsk: 'What does the scanner find?',
@@ -76,6 +77,8 @@ export const en: Strings = {
   ],
   redactHelpChecks:
     'Numbers are checked by their check digit, so invoice or order numbers are left alone. A number right after the word “PESEL” or “NIP” is always blacked out.',
+  redactHelpMaybe:
+    'An 11-digit number that fails the PESEL check (a typo, say) is listed on its own as “Possible PESEL”. Untick it if it is, for example, an order number.',
   redactHelpMisses:
     'It does not recognise names, addresses, dates of birth, signatures or handwriting, and may miss something on a poor photo. Cover those by hand: Edit → Hide.',
   redactHelpForGood:

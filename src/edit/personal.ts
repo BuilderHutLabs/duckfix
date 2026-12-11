@@ -11,7 +11,7 @@ export interface OcrWord {
 export interface OcrLine {
   words: OcrWord[];
 }
-export type PersonalKind = 'account' | 'pesel' | 'id' | 'phone' | 'email' | 'nip' | 'card';
+export type PersonalKind = 'account' | 'pesel' | 'id' | 'phone' | 'email' | 'nip' | 'card' | 'maybePesel';
 export interface PersonalHit {
   kind: PersonalKind;
   x0: number;
@@ -58,6 +58,9 @@ const PATTERNS: Array<{ kind: PersonalKind; re: RegExp; check?(m: string): boole
   // NIP: after the word NIP in any usual form; alone, only written with dashes and with a right check digit
   { kind: 'nip', re: /(?<=\bNIP\W{0,3})(?:PL ?)?(?:\d{10}|\d{3}[- ]\d{3}[- ]\d{2}[- ]\d{2}|\d{3}[- ]\d{2}[- ]\d{2}[- ]\d{3})(?!\d)/gi },
   { kind: 'nip', re: /(?<![\d-])(?:\d{3}-\d{3}-\d{2}-\d{2}|\d{3}-\d{2}-\d{2}-\d{3})(?![\d-])/g, check: validNip },
+  // 11 digits standing alone that fail the PESEL check: maybe one with a typo, maybe an order number;
+  // listed on their own ("Możliwy PESEL"), so one tap leaves them out
+  { kind: 'maybePesel', re: /(?<![\d+])\d{11}(?!\d)/g },
   // payment card: 16 digits in fours (or 13-19 together), with a right check digit
   { kind: 'card', re: /(?<![\d-])(?:\d{13,19}|\d{4}(?:[ -]\d{4}){3}(?:[ -]\d{1,3})?|\d{4}[ -]\d{6}[ -]\d{5})(?![\d])/g, check: validCard },
   // ID card (ABC 123456) and passport (AB 1234567)
