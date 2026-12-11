@@ -11,7 +11,19 @@ import type { PageBox } from './pageBox';
 import { rafThrottle } from '../device';
 import { Marks } from './MarksSvg';
 import { snapLines, snapMove } from '../../edit/snap';
-import { readingWords, selectedRuns, textMarks, wordAt, type TextMarkKind } from '../../edit/textMarks';
+import {
+  circleMarks,
+  formWords,
+  nearWord,
+  readingWords,
+  selectedRuns,
+  strikeMarks,
+  textMarks,
+  wordAt,
+  wordMarkAt,
+  type TextMarkKind,
+  type WordMarkKind,
+} from '../../edit/textMarks';
 import type { FixLine } from '../../edit/fixText';
 import { LockBadge } from './LockBadge';
 
@@ -23,7 +35,13 @@ export type DrawTool = 'pen' | 'highlight' | 'eraser' | 'arrow' | 'rect' | 'elli
 export type TextTool = 'textHighlight' | 'textUnderline' | 'textStrike';
 export const TEXT_TOOLS: readonly TextTool[] = ['textHighlight', 'textUnderline', 'textStrike'];
 const TEXT_KIND: Record<TextTool, TextMarkKind> = { textHighlight: 'highlight', textUnderline: 'underline', textStrike: 'strike' };
-export type EditTool = 'cover' | 'crop' | 'fixText' | TextTool | PlaceTool | DrawTool | null;
+/** Znaki → "Skreśl" and "Kółko": a tap on a word of a form strikes it out or circles it. */
+export type WordTool = 'wordStrike' | 'wordCircle';
+export const WORD_TOOLS: readonly WordTool[] = ['wordStrike', 'wordCircle'];
+const WORD_KIND: Record<WordTool, WordMarkKind> = { wordStrike: 'strike', wordCircle: 'circle' };
+/** Tools that need the words of the page. */
+export const needsWords = (t: EditTool) => TEXT_TOOLS.includes(t as TextTool) || WORD_TOOLS.includes(t as WordTool);
+export type EditTool = 'cover' | 'crop' | 'fixText' | TextTool | WordTool | PlaceTool | DrawTool | null;
 export const PLACE_TOOLS: readonly PlaceTool[] = ['write', 'tick', 'cross', 'date'];
 export const DRAW_TOOLS: readonly DrawTool[] = ['pen', 'highlight', 'eraser', 'arrow', 'rect', 'ellipse'];
 const isPlaceTool = (t: EditTool): t is PlaceTool => PLACE_TOOLS.includes(t as PlaceTool);
@@ -406,6 +424,47 @@ export function MarkLayer({
         () => {
           setLiveRuns([]);
           addMarks(page.id, make()); // one undo step for the whole run of words
+        },
+      );
+      return;
+    }
+
+    if (WORD_TOOLS.includes(tool as WordTool)) {
+      // still reading the page: the tap waits for the words (the hint says so)
+      if (words === null || words === undefined) return;
+      const aspect = rect.height / rect.width;
+      const kind = WORD_KIND[tool as WordTool];
+      const list = formWords(words);
+      const from = nearWord(list, a, aspect);
+      if (from < 0) {
+        // away from every word (or a page with no text): the mark goes where the finger lifts
+        let at = a;
+        follow(
+          layer,
+          e.pointerId,
+          (ev) => (at = frac(ev, layer)),
+          () => addMark(page.id, wordMarkAt(kind, { x: clamp01(at.x), y: clamp01(at.y) }, ink)),
+        );
+        return;
+      }
+      let to = from;
+      const make = () => {
+        const runs = selectedRuns(list, from, to);
+        return kind === 'strike' ? strikeMarks(runs, ink) : circleMarks(runs, ink, aspect);
+      };
+      setLiveRuns(make());
+      follow(
+        layer,
+        e.pointerId,
+        (ev) => {
+          const next = wordAt(list, frac(ev, layer), aspect);
+          if (next === to) return;
+          to = next;
+          setLiveRuns(make());
+        },
+        () => {
+          setLiveRuns([]);
+          addMarks(page.id, make());
         },
       );
       return;

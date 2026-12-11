@@ -26,7 +26,7 @@ import { StampLayer } from './StampLayer';
 import { usePageBox } from './edit/pageBox';
 import { usePageSwipe } from './edit/usePageSwipe';
 import { skewPage } from '../edit/turn';
-import { MarkLayer, TEXT_TOOLS, moved, type CoverColor, type EditTool, type TextTool } from './edit/MarkLayer';
+import { MarkLayer, WORD_TOOLS, moved, needsWords, type CoverColor, type EditTool, type WordTool } from './edit/MarkLayer';
 import { EditTools, type ToolGroup } from './edit/EditTools';
 import { MarkBubble, SnapNote, StampBubble } from './edit/MarkBubble';
 import { FixTextSheet, type FixFont } from './edit/FixTextSheet';
@@ -298,7 +298,7 @@ export function PagePreview({ pageIds, render = renderNow, cache }: Props) {
   const pageId = open ? page.id : null;
   // "Popraw tekst": the words of the page are looked for once the tool is on (read again for another page)
   // and for "Na tekście" (zakreśl, podkreśl, przekreśl real words)
-  const textTool = editing && TEXT_TOOLS.includes(tool as TextTool);
+  const textTool = editing && needsWords(tool);
   const lookingForWords = (editing && tool === 'fixText' && !fixManual) || textTool;
   const fixWords =
     lookingForWords && !textTool && page && found?.pageId === page.id && found.lines ? uncovered(found.lines, page.marks) : null;
@@ -1274,7 +1274,16 @@ export function PagePreview({ pageIds, render = renderNow, cache }: Props) {
           onQr={() => setQr(true)}
           onImage={() => imageInput.current?.click()}
           onHidePersonal={() => hidePersonal(page.id, coverColor)}
-          textStatus={textTool ? (textWords === null ? 'busy' : textWords.length ? 'ready' : 'none') : undefined}
+          textStatus={
+            textTool
+              ? textWords === null
+                ? 'busy'
+                : // "Skreśl" and "Kółko" work on a page with no words too (where the finger is)
+                  textWords.length || WORD_TOOLS.includes(tool as WordTool)
+                  ? 'ready'
+                  : 'none'
+              : undefined
+          }
           fix={{
             manual: fixManual,
             onManual: setFixManual,

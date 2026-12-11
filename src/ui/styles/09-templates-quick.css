@@ -585,6 +585,22 @@
   padding: 0 6px;
   font-size: calc(13px * var(--ts));
 }
+/* five kinds (Znaki: Ptaszek … Data): the icon over the word, five even columns */
+.edit-kinds:has(> button:nth-child(5)) button {
+  flex: 1 1 0;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 50px;
+  padding: 5px 2px;
+  font-size: calc(12px * var(--ts));
+}
+.edit-kinds:has(> button:nth-child(5)) button > span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 
 /* ---------- "Szybko wstaw": a pill over the tool row, or a card floating above it ---------- */
 .quick-host {

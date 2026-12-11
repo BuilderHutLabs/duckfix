@@ -391,6 +391,79 @@ describe('Edytuj: tekst, ✓/✗, data', () => {
     expect(marks(store)[0]).toMatchObject({ kind: 'cross' });
   });
 
+  describe('Znaki → Skreśl and Kółko on the words of a form', () => {
+    const form = {
+      words: [
+        { text: 'Pan/Pani*', bbox: { x0: 0.1, y0: 0.2, x1: 0.3, y1: 0.22 } },
+        { text: 'TAK', bbox: { x0: 0.5, y0: 0.2, x1: 0.56, y1: 0.22 } },
+      ],
+    };
+    const openForm = async (lines: Array<typeof form> = [form]) => {
+      fakeLayout();
+      const store = createAppStore(fakeDeps({ pageLines: vi.fn(async () => lines) }));
+      store.load(docWithFlags(1), [source]);
+      render(<App store={store} />);
+      act(() => store.openPreview('p1'));
+      vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 1000);
+      fireEvent.click(screen.getByRole('button', { name: strings.edit }));
+      openGroup(strings.toolMarks);
+      return store;
+    };
+    const pick = async (name: string) => {
+      fireEvent.click(screen.getByRole('button', { name }));
+      // the words of the page are read first
+      await waitFor(() => expect(screen.queryByText(strings.textMarkFinding)).toBeNull());
+    };
+
+    it('Znaki offers Ptaszek, Krzyżyk, Skreśl, Kółko and Data', async () => {
+      await openForm();
+      const kinds = within(document.querySelector('.edit-kinds') as HTMLElement).getAllByRole('button');
+      expect(kinds.map((b) => b.getAttribute('aria-label'))).toEqual([
+        strings.toolTick,
+        strings.toolCross,
+        strings.toolWordStrike,
+        strings.toolWordCircle,
+        strings.toolDate,
+      ]);
+    });
+
+    it('Skreśl: a tap on "Pani" in "Pan/Pani*" strikes only "Pani", in the chosen ink', async () => {
+      const store = await openForm();
+      await pick(strings.toolWordStrike);
+      expect(screen.getByText(strings.wordStrikeHint)).toBeTruthy();
+      fireEvent.click(screen.getByRole('button', { name: strings.inkBlue }));
+      tap(layer(), 0.24 * 500, 0.21 * 700);
+      const m = marks(store)[0] as { kind: string; color: string; points: number[] };
+      expect(m).toMatchObject({ kind: 'pen', color: 'blue' });
+      expect(m.points[0]).toBeGreaterThan(0.18); // after "Pan/"
+      expect(m.points[2]).toBeLessThan(0.29); // before the star
+      expect(m.points[1]).toBeGreaterThan(0.2);
+      expect(m.points[1]).toBeLessThan(0.22);
+    });
+
+    it('Kółko: a tap on "TAK" puts an oval around the word', async () => {
+      const store = await openForm();
+      await pick(strings.toolWordCircle);
+      tap(layer(), 0.53 * 500, 0.21 * 700);
+      const m = marks(store)[0] as { kind: string; x: number; y: number; w: number; h: number };
+      expect(m.kind).toBe('ellipse');
+      expect(m.x).toBeLessThan(0.5);
+      expect(m.x + m.w).toBeGreaterThan(0.56);
+      expect(m.y).toBeLessThan(0.2);
+      expect(m.y + m.h).toBeGreaterThan(0.22);
+    });
+
+    it('a page with no words: Skreśl still draws a short line where the finger is', async () => {
+      const store = await openForm([]);
+      await pick(strings.toolWordStrike);
+      expect(screen.queryByText(strings.textMarkNone)).toBeNull();
+      tap(layer(), 250, 350);
+      const m = marks(store)[0] as { kind: string; points: number[] };
+      expect(m.kind).toBe('pen');
+      expect(m.points[1]).toBeCloseTo(0.5);
+    });
+  });
+
   it('a new item comes without handles; touching it shows them, touching the page hides them', () => {
     const store = openPreview();
     startTool(strings.toolTick);
