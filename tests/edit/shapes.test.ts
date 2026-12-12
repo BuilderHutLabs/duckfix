@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { calloutBox, calloutFont, calloutOutline, nextNumber, numBox, straighten } from '../../src/edit/shapes';
+import { calloutBox, calloutFont, calloutOutline, calloutPath, nextNumber, numBox, straighten, tapTail } from '../../src/edit/shapes';
 import type { Mark } from '../../src/model/document';
 
 const W = 400;
@@ -71,5 +71,23 @@ describe('Dymek', () => {
 
   it('a tip inside the box: no tail, just the box', () => {
     expect(calloutOutline({ x: 0, y: 0, w: 100, h: 50 }, [50, 25])).toHaveLength(4);
+  });
+});
+
+describe('Dymek looks like a speech bubble', () => {
+  it('its box corners are rounded, the tail stays sharp', () => {
+    const ops = calloutPath({ x: 100, y: 100, w: 120, h: 40 }, [130, 220], 8);
+    // four rounded corners
+    expect(ops.filter((o) => o[0] === 'Q')).toHaveLength(4);
+    // the tail's tip is reached by a straight line
+    expect(ops).toContainEqual(['L', 130, 220]);
+    // it starts beside the top-left corner, not on it
+    expect(ops[0]).toEqual(['M', 100, 108]);
+  });
+
+  it('a tap with no drag still gets a tail, down and to the left of the box', () => {
+    const t = tapTail({ x: 0.5, y: 0.5 });
+    expect(t.x).toBeLessThan(0.5);
+    expect(t.y).toBeGreaterThan(0.53);
   });
 });

@@ -2,7 +2,7 @@ import type { Box, Mark, Page, Stamp } from '../model/document';
 import { stampsOver, stampsUnder } from './layers';
 import { CROSS_PATH, INK, LINE_HEIGHT, TICK_PATH, fontFrac, textFont } from './text';
 import { HIGHLIGHT, HIGHLIGHT_ALPHA, HIGHLIGHT_FRAC, arrowHead, arrowShaftEnd, headFrac, lineFrac } from './draw';
-import { CALLOUT_PAD, FILL_ALPHA, calloutFont, calloutOutline } from './shapes';
+import { CALLOUT_PAD, CALLOUT_ROUND, FILL_ALPHA, calloutFont, calloutPath } from './shapes';
 
 /** Pixel rectangle of a crop on a w×h canvas: whole pixels, inside the canvas, at least 1×1. */
 export function cropRect(crop: Box | undefined, w: number, h: number): { x: number; y: number; w: number; h: number } {
@@ -182,10 +182,14 @@ function paintMark(ctx: CanvasRenderingContext2D, m: Mark, w: number, h: number)
       ctx.restore();
     } else if (m.kind === 'callout') {
       const box = { x: m.x * w, y: m.y * h, w: m.w * w, h: m.h * h };
-      const outline = calloutOutline(box, [m.tx * w, m.ty * h]);
+      const px = calloutFont(m) * h;
       ctx.save();
       ctx.beginPath();
-      outline.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+      for (const o of calloutPath(box, [m.tx * w, m.ty * h], px * CALLOUT_ROUND)) {
+        if (o[0] === 'M') ctx.moveTo(o[1], o[2]);
+        else if (o[0] === 'L') ctx.lineTo(o[1], o[2]);
+        else ctx.quadraticCurveTo(o[1], o[2], o[3], o[4]);
+      }
       ctx.closePath();
       ctx.fillStyle = '#ffffff';
       ctx.fill();
@@ -193,7 +197,6 @@ function paintMark(ctx: CanvasRenderingContext2D, m: Mark, w: number, h: number)
       ctx.lineWidth = lineFrac(m) * w;
       ctx.lineJoin = 'round';
       ctx.stroke();
-      const px = calloutFont(m) * h;
       ctx.font = textFont({}, px);
       ctx.fillStyle = INK[m.color];
       ctx.textBaseline = 'top';

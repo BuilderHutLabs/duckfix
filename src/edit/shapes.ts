@@ -41,8 +41,9 @@ export function numBox(size: MarkSize, at: { x: number; y: number }, pageW: numb
   return { x: Math.min(Math.max(0, at.x - w / 2), 1 - w), y: Math.min(Math.max(0, at.y - h / 2), 1 - h), w, h };
 }
 
-/** "Dymek": the room round its text, in font heights. */
+/** "Dymek": the room round its text, and how round its corners are, in font heights. */
 export const CALLOUT_PAD = 0.5;
+export const CALLOUT_ROUND = 0.6;
 /** A Dymek's font for the three sizes (fraction of the page height), as a text's. */
 const CALLOUT_FONT = { 1: 0.016, 2: 0.02, 3: 0.028 } as const;
 
@@ -136,6 +137,43 @@ export function calloutOutline(b: { x: number; y: number; w: number; h: number }
     [tx, ty],
     [b.x, mid - half],
   ];
+}
+
+/** A step of a path: move, line, or a rounded corner (control point, end). */
+export type PathOp = ['M', number, number] | ['L', number, number] | ['Q', number, number, number, number];
+
+/**
+ * A Dymek's outline as a path (px): a speech bubble, the box's corners rounded by `r`, the tail sharp.
+ * Drawn the same way on the screen and in the saved file.
+ */
+export function calloutPath(b: { x: number; y: number; w: number; h: number }, tip: [number, number], r: number): PathOp[] {
+  const pts = calloutOutline(b, tip);
+  const x1 = b.x + b.w;
+  const y1 = b.y + b.h;
+  const corner = ([x, y]: [number, number]) => (x === b.x || x === x1) && (y === b.y || y === y1);
+  const n = pts.length;
+  const toward = (p: [number, number], q: [number, number], d: number): [number, number] => {
+    const len = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1;
+    return [p[0] + ((q[0] - p[0]) / len) * d, p[1] + ((q[1] - p[1]) / len) * d];
+  };
+  const ops: PathOp[] = [];
+  pts.forEach((p, i) => {
+    const prev = pts[(i + n - 1) % n];
+    const next = pts[(i + 1) % n];
+    const k = corner(p) ? Math.min(r, Math.hypot(prev[0] - p[0], prev[1] - p[1]) / 2, Math.hypot(next[0] - p[0], next[1] - p[1]) / 2) : 0;
+    const a = k ? toward(p, prev, k) : p;
+    ops.push(i === 0 ? ['M', a[0], a[1]] : ['L', a[0], a[1]]);
+    if (k) {
+      const c = toward(p, next, k);
+      ops.push(['Q', p[0], p[1], c[0], c[1]]);
+    }
+  });
+  return ops;
+}
+
+/** A Dymek made with a tap (no drag): its tail points down and to the left of the box. */
+export function tapTail(at: { x: number; y: number }): { x: number; y: number } {
+  return { x: Math.max(0, at.x - 0.06), y: Math.min(1, at.y + 0.07) };
 }
 
 /** "Wypełnienie": how strongly a filled Prostokąt or Kółko is tinted with its ink (the text under it shows). */

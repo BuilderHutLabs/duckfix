@@ -1070,7 +1070,7 @@ describe('Edytuj: gumka, grubość, na wszystkie strony, podpis, powiększanie',
     await waitFor(() => expect(store.getState().doc.pages[1].stamps).toHaveLength(1));
   });
 
-  it('dragging a corner dot with a finger shows a magnifier of the page under it; a mouse does not', async () => {
+  it('dragging a corner dot with a finger shows a magnifier of the page and what is on it; a mouse does not', async () => {
     const doc = addMark(docWithFlags(1), 'p1', { id: 'r', kind: 'rect', color: 'red', x: 0.2, y: 0.4, w: 0.3, h: 0.2 });
     openPreview(doc);
     fireEvent.click(screen.getByRole('button', { name: strings.edit }));
@@ -1084,6 +1084,9 @@ describe('Edytuj: gumka, grubość, na wszystkie strony, podpis, powiększanie',
     await act(() => new Promise<void>((r) => requestAnimationFrame(() => r())));
     const loupe = document.querySelector('.loupe') as HTMLElement;
     expect(loupe).not.toBeNull();
+    // it shows what was put on the page too (the rectangle), without the dots over it
+    expect(loupe.querySelector('[data-kind="rect"]')).not.toBeNull();
+    expect(loupe.querySelector('.mark-handle')).toBeNull();
     fireEvent.pointerUp(corner, { ...t, clientX: 270, clientY: 440 });
     expect(document.querySelector('.loupe')).toBeNull();
 

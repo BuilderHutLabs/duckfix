@@ -11,7 +11,7 @@ import type { PageBox } from './pageBox';
 import { rafThrottle } from '../device';
 import { Marks } from './MarksSvg';
 import { snapLines, snapMove } from '../../edit/snap';
-import { straighten } from '../../edit/shapes';
+import { straighten, tapTail } from '../../edit/shapes';
 import {
   circleMarks,
   formWords,
@@ -591,8 +591,9 @@ export function MarkLayer({
         if (axis) setGuides({ x: null, y: null });
         const small = dist(a, b) < 12;
         if (tool === 'callout') {
-          // a tap: a Dymek with no tail where the finger was
-          onCallout?.(a, small ? a : { x: clamp01(b.x), y: clamp01(b.y) });
+          // a tap: a Dymek where the finger was, its tail down and to the left
+          if (small) onCallout?.(tapTail(a), a);
+          else onCallout?.(a, { x: clamp01(b.x), y: clamp01(b.y) });
           return;
         }
         if (tool === 'fixText') {

@@ -22,6 +22,7 @@ function fakeCtx() {
     'translate',
     'rotate',
     'arc',
+    'quadraticCurveTo',
   ])
     ctx[f] = (...a: unknown[]) => {
       calls.push([f, a]);

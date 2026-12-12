@@ -1,4 +1,4 @@
-import { CALLOUT_PAD, FILL_ALPHA, calloutFont, calloutOutline } from '../../edit/shapes';
+import { CALLOUT_PAD, CALLOUT_ROUND, FILL_ALPHA, calloutFont, calloutPath } from '../../edit/shapes';
 import type { Box, Mark } from '../../model/document';
 import { CROSS_PATH, INK, LINE_HEIGHT, TEXT_FONTS, TICK_PATH, fontFrac } from '../../edit/text';
 import { HIGHLIGHT, HIGHLIGHT_ALPHA, HIGHLIGHT_FRAC, arrowHead, arrowShaftEnd, headFrac, lineFrac } from '../../edit/draw';
@@ -153,12 +153,18 @@ export function Marks({ marks, pageW, pageH }: { marks: Mark[] | undefined; page
           }
           if (m.kind === 'callout') {
             // shaped in screen pixels, so the tail is not stretched by the page's proportions
-            const points = calloutOutline({ x: m.x * pageW, y: m.y * pageH, w: m.w * pageW, h: m.h * pageH }, [m.tx * pageW, m.ty * pageH])
-              .map(([x, y]) => `${x / pageW},${y / pageH}`)
-              .join(' ');
-            return (
-              <polygon key={m.id} data-kind="callout" points={points} stroke={INK[m.color]} strokeWidth={pen(m)} {...line} fill="#ffffff" />
-            );
+            const px = calloutFont(m) * pageH;
+            const fx = (x: number) => x / pageW;
+            const fy = (y: number) => y / pageH;
+            const d =
+              calloutPath(
+                { x: m.x * pageW, y: m.y * pageH, w: m.w * pageW, h: m.h * pageH },
+                [m.tx * pageW, m.ty * pageH],
+                px * CALLOUT_ROUND,
+              )
+                .map((o) => (o[0] === 'Q' ? `Q${fx(o[1])} ${fy(o[2])} ${fx(o[3])} ${fy(o[4])}` : `${o[0]}${fx(o[1])} ${fy(o[2])}`))
+                .join(' ') + ' Z';
+            return <path key={m.id} data-kind="callout" d={d} stroke={INK[m.color]} strokeWidth={pen(m)} {...line} fill="#ffffff" />;
           }
           if (m.kind === 'arrow') {
             // the head is shaped in screen pixels, so it is not stretched by the page's proportions
