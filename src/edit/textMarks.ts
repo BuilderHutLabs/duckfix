@@ -67,6 +67,8 @@ export function textMarks(
   kind: TextMarkKind,
   color: { highlight: HighlightColor; ink: InkColor },
   aspect: number,
+  /** "Grubość" of an underline or a strike-through. */
+  lw?: number,
 ): Mark[] {
   return runs.map((r): Mark => {
     const id = crypto.randomUUID();
@@ -82,7 +84,7 @@ export function textMarks(
       };
     }
     const y = kind === 'underline' ? Math.min(1, r.y + r.h + pad * 0.4) : r.y + r.h * 0.55;
-    return { id, kind: 'pen', color: color.ink, points: [r.x, y, r.x + r.w, y] };
+    return { id, kind: 'pen', color: color.ink, points: [r.x, y, r.x + r.w, y], ...(lw ? { lw } : {}) };
   });
 }
 

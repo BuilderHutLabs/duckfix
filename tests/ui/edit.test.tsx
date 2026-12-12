@@ -877,6 +877,24 @@ describe('Edytuj: gumka, grubość, na wszystkie strony, podpis, powiększanie',
     expect(marks(store)[0]).toMatchObject({ lw: 2 });
   });
 
+  it('a pen line (a Zetka) has corner dots: dragging one stretches it', () => {
+    const doc = addMark(docWithFlags(1), 'p1', { id: 'z', kind: 'pen', color: 'black', points: [0.1, 0.5, 0.5, 0.5, 0.1, 0.6, 0.5, 0.6] });
+    const store = openPreview(doc);
+    draw();
+    fireEvent.click(screen.getByRole('button', { name: strings.groupDraw })); // tool off
+    tap(document.querySelector('[data-mark="z"]')!, 150, 385);
+    const se = document.querySelector('[data-mark="z"] .mark-handle.se') as HTMLElement;
+    expect(se).toBeTruthy();
+    fireEvent.pointerDown(se, { clientX: 250, clientY: 420, pointerId: 1 });
+    fireEvent.pointerMove(se, { clientX: 450, clientY: 490, pointerId: 1 });
+    fireEvent.pointerUp(se, { clientX: 450, clientY: 490, pointerId: 1 });
+    const pts = (marks(store)[0] as { points: number[] }).points;
+    expect(pts[0]).toBeCloseTo(0.1); // the far corner stays
+    expect(pts[1]).toBeCloseTo(0.5);
+    expect(pts[6]).toBeCloseTo(0.9); // the dragged one moved 200 px of 500 to the right
+    expect(pts[7]).toBeCloseTo(0.7); // and 70 px of 700 down
+  });
+
   it('shapes take the thickness too: a rectangle drawn after picking 7 is stored as 7', () => {
     const store = openPreview();
     fireEvent.click(screen.getByRole('button', { name: strings.edit }));

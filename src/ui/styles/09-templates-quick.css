@@ -1369,3 +1369,13 @@ button.ios-row:disabled {
 .mark-bubble .line-range input[type='range']::-webkit-slider-runnable-track {
   background: linear-gradient(90deg, #fff var(--fill), rgba(255, 255, 255, 0.25) var(--fill));
 }
+/* in the dark bubble a dark ink (black, graphite, navy) would vanish: a light ring round every dot */
+.mark-bubble .ink-swatch:not([aria-pressed='true']) {
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.42);
+}
+/* the line on the thickness button lies on a strip of paper: a black line shows in the dark theme too */
+.line-button svg {
+  border-radius: 5px;
+  background: #fff;
+  box-shadow: inset 0 0 0 1px rgba(90, 60, 20, 0.12);
+}

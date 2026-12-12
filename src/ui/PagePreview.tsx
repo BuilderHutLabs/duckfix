@@ -33,6 +33,7 @@ import { FixTextSheet, type FixFont } from './edit/FixTextSheet';
 import { replaceBoxes, sampleColors, uncovered, type FixLine, type FixWord, type Rgba } from '../edit/fixText';
 import { cropUrl, grayOf, pageImage } from './edit/pageGray';
 import { findLine, textOnLine, type Gray, type WriteLine } from '../edit/lines';
+import { findCheckbox, tickInBox } from '../edit/boxes';
 import { EditLoupe } from './edit/EditLoupe';
 import { ZoomChip } from './edit/ZoomPanel';
 import { fitStamp } from '../edit/stampFit';
@@ -634,6 +635,12 @@ export function PagePreview({ pageIds, render = renderNow, cache }: Props) {
     if (pic.gray === undefined) pic.gray = pic.img ? grayOf(pic.img) : null;
     return pic.gray ? findLine(pic.gray, at) : null;
   };
+  /** "Dotknij kratki": the empty box of a form under the finger, if the page has one there. */
+  const kratkaAt = (at: { x: number; y: number }): Box | null => {
+    const pic = pagePicture();
+    if (pic.gray === undefined) pic.gray = pic.img ? grayOf(pic.img) : null;
+    return pic.gray ? findCheckbox(pic.gray, at) : null;
+  };
   /** A new text: on the line when there is one (with "Ustawiony na linii · Cofnij"), else where the finger was. */
   const addText = (text: string, at: { x: number; y: number }, line: WriteLine | null | undefined) => {
     const id = crypto.randomUUID();
@@ -685,7 +692,15 @@ export function PagePreview({ pageIds, render = renderNow, cache }: Props) {
     if (tool === 'date') {
       addText(todayText(currentLanguage()), at, lineAt(at));
     } else {
-      addMark(page.id, { id, kind: tool === 'tick' ? 'check' : 'cross', color: style.ink, ...tickBox(style.size, at, pageW, pageH) });
+      const kind = tool === 'tick' ? 'check' : 'cross';
+      // in a kratka: fitted to it; elsewhere: the chosen size, centred on the finger
+      const box = kratkaAt(at);
+      addMark(page.id, {
+        id,
+        kind,
+        color: style.ink,
+        ...(box ? tickInBox(box, kind, pageW, pageH) : tickBox(style.size, at, pageW, pageH)),
+      });
     }
   };
 

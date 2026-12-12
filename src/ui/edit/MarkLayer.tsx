@@ -5,7 +5,7 @@ import { fitBubble } from './bubbleFit';
 import { buzz } from '../motion';
 import type { Box, HighlightColor, InkColor, Mark, Page } from '../../model/document';
 import { dragCrop, type CropHandle } from '../../signature/geometry';
-import { LINE_DEFAULT, simplify, strokeBox } from '../../edit/draw';
+import { LINE_DEFAULT, scaleStroke, simplify, strokeBox } from '../../edit/draw';
 import { useAppStore } from '../store';
 import type { PageBox } from './pageBox';
 import { rafThrottle } from '../device';
@@ -45,7 +45,7 @@ export const needsWords = (t: EditTool) => TEXT_TOOLS.includes(t as TextTool) ||
 export type EditTool = 'cover' | 'crop' | 'fixText' | TextTool | WordTool | PlaceTool | DrawTool | null;
 export const PLACE_TOOLS: readonly PlaceTool[] = ['write', 'tick', 'cross', 'date'];
 /** Tools that draw a line, with a "Grubość". */
-export const LINE_TOOLS = ['pen', 'arrow', 'rect', 'ellipse', 'zline', 'wordStrike', 'wordCircle'] as const;
+export const LINE_TOOLS = ['pen', 'arrow', 'rect', 'ellipse', 'zline', 'wordStrike', 'wordCircle', 'textUnderline', 'textStrike'] as const;
 export const DRAW_TOOLS: readonly DrawTool[] = ['pen', 'highlight', 'eraser', 'arrow', 'rect', 'ellipse', 'zline'];
 const isPlaceTool = (t: EditTool): t is PlaceTool => PLACE_TOOLS.includes(t as PlaceTool);
 export type CoverColor = 'black' | 'white';
@@ -413,7 +413,7 @@ export function MarkLayer({
       const kind = TEXT_KIND[tool as TextTool];
       const from = wordAt(list, a, aspect);
       let to = from;
-      const make = () => textMarks(selectedRuns(list, from, to), kind, { highlight, ink }, aspect);
+      const make = () => textMarks(selectedRuns(list, from, to), kind, { highlight, ink }, aspect, line);
       setLiveRuns(make());
       follow(
         layer,
@@ -636,7 +636,11 @@ export function MarkLayer({
         if (handle === 'move') next = moved(m, dx, dy);
         else if (m.kind === 'arrow' && handle === 'start') next = { ...m, x: m.x + dx, y: m.y + dy, w: m.w - dx, h: m.h - dy };
         else if (m.kind === 'arrow' && handle === 'end') next = { ...m, w: m.w + dx, h: m.h + dy };
-        else if (hasBox(m) && handle !== 'start' && handle !== 'end') {
+        else if (m.kind === 'pen' && handle !== 'start' && handle !== 'end') {
+          // a pen line (a Zetka, a drawing) stretched by a corner: its points move with the box
+          const from = strokeBox(m.points);
+          next = { ...m, points: scaleStroke(m.points, from, dragCrop(from, handle, dx, dy, 1, 1, 0.01)) };
+        } else if (hasBox(m) && handle !== 'start' && handle !== 'end') {
           let box = dragCrop(m, handle, dx, dy, 1, 1, MIN);
           if (keepShape) {
             const w = Math.min(1 - box.x, m.w * (box.h / m.h));
@@ -685,7 +689,7 @@ export function MarkLayer({
           const ends = m.kind === 'arrow';
           // turned with its page: the frame turns with it; its size is changed in the bubble (S / M / L)
           const turn = 'rot' in m && m.kind !== 'arrow' && m.rot ? m.rot : 0;
-          const corners = hasBox(m) && !ends && !turn && !m.locked;
+          const corners = (hasBox(m) || m.kind === 'pen') && !ends && !turn && !m.locked;
           return (
             <div
               key={m.id}

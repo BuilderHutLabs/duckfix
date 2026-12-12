@@ -1,5 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { HEAD_FRAC, LINE_DEFAULT, LINE_MAX, PEN_FRAC, arrowShaftEnd, headFrac, lineFrac, lineLevel, penFrac } from '../../src/edit/draw';
+import { textMarks } from '../../src/edit/textMarks';
+import {
+  HEAD_FRAC,
+  LINE_DEFAULT,
+  LINE_MAX,
+  PEN_FRAC,
+  arrowShaftEnd,
+  headFrac,
+  scaleStroke,
+  lineFrac,
+  lineLevel,
+  penFrac,
+} from '../../src/edit/draw';
 import { INK } from '../../src/edit/text';
 import { INK_COLORS, type Mark } from '../../src/model/document';
 import { loadEditStyle, saveEditStyle, swapInRow } from '../../src/ui/edit/style';
@@ -94,5 +106,27 @@ describe('the edit style on this phone', () => {
     const key = Object.keys(localStorage).find((k) => k.includes('edit-style'))!;
     localStorage.setItem(key, JSON.stringify({ ink: 'teal', recent: ['teal', 'navy'] }));
     expect(loadEditStyle()).toMatchObject({ ink: 'teal', row: ['black', 'blue', 'red', 'teal', 'navy', 'white'] });
+  });
+});
+
+describe('scaleStroke: a pen line (Zetka) stretched by its corners', () => {
+  it('moves every point with the box', () => {
+    const z = [0.1, 0.5, 0.8, 0.5, 0.1, 0.7, 0.8, 0.7];
+    const out = scaleStroke(z, { x: 0.1, y: 0.5, w: 0.7, h: 0.2 }, { x: 0.1, y: 0.4, w: 0.35, h: 0.4 });
+    [0.1, 0.4, 0.45, 0.4, 0.1, 0.8, 0.45, 0.8].forEach((v, i) => expect(out[i]).toBeCloseTo(v, 9));
+  });
+  it('a flat line (no height) keeps its height and only grows long', () => {
+    const out = scaleStroke([0.2, 0.3, 0.4, 0.3], { x: 0.2, y: 0.3, w: 0.2, h: 0 }, { x: 0.2, y: 0.3, w: 0.4, h: 0.02 });
+    [0.2, 0.3, 0.6, 0.3].forEach((v, i) => expect(out[i]).toBeCloseTo(v, 9));
+  });
+});
+
+describe('Przekreśl and Podkreśl in Zakreślacz take the thickness', () => {
+  it('a strike and an underline drawn at 7 are stored as 7; a highlight band is not a line', () => {
+    const runs = [{ x: 0.1, y: 0.2, w: 0.2, h: 0.012 }];
+    const color = { highlight: 'yellow' as const, ink: 'black' as const };
+    expect(textMarks(runs, 'strike', color, 1.41, 7)[0]).toMatchObject({ kind: 'pen', lw: 7 });
+    expect(textMarks(runs, 'underline', color, 1.41, 7)[0]).toMatchObject({ kind: 'pen', lw: 7 });
+    expect(textMarks(runs, 'highlight', color, 1.41, 7)[0]).not.toHaveProperty('lw');
   });
 });

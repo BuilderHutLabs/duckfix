@@ -105,6 +105,22 @@ export function arrowShaftEnd(x0: number, y0: number, x1: number, y1: number, si
   return [x1 - ((x1 - x0) / len) * back, y1 - ((y1 - y0) / len) * back];
 }
 
+/**
+ * A stroke stretched with its box (a corner dragged): each point keeps its place within the box. A box
+ * with no width or height (a straight line) keeps that side as it was.
+ */
+export function scaleStroke(
+  points: number[],
+  from: { x: number; y: number; w: number; h: number },
+  to: { x: number; y: number; w: number; h: number },
+): number[] {
+  const flatX = from.w < 1e-9;
+  const flatY = from.h < 1e-9;
+  return points.map((v, i) =>
+    i % 2 ? (flatY ? v : to.y + ((v - from.y) / from.h) * to.h) : flatX ? v : to.x + ((v - from.x) / from.w) * to.w,
+  );
+}
+
 /** Bounding box of a stroke (fractions). */
 export function strokeBox(points: number[]): { x: number; y: number; w: number; h: number } {
   let x0 = Infinity,
