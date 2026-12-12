@@ -308,6 +308,9 @@ describe('Edytuj: tekst, ✓/✗, data', () => {
     [strings.toolArrow]: strings.toolShapes,
     [strings.toolRect]: strings.toolShapes,
     [strings.toolEllipse]: strings.toolShapes,
+    [strings.toolLine]: strings.toolShapes,
+    [strings.toolNum]: strings.toolShapes,
+    [strings.toolCallout]: strings.toolShapes,
   };
   const startTool = (name: string) => {
     fireEvent.click(screen.getByRole('button', { name: strings.edit }));
@@ -764,6 +767,92 @@ describe('Edytuj: tekst, ✓/✗, data', () => {
     expect(r.w).toBeCloseTo(0.4);
     expect(e.kind).toBe('ellipse');
     expect(e.h).toBeCloseTo(0.2);
+  });
+
+  it('Kształty offer six kinds: Strzałka, Linia, Prostokąt, Kółko, Numerek, Dymek', () => {
+    openPreview();
+    startTool(strings.toolArrow);
+    const kinds = within(document.querySelector('.edit-kinds') as HTMLElement).getAllByRole('button');
+    expect(kinds.map((b) => b.getAttribute('aria-label'))).toEqual([
+      strings.toolArrow,
+      strings.toolLine,
+      strings.toolRect,
+      strings.toolEllipse,
+      strings.toolNum,
+      strings.toolCallout,
+    ]);
+  });
+
+  it('Linia: a line with no head; nearly level is made level', () => {
+    const store = openPreview();
+    startTool(strings.toolLine);
+    drag(layer(), [
+      [100, 350],
+      [300, 356],
+      [400, 362],
+    ]);
+    const m = marks(store)[0] as { kind: string; x: number; y: number; w: number; h: number };
+    expect(m.kind).toBe('line');
+    expect(m.x).toBeCloseTo(0.2);
+    expect(m.w).toBeCloseTo(0.6);
+    expect(m.h).toBe(0); // straightened
+  });
+
+  it('Strzałka is straightened too when nearly upright; a slanting one stays', () => {
+    const store = openPreview();
+    startTool(strings.toolArrow);
+    drag(layer(), [
+      [250, 100],
+      [256, 500],
+    ]);
+    drag(layer(), [
+      [100, 100],
+      [300, 300],
+    ]);
+    const [up, slant] = marks(store) as Array<{ w: number; h: number }>;
+    expect(up.w).toBe(0);
+    expect(slant.w).toBeCloseTo(0.4);
+  });
+
+  it('Numerek: each tap puts the next number; the hint says which comes next', () => {
+    const store = openPreview();
+    startTool(strings.toolNum);
+    expect(screen.getByText(strings.numHint(1))).toBeTruthy();
+    tap(layer(), 100, 100);
+    tap(layer(), 100, 200);
+    expect(screen.getByText(strings.numHint(3))).toBeTruthy();
+    expect(marks(store).map((m) => (m as { n: number }).n)).toEqual([1, 2]);
+    expect(marks(store)[0]).toMatchObject({ kind: 'num', color: 'black' });
+  });
+
+  it('Dymek: dragged from the spot it shows, its text asked for; the tail points at the spot', () => {
+    const store = openPreview();
+    startTool(strings.toolCallout);
+    drag(layer(), [
+      [100, 140],
+      [300, 420],
+    ]);
+    const box = screen.getByRole('textbox', { name: strings.writeTitle });
+    fireEvent.change(box, { target: { value: 'Tu podpis' } });
+    fireEvent.click(screen.getByRole('button', { name: strings.writeInsert }));
+    const m = marks(store)[0] as { kind: string; text: string; tx: number; ty: number; x: number; y: number; w: number; h: number };
+    expect(m).toMatchObject({ kind: 'callout', text: 'Tu podpis' });
+    expect(m.tx).toBeCloseTo(0.2);
+    expect(m.ty).toBeCloseTo(0.2);
+    expect(m.x + m.w / 2).toBeCloseTo(0.6);
+    expect(m.y + m.h / 2).toBeCloseTo(0.6);
+  });
+
+  it('Wypełnienie: a filled rectangle; the choice is remembered', () => {
+    const store = openPreview();
+    startTool(strings.toolRect);
+    fireEvent.click(screen.getByRole('button', { name: strings.shapeFilled }));
+    drag(layer(), [
+      [100, 100],
+      [300, 300],
+    ]);
+    expect(marks(store)[0]).toMatchObject({ kind: 'rect', filled: true });
+    expect(JSON.parse(localStorage.getItem(Object.keys(localStorage).find((k) => k.includes('edit-style'))!)!).filled).toBe(true);
   });
 
   it('a pen stroke can be selected and moved; all its points move', () => {

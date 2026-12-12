@@ -117,7 +117,13 @@ export type Mark =
     | ({ id: string; kind: 'check' | 'cross'; color: InkColor; rot?: number } & Box)
     /** arrow: from (x, y) to (x + w, y + h); w and h may be negative */
     /** lw: line thickness 1–12 (see lineLevel); missing = the thickness every shape had before */
-    | ({ id: string; kind: 'rect' | 'ellipse' | 'arrow'; color: InkColor; rot?: number; lw?: number } & Box)
+    | ({ id: string; kind: 'rect' | 'ellipse'; color: InkColor; rot?: number; lw?: number; filled?: boolean } & Box)
+    /** arrow, line: from (x, y) to (x + w, y + h); w and h may be negative */
+    | ({ id: string; kind: 'arrow' | 'line'; color: InkColor; rot?: number; lw?: number } & Box)
+    /** "Numerek": a round badge with a number (1, 2, 3…), square on the screen */
+    | ({ id: string; kind: 'num'; color: InkColor; n: number; rot?: number } & Box)
+    /** "Dymek": a box with text and a tail out to the point it shows (tx, ty, page fractions) */
+    | ({ id: string; kind: 'callout'; color: InkColor; text: string; tx: number; ty: number; rot?: number; lw?: number } & Box)
     /** points: flat [x0, y0, x1, y1, …] */
     /** width: line thickness step (1 thin, 2 normal, 3 thick); missing = 1 */
     /** lw: line thickness 1–12, wins over the old three-step width */
@@ -138,6 +144,10 @@ export type MarkPatch = Partial<{
   points: number[];
   width: 1 | 2 | 3;
   lw: number;
+  filled: boolean | undefined;
+  n: number;
+  tx: number;
+  ty: number;
   bold: boolean;
   bg: boolean;
   font: 'hand' | 'serif' | 'mono' | undefined;

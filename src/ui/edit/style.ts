@@ -13,6 +13,8 @@ export interface EditStyle {
   row: InkColor[];
   /** The five highlighter colours of its row, swapped the same way. */
   hlRow: HighlightColor[];
+  /** "Wypełnienie" of new Prostokąty and Kółka (else "Obrys"). */
+  filled: boolean;
 }
 
 export const ROW_SIZE = 6;
@@ -20,7 +22,15 @@ const ROW_DEFAULT: InkColor[] = ['black', 'blue', 'red', 'green', 'orange', 'whi
 const HL_ROW_DEFAULT: HighlightColor[] = ['yellow', 'green', 'pink', 'blue', 'orange'];
 
 const KEY = storageKey('duckfix-edit-style');
-const DEFAULT: EditStyle = { ink: 'black', size: 2, highlight: 'yellow', line: LINE_DEFAULT, row: ROW_DEFAULT, hlRow: HL_ROW_DEFAULT };
+const DEFAULT: EditStyle = {
+  ink: 'black',
+  size: 2,
+  highlight: 'yellow',
+  line: LINE_DEFAULT,
+  row: ROW_DEFAULT,
+  hlRow: HL_ROW_DEFAULT,
+  filled: false,
+};
 
 const isInk = (c: unknown): c is InkColor => INK_COLORS.includes(c as InkColor);
 
@@ -67,6 +77,7 @@ export function loadEditStyle(): EditStyle {
       line: Number.isInteger(line) && line >= 1 && line <= LINE_MAX ? line : LINE_DEFAULT,
       row: rowOf(v ?? {}),
       hlRow: hlRowOf(v?.hlRow),
+      filled: v?.filled === true,
     };
   } catch {
     return DEFAULT;

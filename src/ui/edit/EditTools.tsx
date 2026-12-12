@@ -31,6 +31,9 @@ const HINT: Record<Tool, () => string> = {
   textStrike: () => strings.textMarkHint,
   eraser: () => strings.eraserHint,
   arrow: () => strings.arrowHint,
+  line: () => strings.lineHint,
+  num: () => strings.numHint(1),
+  callout: () => strings.calloutHint,
   rect: () => strings.shapeHint,
   ellipse: () => strings.shapeHint,
   cover: () => strings.coverHint,
@@ -49,7 +52,7 @@ const GROUPS: Array<{ id: ToolGroup; icon: IconName; label: () => string; tools:
     label: () => strings.toolHighlight,
     tools: ['textHighlight', 'textUnderline', 'textStrike', 'highlight'],
   },
-  { id: 'shapes', icon: 'shapes', label: () => strings.toolShapes, tools: ['arrow', 'rect', 'ellipse'] },
+  { id: 'shapes', icon: 'shapes', label: () => strings.toolShapes, tools: ['arrow', 'line', 'rect', 'ellipse', 'num', 'callout'] },
   { id: 'hide', icon: 'hide', label: () => strings.groupHide, tools: ['cover', 'crop'] },
 ];
 /** Where a swipe on the tool panel never starts: colours, sizes and kinds are tapped. */
@@ -72,6 +75,9 @@ const SUB: Partial<Record<Tool, [IconName, () => string]>> = {
   arrow: ['arrow', () => strings.toolArrow],
   rect: ['rect', () => strings.toolRect],
   ellipse: ['ellipse', () => strings.toolEllipse],
+  line: ['line', () => strings.toolLine],
+  num: ['num', () => strings.toolNum],
+  callout: ['callout', () => strings.toolCallout],
   cover: ['cover', () => strings.cover],
   highlight: ['highlight', () => strings.toolHlFree],
   textHighlight: ['hlText', () => strings.toolHlText],
@@ -147,6 +153,9 @@ export function EditTools({
   onPaletteHighlight,
   line,
   onLine,
+  filled,
+  onFilled,
+  nextNum,
   size,
   onSize,
   highlight,
@@ -182,6 +191,11 @@ export function EditTools({
   /** "Grubość" of new lines, 1–12. */
   line: number;
   onLine(level: number): void;
+  /** "Obrys" / "Wypełnienie" of new Prostokąty and Kółka. */
+  filled: boolean;
+  onFilled(filled: boolean): void;
+  /** The number the next Numerek gets (shown in the hint). */
+  nextNum: number;
   size: MarkSize;
   onSize(s: MarkSize): void;
   highlight: HighlightColor;
@@ -488,7 +502,19 @@ export function EditTools({
               {textStatus === 'busy' ? strings.textMarkFinding : strings.textMarkNone}
             </p>
           ) : (
-            <p className="edit-hint">{HINT[tool]()}</p>
+            <p className="edit-hint">{tool === 'num' ? strings.numHint(nextNum) : HINT[tool]()}</p>
+          )}
+          {(tool === 'rect' || tool === 'ellipse') && (
+            <div className="edit-kinds fill-kinds" role="group" aria-label={strings.shapeFill}>
+              <button type="button" aria-pressed={!filled} onClick={() => onFilled(false)}>
+                <Icon name="rect" size={16} />
+                <span>{strings.shapeOutline}</span>
+              </button>
+              <button type="button" aria-pressed={filled} onClick={() => onFilled(true)}>
+                <Icon name="fillShape" size={16} />
+                <span>{strings.shapeFilled}</span>
+              </button>
+            </div>
           )}
           {tool === 'crop' ? (
             <div className="edit-buttons">

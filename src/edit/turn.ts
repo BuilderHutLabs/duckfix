@@ -54,10 +54,18 @@ function turnMark(m: Mark, t: Turn, aspect: number): Mark {
       if (m.kind === 'highlight' && m.thick && t !== 180) return { ...m, points, thick: m.thick * aspect };
       return { ...m, points };
     }
-    case 'arrow': {
+    case 'arrow':
+    case 'line': {
       const [x, y] = turnPoint(m.x, m.y, t);
       const [ex, ey] = turnPoint(m.x + m.w, m.y + m.h, t);
       return { ...m, x, y, w: ex - x, h: ey - y };
+    }
+    // a Numerek stays round, a Dymek keeps its text upright and its tail on the point it shows
+    case 'num':
+      return turnSized(m, t, aspect);
+    case 'callout': {
+      const [tx, ty] = turnPoint(m.tx, m.ty, t);
+      return { ...turnSized(m, t, aspect), tx, ty };
     }
     case 'text':
     case 'check':
@@ -132,10 +140,23 @@ export function skewPage(p: Page, from: number, to: number, aspect: number): Pag
         for (let i = 0; i + 1 < m.points.length; i += 2) points.push(...pt(m.points[i], m.points[i + 1]));
         return m.kind === 'highlight' && m.thick ? { ...m, points, thick: m.thick * kx } : { ...m, points };
       }
-      case 'arrow': {
+      case 'arrow':
+      case 'line': {
         const [x, y] = pt(m.x, m.y);
         const [ex, ey] = pt(m.x + m.w, m.y + m.h);
         return { ...m, x, y, w: ex - x, h: ey - y };
+      }
+      // round and upright: the middle follows the page, no angle of its own; a Dymek's tail stays on its spot
+      case 'num': {
+        const out = boxAlong(m);
+        delete out.rot;
+        return out;
+      }
+      case 'callout': {
+        const out = boxAlong(m);
+        delete out.rot;
+        const [tx, ty] = pt(m.tx, m.ty);
+        return { ...out, tx, ty };
       }
       default:
         return boxAlong(m);

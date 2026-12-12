@@ -34,6 +34,7 @@ import { replaceBoxes, sampleColors, uncovered, type FixLine, type FixWord, type
 import { cropUrl, grayOf, pageImage } from './edit/pageGray';
 import { findLine, textOnLine, type Gray, type WriteLine } from '../edit/lines';
 import { findCheckbox, tickInBox } from '../edit/boxes';
+import { calloutBox, calloutFont, nextNumber, numBox } from '../edit/shapes';
 import { EditLoupe } from './edit/EditLoupe';
 import { ZoomChip } from './edit/ZoomPanel';
 import { fitStamp } from '../edit/stampFit';
@@ -260,7 +261,11 @@ export function PagePreview({ pageIds, render = renderNow, cache }: Props) {
   /** The layer over the page where an item's bubble is drawn (not cut by the crop). */
   const [bubbleHost, setBubbleHost] = useState<HTMLDivElement | null>(null);
   const [writing, setWriting] = useState<
-    { at: { x: number; y: number }; line?: WriteLine | null } | { id: string; text: string } | { fix: Box } | null
+    | { at: { x: number; y: number }; line?: WriteLine | null }
+    | { id: string; text: string }
+    | { fix: Box }
+    | { callout: { tip: { x: number; y: number }; at: { x: number; y: number } } }
+    | null
   >(null);
   /** "Pisanie na kropkach": the text just put on a line, and where it would have gone without it ("Cofnij"). */
   const [snap, setSnap] = useState<{ id: string; plain?: Box } | null>(null);
@@ -614,8 +619,11 @@ export function PagePreview({ pageIds, render = renderNow, cache }: Props) {
     if (next.ink && selected.kind !== 'cover' && selected.kind !== 'highlight') {
       updateMark(page.id, selected.id, { color: next.ink });
     }
-    if (next.line && (selected.kind === 'pen' || selected.kind === 'rect' || selected.kind === 'ellipse' || selected.kind === 'arrow')) {
+    if (next.line && ['pen', 'rect', 'ellipse', 'arrow', 'line', 'callout'].includes(selected.kind)) {
       updateMark(page.id, selected.id, { lw: next.line });
+    }
+    if (next.filled !== undefined && (selected.kind === 'rect' || selected.kind === 'ellipse')) {
+      updateMark(page.id, selected.id, { filled: next.filled || undefined });
     }
     if (next.highlight && selected.kind === 'highlight') {
       updateMark(page.id, selected.id, { color: next.highlight });
@@ -623,6 +631,9 @@ export function PagePreview({ pageIds, render = renderNow, cache }: Props) {
     if (next.size && selected.kind === 'text') {
       const h = selected.text.split('\n').length * 1.25 * FONT_FRAC[next.size];
       updateMark(page.id, selected.id, { size: next.size, h, w: Math.min(1 - selected.x, selected.w * (h / selected.h)) });
+    } else if (next.size && selected.kind === 'num') {
+      const b = numBox(next.size, { x: selected.x + selected.w / 2, y: selected.y + selected.h / 2 }, pageW, pageH);
+      updateMark(page.id, selected.id, b);
     } else if (next.size && (selected.kind === 'check' || selected.kind === 'cross')) {
       const w = TICK_FRAC[next.size];
       updateMark(page.id, selected.id, { w, h: (w * pageW) / pageH });
@@ -686,9 +697,13 @@ export function PagePreview({ pageIds, render = renderNow, cache }: Props) {
     setSelectedId(id);
   };
 
-  const placeMark = (tool: 'write' | 'tick' | 'cross' | 'date', at: { x: number; y: number }) => {
+  const placeMark = (tool: 'write' | 'tick' | 'cross' | 'date' | 'num', at: { x: number; y: number }) => {
     const id = crypto.randomUUID();
     if (tool === 'write') return setWriting({ at, line: lineAt(at) });
+    if (tool === 'num') {
+      addMark(page.id, { id, kind: 'num', color: style.ink, n: nextNumber(page.marks), ...numBox(style.size, at, pageW, pageH) });
+      return;
+    }
     if (tool === 'date') {
       addText(todayText(currentLanguage()), at, lineAt(at));
     } else {
@@ -780,10 +795,29 @@ export function PagePreview({ pageIds, render = renderNow, cache }: Props) {
       setWriting(null);
       return;
     }
+    if ('callout' in writing) {
+      // "Dymek": its box fitted round the text, where the finger lifted; the tail to the point shown
+      if (text.trim()) {
+        const { tip, at } = writing.callout;
+        const box = calloutBox(text, style.size, at, pageW, pageH, (l, px) => measureText(l, px));
+        const id = crypto.randomUUID();
+        addMark(page.id, { id, kind: 'callout', color: style.ink, text, tx: tip.x, ty: tip.y, ...box, lw: style.line });
+        setSelectedId(id);
+      }
+      setWriting(null);
+      return;
+    }
     if ('at' in writing) {
       addText(text, writing.at, writing.line);
     } else {
       const m = page.marks?.find((x) => x.id === writing.id);
+      if (m?.kind === 'callout') {
+        // same font, box fitted to the new text from its top-left
+        const font = calloutFont(m);
+        const fresh = calloutBox(text, 2, { x: 0, y: 0 }, pageW, pageH, (l, px) => measureText(l, px));
+        const k = font / calloutFont({ text, h: fresh.h });
+        updateMark(page.id, m.id, { text, w: Math.min(1 - m.x, fresh.w * k), h: Math.min(1 - m.y, fresh.h * k) });
+      }
       if (m?.kind === 'text') {
         // same font size, box fitted to the new text
         const size = m.size as MarkSize;
@@ -1161,7 +1195,9 @@ export function PagePreview({ pageIds, render = renderNow, cache }: Props) {
                       .find((o) => o.under && at.x >= o.x && at.x <= o.x + o.w && at.y >= o.y && at.y <= o.y + o.h);
                     if (under) setSelectedId(under.id);
                   }}
-                  onEditText={(m: Extract<Mark, { kind: 'text' }>) => setWriting({ id: m.id, text: m.text })}
+                  onEditText={(m: Extract<Mark, { kind: 'text' | 'callout' }>) => setWriting({ id: m.id, text: m.text })}
+                  onCallout={(tip, at) => setWriting({ callout: { tip, at } })}
+                  filled={style.filled}
                   onOpen={openEditOn}
                   words={textWords}
                   bubble={(m) =>
@@ -1199,7 +1235,9 @@ export function PagePreview({ pageIds, render = renderNow, cache }: Props) {
                           updateMark(page.id, m.id, { color: c });
                         }}
                         onSize={(size) => changeStyle({ size })}
-                        onEditText={() => m.kind === 'text' && setWriting({ id: m.id, text: m.text })}
+                        onNum={(n) => updateMark(page.id, m.id, { n })}
+                        onFilled={(filled) => changeStyle({ filled })}
+                        onEditText={() => (m.kind === 'text' || m.kind === 'callout') && setWriting({ id: m.id, text: m.text })}
                         onDuplicate={() => duplicate(m)}
                         onAllPages={doc.pages.length > 1 ? () => markOnAllPages(page.id, m) : undefined}
                         onSomePages={doc.pages.length > 2 ? () => setPickPages({ mark: m }) : undefined}
@@ -1304,6 +1342,9 @@ export function PagePreview({ pageIds, render = renderNow, cache }: Props) {
           }
           line={style.line}
           onLine={(line: number) => changeStyle({ line })}
+          filled={style.filled}
+          onFilled={(filled: boolean) => changeStyle({ filled })}
+          nextNum={nextNumber(page.marks)}
           size={style.size}
           onSize={(size: MarkSize) => changeStyle({ size })}
           highlight={style.highlight}

@@ -2,6 +2,7 @@ import type { Box, Mark, Page, Stamp } from '../model/document';
 import { stampsOver, stampsUnder } from './layers';
 import { CROSS_PATH, INK, LINE_HEIGHT, TICK_PATH, fontFrac, textFont } from './text';
 import { HIGHLIGHT, HIGHLIGHT_ALPHA, HIGHLIGHT_FRAC, arrowHead, arrowShaftEnd, headFrac, lineFrac } from './draw';
+import { CALLOUT_PAD, FILL_ALPHA, calloutFont, calloutOutline } from './shapes';
 
 /** Pixel rectangle of a crop on a w×h canvas: whole pixels, inside the canvas, at least 1×1. */
 export function cropRect(crop: Box | undefined, w: number, h: number): { x: number; y: number; w: number; h: number } {
@@ -89,24 +90,54 @@ function paintMark(ctx: CanvasRenderingContext2D, m: Mark, w: number, h: number)
       for (let i = 2; i < m.points.length; i += 2) ctx.lineTo(m.points[i] * w, m.points[i + 1] * h);
       ctx.stroke();
       ctx.restore();
-    } else if (m.kind === 'rect' || m.kind === 'ellipse' || m.kind === 'arrow') {
+    } else if (m.kind === 'rect' || m.kind === 'ellipse' || m.kind === 'arrow' || m.kind === 'line') {
       ctx.strokeStyle = INK[m.color];
       ctx.fillStyle = INK[m.color];
       ctx.lineWidth = lineFrac(m) * w;
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
-      const turn = m.kind !== 'arrow' && m.rot ? (m.rot * Math.PI) / 180 : 0;
+      const turn = (m.kind === 'rect' || m.kind === 'ellipse') && m.rot ? (m.rot * Math.PI) / 180 : 0;
+      /** "Wypełnienie": a pale wash of the ink inside, then the outline over it. */
+      const tint = (shape: () => void) => {
+        if ((m.kind === 'rect' || m.kind === 'ellipse') && m.filled) {
+          ctx.save();
+          ctx.globalAlpha = FILL_ALPHA;
+          shape();
+          ctx.fill();
+          ctx.restore();
+        }
+      };
       if (m.kind === 'rect' && turn) {
         ctx.save();
         ctx.translate((m.x + m.w / 2) * w, (m.y + m.h / 2) * h);
         ctx.rotate(turn);
+        if (m.filled) {
+          ctx.globalAlpha = FILL_ALPHA;
+          ctx.fillRect((-m.w * w) / 2, (-m.h * h) / 2, m.w * w, m.h * h);
+          ctx.globalAlpha = 1;
+        }
         ctx.strokeRect((-m.w * w) / 2, (-m.h * h) / 2, m.w * w, m.h * h);
         ctx.restore();
       } else if (m.kind === 'rect') {
+        if (m.filled) {
+          ctx.save();
+          ctx.globalAlpha = FILL_ALPHA;
+          ctx.fillRect(m.x * w, m.y * h, m.w * w, m.h * h);
+          ctx.restore();
+        }
         ctx.strokeRect(m.x * w, m.y * h, m.w * w, m.h * h);
       } else if (m.kind === 'ellipse') {
+        const e = () => {
+          ctx.beginPath();
+          ctx.ellipse((m.x + m.w / 2) * w, (m.y + m.h / 2) * h, Math.abs(m.w * w) / 2, Math.abs(m.h * h) / 2, turn, 0, Math.PI * 2);
+        };
+        tint(e);
+        e();
+        ctx.stroke();
+      } else if (m.kind === 'line') {
         ctx.beginPath();
-        ctx.ellipse((m.x + m.w / 2) * w, (m.y + m.h / 2) * h, Math.abs(m.w * w) / 2, Math.abs(m.h * h) / 2, turn, 0, Math.PI * 2);
+        ctx.moveTo(m.x * w, m.y * h);
+        ctx.lineTo((m.x + m.w) * w, (m.y + m.h) * h);
         ctx.stroke();
       } else {
         const x0 = m.x * w,
@@ -127,6 +158,49 @@ function paintMark(ctx: CanvasRenderingContext2D, m: Mark, w: number, h: number)
         ctx.closePath();
         ctx.fill();
       }
+    } else if (m.kind === 'num') {
+      // a round badge in the ink with its number in white (on white ink: a dark number in a ring)
+      const r = Math.min(m.w * w, m.h * h) / 2;
+      const cx = (m.x + m.w / 2) * w;
+      const cy = (m.y + m.h / 2) * h;
+      const white = m.color === 'white';
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.fillStyle = INK[m.color];
+      ctx.fill();
+      if (white) {
+        ctx.strokeStyle = INK.black;
+        ctx.lineWidth = r * 0.12;
+        ctx.stroke();
+      }
+      ctx.fillStyle = white ? INK.black : '#ffffff';
+      ctx.font = textFont({ bold: true }, r * (String(m.n).length > 1 ? 1 : 1.15));
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(String(m.n), cx, cy + r * 0.05);
+      ctx.restore();
+    } else if (m.kind === 'callout') {
+      const box = { x: m.x * w, y: m.y * h, w: m.w * w, h: m.h * h };
+      const outline = calloutOutline(box, [m.tx * w, m.ty * h]);
+      ctx.save();
+      ctx.beginPath();
+      outline.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+      ctx.closePath();
+      ctx.fillStyle = '#ffffff';
+      ctx.fill();
+      ctx.strokeStyle = INK[m.color];
+      ctx.lineWidth = lineFrac(m) * w;
+      ctx.lineJoin = 'round';
+      ctx.stroke();
+      const px = calloutFont(m) * h;
+      ctx.font = textFont({}, px);
+      ctx.fillStyle = INK[m.color];
+      ctx.textBaseline = 'top';
+      m.text.split('\n').forEach((line, i) => {
+        ctx.fillText(line, box.x + CALLOUT_PAD * px, box.y + CALLOUT_PAD * px + (i * LINE_HEIGHT + (LINE_HEIGHT - 1) / 2) * px);
+      });
+      ctx.restore();
     }
   }
 }

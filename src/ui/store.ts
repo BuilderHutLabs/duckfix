@@ -576,7 +576,10 @@ export function createAppStore(overrides: Partial<StoreDeps> = {}) {
       return { pageId, kind: h.kind, box: { x, y, w: clamp(c.x + h.x1 * c.w) - x, h: clamp(c.y + h.y1 * c.h) - y } };
     });
     // what was written on the page (Edytuj → Tekst, a letter from a template) lies over it, already on the whole page
-    const written = (page.marks ?? []).filter((m): m is Extract<Mark, { kind: 'text' }> => m.kind === 'text');
+    // (a Dymek's text too)
+    const written = (page.marks ?? []).filter(
+      (m): m is Extract<Mark, { kind: 'text' | 'callout' }> => m.kind === 'text' || m.kind === 'callout',
+    );
     const inText = findPersonal(textMarkLines(written))
       .map((h) => coverOf(h, A4_ASPECT))
       .map((h) => ({

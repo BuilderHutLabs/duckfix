@@ -21,6 +21,7 @@ function fakeCtx() {
     'closePath',
     'translate',
     'rotate',
+    'arc',
   ])
     ctx[f] = (...a: unknown[]) => {
       calls.push([f, a]);
@@ -88,5 +89,42 @@ describe('painting drawings for the saved page', () => {
     expect(a[0]).toBeLessThan(100);
     expect(b[0]).toBeLessThan(100);
     expect(Math.sign(a[1])).toBe(-Math.sign(b[1]));
+  });
+});
+
+describe('the new shapes in the saved file', () => {
+  it('Linia is one straight stroke with no head; a filled rectangle gets a pale wash under its outline', () => {
+    const ctx = fakeCtx();
+    paintMarks(
+      ctx,
+      [
+        { id: 'l', kind: 'line', color: 'blue', x: 0.1, y: 0.5, w: 0.6, h: 0 },
+        { id: 'r', kind: 'rect', color: 'green', x: 0.1, y: 0.1, w: 0.2, h: 0.1, filled: true },
+      ],
+      1000,
+      2000,
+    );
+    expect(ctx.calls).toContainEqual(['moveTo', [100, 1000]]);
+    expect(ctx.calls).toContainEqual(['lineTo', [700, 1000]]);
+    expect(ctx.calls.filter(([f]) => f === 'fill')).toHaveLength(0); // no arrow head
+    expect(ctx.calls).toContainEqual(['fillRect', [100, 200, 200, 200]]);
+    expect(ctx.calls).toContainEqual(['strokeRect', [100, 200, 200, 200]]);
+  });
+
+  it('Numerek is a filled circle with its number; Dymek a white box with a tail and its text', () => {
+    const ctx = fakeCtx();
+    paintMarks(
+      ctx,
+      [
+        { id: 'n', kind: 'num', color: 'red', n: 7, x: 0.5, y: 0.5, w: 0.05, h: 0.025 },
+        { id: 'c', kind: 'callout', color: 'black', text: 'Tu podpis', tx: 0.1, ty: 0.9, x: 0.4, y: 0.6, w: 0.3, h: 0.05 },
+      ],
+      1000,
+      2000,
+    );
+    expect(ctx.calls.find(([f]) => f === 'arc')![1].slice(0, 3)).toEqual([525, 1025, 25]);
+    expect(ctx.calls).toContainEqual(['fillText', ['7', 525, expect.any(Number)]]);
+    expect(ctx.calls).toContainEqual(['lineTo', [100, 1800]]); // the tail reaches the spot it shows
+    expect(ctx.calls.some(([f, a]) => f === 'fillText' && a[0] === 'Tu podpis')).toBe(true);
   });
 });

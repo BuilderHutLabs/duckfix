@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { stampWhat, type HighlightColor, type InkColor, type Mark, type Stamp } from '../../model/document';
 import { HIGHLIGHT, lineLevel } from '../../edit/draw';
 import { INK, TICK_FRAC, type MarkSize } from '../../edit/text';
+import { NUM_FRAC } from '../../edit/shapes';
 import { strings } from '../strings';
 import { SizePicker, Swatches } from './EditTools';
 import { HL_SET, INK_SET, InkPalette, InkRow, LineSample, LineSlider, type ColorSet } from './InkPicker';
@@ -9,6 +10,12 @@ import { Icon, type IconName } from './icons';
 
 const COVER_PAINT = { black: '#000000', white: '#ffffff' } as const;
 const COVER_LABEL = (c: 'black' | 'white') => (c === 'black' ? strings.coverBlack : strings.coverWhite);
+
+/** The size step whose width is nearest `w`. */
+function nearest(frac: Record<MarkSize, number>, w: number): MarkSize {
+  const sizes = [1, 2, 3] as const;
+  return sizes.reduce((best, s) => (Math.abs(frac[s] - w) < Math.abs(frac[best] - w) ? s : best), 2 as MarkSize);
+}
 
 /** Size step of a tick / cross from its width. */
 function tickSize(w: number): MarkSize {
@@ -61,6 +68,8 @@ export function MarkBubble({
   onHighlight,
   onCover,
   onSize,
+  onNum,
+  onFilled,
   onEditText,
   onDuplicate,
   onAllPages,
@@ -84,6 +93,10 @@ export function MarkBubble({
   onHighlight(c: HighlightColor): void;
   onCover(c: 'black' | 'white'): void;
   onSize(s: MarkSize): void;
+  /** "Numerek": another number. */
+  onNum?(n: number): void;
+  /** "Wypełnienie" of a Prostokąt or Kółko, on or off. */
+  onFilled?(filled: boolean): void;
   onEditText(): void;
   onDuplicate(): void;
   /** Missing when the document has one page. */
@@ -101,9 +114,16 @@ export function MarkBubble({
   const [open, setOpen] = useState<'color' | 'size' | 'line' | 'style' | 'more' | null>(null);
   if (mark.locked) return <LockedBubble onUnlock={() => onLock(false)} />;
   const toggle = (row: 'color' | 'size' | 'line' | 'style' | 'more') => setOpen(open === row ? null : row);
-  const sized = mark.kind === 'text' || mark.kind === 'check' || mark.kind === 'cross';
-  const lined = mark.kind === 'pen' || mark.kind === 'rect' || mark.kind === 'ellipse' || mark.kind === 'arrow';
-  const size = mark.kind === 'text' ? (mark.size as MarkSize) : sized ? tickSize(mark.w) : undefined;
+  const sized = mark.kind === 'text' || mark.kind === 'check' || mark.kind === 'cross' || mark.kind === 'num';
+  const lined =
+    mark.kind === 'pen' ||
+    mark.kind === 'rect' ||
+    mark.kind === 'ellipse' ||
+    mark.kind === 'arrow' ||
+    mark.kind === 'line' ||
+    mark.kind === 'callout';
+  const size =
+    mark.kind === 'text' ? (mark.size as MarkSize) : mark.kind === 'num' ? nearest(NUM_FRAC, mark.w) : sized ? tickSize(mark.w) : undefined;
   const level = lined ? lineLevel(mark) : 0;
   const paint =
     mark.kind === 'cover' ? COVER_PAINT[mark.color] : mark.kind === 'highlight' ? HIGHLIGHT[mark.color] : INK[mark.color as InkColor];
@@ -163,7 +183,25 @@ export function MarkBubble({
             </span>
           </BubbleButton>
         )}
-        {mark.kind === 'text' && <BubbleButton icon="edit" label={strings.changeText} onClick={onEditText} />}
+        {mark.kind === 'num' && onNum && (
+          <span className="num-steps" role="group" aria-label={strings.toolNum}>
+            <BubbleButton label={strings.numLess} onClick={() => onNum(Math.max(1, mark.n - 1))}>
+              <span className="mark-bubble-size" aria-hidden="true">
+                −
+              </span>
+            </BubbleButton>
+            <span className="num-value">{mark.n}</span>
+            <BubbleButton label={strings.numMore} onClick={() => onNum(Math.min(999, mark.n + 1))}>
+              <span className="mark-bubble-size" aria-hidden="true">
+                +
+              </span>
+            </BubbleButton>
+          </span>
+        )}
+        {(mark.kind === 'rect' || mark.kind === 'ellipse') && onFilled && (
+          <BubbleButton icon="fillShape" label={strings.shapeFilled} pressed={!!mark.filled} onClick={() => onFilled(!mark.filled)} />
+        )}
+        {(mark.kind === 'text' || mark.kind === 'callout') && <BubbleButton icon="edit" label={strings.changeText} onClick={onEditText} />}
         <BubbleButton icon="copy" label={strings.duplicate} onClick={onDuplicate} />
         <BubbleButton icon="trash" label={strings.removeMark} danger onClick={onRemove} />
         <span className="mark-bubble-sep" aria-hidden="true" />

@@ -1,3 +1,4 @@
+import { CALLOUT_PAD, FILL_ALPHA, calloutFont, calloutOutline } from '../../edit/shapes';
 import type { Box, Mark } from '../../model/document';
 import { CROSS_PATH, INK, LINE_HEIGHT, TEXT_FONTS, TICK_PATH, fontFrac } from '../../edit/text';
 import { HIGHLIGHT, HIGHLIGHT_ALPHA, HIGHLIGHT_FRAC, arrowHead, arrowShaftEnd, headFrac, lineFrac } from '../../edit/draw';
@@ -41,6 +42,9 @@ export function turnedPoints(b: Box, rot: number, pageW: number, pageH: number, 
 export function Marks({ marks, pageW, pageH }: { marks: Mark[] | undefined; pageW: number; pageH: number }) {
   const boxOf = (m: BoxMark): Box => m;
   const pen = (m: Mark) => Math.max(1, lineFrac(m) * pageW);
+  /** "Wypełnienie": a pale wash of the ink inside a Prostokąt or Kółko. */
+  const wash = (m: Mark) =>
+    (m.kind === 'rect' || m.kind === 'ellipse') && m.filled ? { fill: INK[m.color], fillOpacity: FILL_ALPHA } : {};
   const list = marks ?? [];
   const pct = (v: number) => `${v * 100}%`;
   // texts, ticks and the covers put on after the first of them are drawn in the order they were put on,
@@ -96,6 +100,7 @@ export function Marks({ marks, pageW, pageH }: { marks: Mark[] | undefined; page
                 stroke={INK[m.color]}
                 strokeWidth={pen(m)}
                 {...line}
+                {...wash(m)}
               />
             );
           }
@@ -111,6 +116,7 @@ export function Marks({ marks, pageW, pageH }: { marks: Mark[] | undefined; page
                 stroke={INK[m.color]}
                 strokeWidth={pen(m)}
                 {...line}
+                {...wash(m)}
               />
             );
           }
@@ -126,7 +132,32 @@ export function Marks({ marks, pageW, pageH }: { marks: Mark[] | undefined; page
                 stroke={INK[m.color]}
                 strokeWidth={pen(m)}
                 {...line}
+                {...wash(m)}
               />
+            );
+          }
+          if (m.kind === 'line') {
+            return (
+              <line
+                key={m.id}
+                data-kind="line"
+                x1={m.x}
+                y1={m.y}
+                x2={m.x + m.w}
+                y2={m.y + m.h}
+                stroke={INK[m.color]}
+                strokeWidth={pen(m)}
+                {...line}
+              />
+            );
+          }
+          if (m.kind === 'callout') {
+            // shaped in screen pixels, so the tail is not stretched by the page's proportions
+            const points = calloutOutline({ x: m.x * pageW, y: m.y * pageH, w: m.w * pageW, h: m.h * pageH }, [m.tx * pageW, m.ty * pageH])
+              .map(([x, y]) => `${x / pageW},${y / pageH}`)
+              .join(' ');
+            return (
+              <polygon key={m.id} data-kind="callout" points={points} stroke={INK[m.color]} strokeWidth={pen(m)} {...line} fill="#ffffff" />
             );
           }
           if (m.kind === 'arrow') {
@@ -173,6 +204,50 @@ export function Marks({ marks, pageW, pageH }: { marks: Mark[] | undefined; page
                 color: m.ink ?? INK[m.color],
                 fontSize: fontFrac({ text: m.text, h: b.h }) * pageH,
                 fontWeight: m.bold ? 700 : undefined,
+                lineHeight: LINE_HEIGHT,
+              }}
+            >
+              {m.text}
+            </div>
+          );
+        }
+        if (m.kind === 'num') {
+          const b = boxOf(m);
+          const d = Math.min(b.w * pageW, b.h * pageH);
+          const white = m.color === 'white';
+          return (
+            <div
+              key={m.id}
+              data-kind="num"
+              className="mark-num"
+              style={{
+                left: pct(b.x),
+                top: pct(b.y),
+                width: pct(b.w),
+                height: pct(b.h),
+                background: INK[m.color],
+                color: white ? INK.black : '#ffffff',
+                fontSize: (d / 2) * (String(m.n).length > 1 ? 1 : 1.15),
+                ...(white ? { boxShadow: `inset 0 0 0 ${Math.max(1, d * 0.06)}px ${INK.black}` } : {}),
+              }}
+            >
+              {m.n}
+            </div>
+          );
+        }
+        if (m.kind === 'callout') {
+          const b = boxOf(m);
+          const px = calloutFont(m) * pageH;
+          return (
+            <div
+              key={m.id}
+              className="mark-text callout-text"
+              style={{
+                left: pct(b.x),
+                top: pct(b.y),
+                padding: CALLOUT_PAD * px,
+                color: INK[m.color],
+                fontSize: px,
                 lineHeight: LINE_HEIGHT,
               }}
             >

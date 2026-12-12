@@ -101,7 +101,7 @@ describe('the edit style on this phone', () => {
 
   it('a broken or older saved style falls back safely (the old "last two" become the row)', () => {
     localStorage.clear();
-    saveEditStyle({ ink: 'black', size: 2, highlight: 'yellow', line: 99, row: ['nope' as never], hlRow: [] });
+    saveEditStyle({ ink: 'black', size: 2, highlight: 'yellow', line: 99, row: ['nope' as never], hlRow: [], filled: false });
     expect(loadEditStyle()).toMatchObject({ line: LINE_DEFAULT, row: ['black', 'blue', 'red', 'green', 'orange', 'white'] });
     const key = Object.keys(localStorage).find((k) => k.includes('edit-style'))!;
     localStorage.setItem(key, JSON.stringify({ ink: 'teal', recent: ['teal', 'navy'] }));

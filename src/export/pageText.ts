@@ -51,7 +51,7 @@ export async function pageText(page: Page, source: SourceFile, rasterize: Raster
     }
     // what was written on it in Edytuj is on the saved page too (top to bottom, after the page's own text)
     const written = (page.marks ?? [])
-      .flatMap((m) => (m.kind === 'text' && m.text.trim() ? [m] : []))
+      .flatMap((m) => ((m.kind === 'text' || m.kind === 'callout') && m.text.trim() ? [m] : []))
       .sort((a, b) => a.y - b.y || a.x - b.x)
       .map((m) => m.text);
     if (written.length) out = `${out.trimEnd()}\n${written.join('\n')}\n`;

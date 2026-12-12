@@ -11,6 +11,7 @@ import type { PageBox } from './pageBox';
 import { rafThrottle } from '../device';
 import { Marks } from './MarksSvg';
 import { snapLines, snapMove } from '../../edit/snap';
+import { straighten } from '../../edit/shapes';
 import {
   circleMarks,
   formWords,
@@ -29,9 +30,9 @@ import type { FixLine } from '../../edit/fixText';
 import { LockBadge } from './LockBadge';
 
 /** Tools that put something on the page with a tap. */
-export type PlaceTool = 'write' | 'tick' | 'cross' | 'date';
+export type PlaceTool = 'write' | 'tick' | 'cross' | 'date' | 'num';
 /** Tools that draw with a finger drag. */
-export type DrawTool = 'pen' | 'highlight' | 'eraser' | 'arrow' | 'rect' | 'ellipse' | 'zline';
+export type DrawTool = 'pen' | 'highlight' | 'eraser' | 'arrow' | 'line' | 'rect' | 'ellipse' | 'zline' | 'callout';
 /** "Na tekście": highlight, underline or strike through real words of the page. */
 export type TextTool = 'textHighlight' | 'textUnderline' | 'textStrike';
 export const TEXT_TOOLS: readonly TextTool[] = ['textHighlight', 'textUnderline', 'textStrike'];
@@ -43,10 +44,21 @@ const WORD_KIND: Record<WordTool, WordMarkKind> = { wordStrike: 'strike', wordCi
 /** Tools that need the words of the page. */
 export const needsWords = (t: EditTool) => TEXT_TOOLS.includes(t as TextTool) || WORD_TOOLS.includes(t as WordTool);
 export type EditTool = 'cover' | 'crop' | 'fixText' | TextTool | WordTool | PlaceTool | DrawTool | null;
-export const PLACE_TOOLS: readonly PlaceTool[] = ['write', 'tick', 'cross', 'date'];
+export const PLACE_TOOLS: readonly PlaceTool[] = ['write', 'tick', 'cross', 'date', 'num'];
 /** Tools that draw a line, with a "Grubość". */
-export const LINE_TOOLS = ['pen', 'arrow', 'rect', 'ellipse', 'zline', 'wordStrike', 'wordCircle', 'textUnderline', 'textStrike'] as const;
-export const DRAW_TOOLS: readonly DrawTool[] = ['pen', 'highlight', 'eraser', 'arrow', 'rect', 'ellipse', 'zline'];
+export const LINE_TOOLS = [
+  'pen',
+  'arrow',
+  'line',
+  'rect',
+  'ellipse',
+  'zline',
+  'wordStrike',
+  'wordCircle',
+  'textUnderline',
+  'textStrike',
+] as const;
+export const DRAW_TOOLS: readonly DrawTool[] = ['pen', 'highlight', 'eraser', 'arrow', 'line', 'rect', 'ellipse', 'zline', 'callout'];
 const isPlaceTool = (t: EditTool): t is PlaceTool => PLACE_TOOLS.includes(t as PlaceTool);
 export type CoverColor = 'black' | 'white';
 
@@ -74,7 +86,7 @@ const LOUPE_HOLD_MS = 150;
 
 type Handle = CropHandle | 'start' | 'end';
 /** Items a chosen tool reaches through (things are put inside them); small ones stay tappable. */
-const THROUGH = new Set<Mark['kind']>(['rect', 'ellipse', 'arrow', 'cover', 'pen', 'highlight']);
+const THROUGH = new Set<Mark['kind']>(['rect', 'ellipse', 'arrow', 'line', 'cover', 'pen', 'highlight']);
 type BoxMark = Extract<Mark, Box>;
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
@@ -86,7 +98,7 @@ function hitBox(m: Mark): Box {
     const b = strokeBox(m.points);
     return { x: b.x - GRAB, y: b.y - GRAB, w: b.w + 2 * GRAB, h: b.h + 2 * GRAB };
   }
-  if (m.kind === 'arrow') {
+  if (m.kind === 'arrow' || m.kind === 'line') {
     const b = { x: Math.min(m.x, m.x + m.w), y: Math.min(m.y, m.y + m.h), w: Math.abs(m.w), h: Math.abs(m.h) };
     return { x: b.x - GRAB, y: b.y - GRAB, w: b.w + 2 * GRAB, h: b.h + 2 * GRAB };
   }
@@ -113,8 +125,8 @@ export function erases(m: Mark, x: number, y: number, aspect: number): boolean {
     }
     return false;
   }
-  if (m.kind === 'arrow') return segDist(x, y * aspect, m.x, m.y * aspect, m.x + m.w, (m.y + m.h) * aspect) < r;
-  if (m.kind === 'rect' || m.kind === 'ellipse') {
+  if (m.kind === 'arrow' || m.kind === 'line') return segDist(x, y * aspect, m.x, m.y * aspect, m.x + m.w, (m.y + m.h) * aspect) < r;
+  if (m.kind === 'rect' || m.kind === 'ellipse' || m.kind === 'num' || m.kind === 'callout') {
     const inX = x > m.x - r && x < m.x + m.w + r;
     const inY = y * aspect > m.y * aspect - r && y * aspect < (m.y + m.h) * aspect + r;
     return inX && inY;
@@ -241,8 +253,11 @@ export function BubbleAnchor({
 /** A mark moved by (dx, dy) page fractions. */
 export function moved(m: Mark, dx: number, dy: number): Mark {
   if (!hasBox(m)) return { ...m, points: m.points.map((v, i) => clamp01(v + (i % 2 ? dy : dx))) };
-  if (m.kind === 'arrow') return { ...m, x: m.x + dx, y: m.y + dy };
-  return { ...m, ...dragCrop(m, 'move', dx, dy, 1, 1, MIN) };
+  if (m.kind === 'arrow' || m.kind === 'line') return { ...m, x: m.x + dx, y: m.y + dy };
+  const box = dragCrop(m, 'move', dx, dy, 1, 1, MIN);
+  // a Dymek's tail moves with it
+  if (m.kind === 'callout') return { ...m, ...box, tx: clamp01(m.tx + box.x - m.x), ty: clamp01(m.ty + box.y - m.y) };
+  return { ...m, ...box };
 }
 
 /** Marks of the page drawn over the preview; in "Edytuj" they can be made, moved, resized, removed. */
@@ -260,6 +275,8 @@ export function MarkLayer({
   selectedId,
   onSelect,
   onPlace,
+  onCallout,
+  filled = false,
   onFixText,
   onEditText,
   extra,
@@ -287,12 +304,16 @@ export function MarkLayer({
   onSelect(id: string | null): void;
   /** A tap on the page with Wpisz / ✓ / ✗ / Data, at page fractions. */
   onPlace(tool: PlaceTool, at: { x: number; y: number }): void;
+  /** "Dymek": dragged from the point it shows (`tip`) to where its box goes (`at`); the text is asked for next. */
+  onCallout?(tip: { x: number; y: number }, at: { x: number; y: number }): void;
+  /** "Wypełnienie" of new Prostokąty and Kółka. */
+  filled?: boolean;
   /** "Popraw napis": the box dragged over the old words. */
   onFixText?(box: Box): void;
   /** Drawn with the marks but not editable here (the page numbers of "Numeracja i stopka"). */
   extra?: Mark[];
   /** A second tap on a selected text: change it. */
-  onEditText(m: Extract<Mark, { kind: 'text' }>): void;
+  onEditText(m: Extract<Mark, { kind: 'text' | 'callout' }>): void;
   /** Panel shown over the selected item (colour, size, duplicate, remove). */
   bubble?(m: Mark): ReactNode;
   /** The preview (not editing): a tap on something added opens "Edytuj" with it chosen. */
@@ -533,9 +554,20 @@ export function MarkLayer({
 
     // Zasłoń, Popraw napis, Strzałka, Prostokąt, Kółko, Zetka: a drag from corner to corner (arrow: from start to tip)
     let b = a;
+    /** Linia, Strzałka: nearly level or upright is made so, and the guide shows it. */
+    let axis: 'h' | 'v' | null = null;
     const shape = (): Mark => {
-      if (tool === 'arrow')
-        return { id, kind: 'arrow', color: ink, x: a.x, y: a.y, w: clamp01(b.x) - a.x, h: clamp01(b.y) - a.y, lw: line };
+      if (tool === 'arrow' || tool === 'line') {
+        const s = straighten(a, { x: clamp01(b.x), y: clamp01(b.y) }, rect.width, rect.height);
+        if (s.axis !== axis) {
+          if (s.axis) buzz(4);
+          axis = s.axis;
+          setGuides({ x: axis === 'v' ? a.x : null, y: axis === 'h' ? a.y : null });
+        }
+        return { id, kind: tool, color: ink, x: a.x, y: a.y, w: s.b.x - a.x, h: s.b.y - a.y, lw: line };
+      }
+      // Dymek: while dragging, a line from the point shown to where the box goes
+      if (tool === 'callout') return { id, kind: 'line', color: ink, x: a.x, y: a.y, w: clamp01(b.x) - a.x, h: clamp01(b.y) - a.y };
       const x = clamp01(Math.min(a.x, b.x));
       const y = clamp01(Math.min(a.y, b.y));
       const box = { x, y, w: clamp01(Math.max(a.x, b.x)) - x, h: clamp01(Math.max(a.y, b.y)) - y };
@@ -543,7 +575,7 @@ export function MarkLayer({
       if (tool === 'zline') return zMark(box, ink, id, line);
       return tool === 'cover'
         ? { id, kind: 'cover', color: coverColor, ...box }
-        : { id, kind: tool as 'rect' | 'ellipse', color: ink, ...box, lw: line };
+        : { id, kind: tool as 'rect' | 'ellipse', color: ink, ...box, lw: line, ...(filled ? { filled: true } : {}) };
     };
     follow(
       layer,
@@ -556,7 +588,13 @@ export function MarkLayer({
       () => {
         loupeOff();
         setLive(null);
+        if (axis) setGuides({ x: null, y: null });
         const small = dist(a, b) < 12;
+        if (tool === 'callout') {
+          // a tap: a Dymek with no tail where the finger was
+          onCallout?.(a, small ? a : { x: clamp01(b.x), y: clamp01(b.y) });
+          return;
+        }
         if (tool === 'fixText') {
           const m = shape() as BoxMark;
           // a tap: a line-high box from the finger
@@ -606,7 +644,8 @@ export function MarkLayer({
     const layer = e.currentTarget.closest('.mark-layer') as HTMLElement;
     const a = frac(e, layer);
     // text and ticks keep their shape when resized (the text grows with the box height)
-    const keepShape = (m.kind === 'text' || m.kind === 'check' || m.kind === 'cross') && handle !== 'move';
+    const keepShape =
+      (m.kind === 'text' || m.kind === 'check' || m.kind === 'cross' || m.kind === 'num' || m.kind === 'callout') && handle !== 'move';
     let next: Mark = m;
     let far = false;
     // a moved item snaps to the middle of the page and to the edges and middles of the other items
@@ -634,8 +673,10 @@ export function MarkLayer({
           setGuides({ x: s.gx, y: s.gy });
         }
         if (handle === 'move') next = moved(m, dx, dy);
-        else if (m.kind === 'arrow' && handle === 'start') next = { ...m, x: m.x + dx, y: m.y + dy, w: m.w - dx, h: m.h - dy };
-        else if (m.kind === 'arrow' && handle === 'end') next = { ...m, w: m.w + dx, h: m.h + dy };
+        else if ((m.kind === 'arrow' || m.kind === 'line') && handle === 'start')
+          next = { ...m, x: m.x + dx, y: m.y + dy, w: m.w - dx, h: m.h - dy };
+        else if ((m.kind === 'arrow' || m.kind === 'line') && handle === 'end') next = { ...m, w: m.w + dx, h: m.h + dy };
+        else if (m.kind === 'callout' && handle === 'end') next = { ...m, tx: clamp01(m.tx + dx), ty: clamp01(m.ty + dy) };
         else if (m.kind === 'pen' && handle !== 'start' && handle !== 'end') {
           // a pen line (a Zetka, a drawing) stretched by a corner: its points move with the box
           const from = strokeBox(m.points);
@@ -657,7 +698,7 @@ export function MarkLayer({
         if (far && next !== m) {
           const { id: _id, kind: _kind, ...patch } = next as Mark & Record<string, unknown>;
           updateMark(page.id, m.id, patch);
-        } else if (!far && wasSelected && handle === 'move' && m.kind === 'text') onEditText(m);
+        } else if (!far && wasSelected && handle === 'move' && (m.kind === 'text' || m.kind === 'callout')) onEditText(m);
       },
     );
   };
@@ -686,7 +727,7 @@ export function MarkLayer({
         shown.map((m) => {
           const b = hitBox(m);
           const selected = m.id === selectedId;
-          const ends = m.kind === 'arrow';
+          const ends = m.kind === 'arrow' || m.kind === 'line';
           // turned with its page: the frame turns with it; its size is changed in the bubble (S / M / L)
           const turn = 'rot' in m && m.kind !== 'arrow' && m.rot ? m.rot : 0;
           const corners = (hasBox(m) || m.kind === 'pen') && !ends && !turn && !m.locked;
@@ -724,6 +765,16 @@ export function MarkLayer({
                         />
                       );
                     })}
+                  {m.kind === 'callout' && (
+                    // the tail's tip: dragged to point somewhere else
+                    <span
+                      className="mark-handle end"
+                      data-handle="tip"
+                      aria-hidden="true"
+                      style={{ left: pct((m.tx - b.x) / b.w), top: pct((m.ty - b.y) / b.h) }}
+                      onPointerDown={onItemDown(m, 'end')}
+                    />
+                  )}
                 </>
               )}
             </div>

@@ -1379,3 +1379,42 @@ button.ios-row:disabled {
   background: #fff;
   box-shadow: inset 0 0 0 1px rgba(90, 60, 20, 0.12);
 }
+/* "Numerek": a round badge with its number in the middle */
+.mark-num {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font-family: sans-serif;
+  font-weight: 700;
+  line-height: 1;
+  pointer-events: none;
+}
+/* "Dymek": its text sits in the box drawn under it */
+.callout-text {
+  white-space: pre;
+}
+/* six kinds (Kształty): a little smaller names, so "Prostokąt" and "Numerek" fit */
+.edit-kinds:has(> button:nth-child(6)) button {
+  font-size: calc(11px * var(--ts));
+  letter-spacing: -0.1px;
+}
+/* "Numerek" in the bubble: − 3 + */
+.num-steps {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.num-value {
+  min-width: 22px;
+  color: #fff;
+  font-weight: 700;
+  font-size: calc(15px * var(--ts));
+  text-align: center;
+}
+/* "Obrys" / "Wypełnienie" under the kinds of Kształty */
+.fill-kinds {
+  align-self: center;
+  width: max-content;
+  margin: 0 auto;
+}

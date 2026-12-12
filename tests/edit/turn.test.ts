@@ -98,3 +98,24 @@ describe('turning a page turns what is on it', () => {
     expect(turnPage(page({ marks: [text] }), -90, 0.7).marks![0]).toMatchObject({ rot: 270 });
   });
 });
+
+describe('the new shapes turn with the page', () => {
+  it('a Linia like an arrow, a Numerek stays round, a Dymek keeps its tail on the spot', () => {
+    const page = {
+      id: 'p',
+      source: { kind: 'image', fileId: 'f' },
+      rotation: 0,
+      marks: [
+        { id: 'l', kind: 'line', color: 'black', x: 0.1, y: 0.2, w: 0.3, h: 0 },
+        { id: 'n', kind: 'num', color: 'black', n: 1, x: 0.5, y: 0.5, w: 0.05, h: 0.0354 },
+        { id: 'c', kind: 'callout', color: 'black', text: 'x', tx: 0.1, ty: 0.1, x: 0.5, y: 0.5, w: 0.2, h: 0.05 },
+      ],
+    } as unknown as Page;
+    const [l, n, c] = turnPage(page, 90, 210 / 297).marks as unknown as Array<Record<string, number>>;
+    close(l, { x: 0.8, y: 0.1, w: 0, h: 0.3 });
+    // round on the page before and after: its real size kept
+    expect(n.w).toBeCloseTo(0.05 * (210 / 297));
+    expect(n.h).toBeCloseTo(0.0354 * (297 / 210));
+    close(c, { tx: 0.9, ty: 0.1 });
+  });
+});
