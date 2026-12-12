@@ -1147,7 +1147,12 @@ export function PagePreview({ pageIds, render = renderNow, cache }: Props) {
           {neighbour(nextId, 1)}
           <div
             className="preview-zoom"
-            style={zoom.z !== 1 ? { transform: `translate(${zoom.x}px, ${zoom.y}px) scale(${zoom.z})` } : undefined}
+            // --z: the zoom, so the dots and frames over the page keep their size on the screen
+            style={
+              zoom.z !== 1
+                ? ({ transform: `translate(${zoom.x}px, ${zoom.y}px) scale(${zoom.z})`, '--z': zoom.z } as CSSProperties)
+                : undefined
+            }
           >
             {/* the crop cuts the page and what is on it, not the bubble over a selected item */}
             <div

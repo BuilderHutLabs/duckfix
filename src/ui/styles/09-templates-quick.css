@@ -1418,3 +1418,82 @@ button.ios-row:disabled {
   width: max-content;
   margin: 0 auto;
 }
+
+/* ---------- zoomed in: the dots and frames over the page keep their size on the screen (--z: the zoom) ---------- */
+.preview-zoom .mark-item.selected {
+  outline-width: calc(2px / var(--z, 1));
+  outline-offset: calc(3px / var(--z, 1));
+}
+.preview-zoom .mark-handle,
+.preview-zoom .crop-handle {
+  width: calc(24px / var(--z, 1));
+  height: calc(24px / var(--z, 1));
+  border-width: calc(3px / var(--z, 1));
+  box-shadow: 0 calc(1px / var(--z, 1)) calc(4px / var(--z, 1)) rgba(0, 0, 0, 0.5);
+}
+.preview-zoom .crop-handle {
+  width: calc(28px / var(--z, 1));
+  height: calc(28px / var(--z, 1));
+}
+.preview-zoom .mark-handle::before,
+.preview-zoom .crop-handle::before {
+  inset: calc(-10px / var(--z, 1));
+}
+.preview-zoom .mark-handle.nw {
+  left: calc(-15px / var(--z, 1));
+  top: calc(-15px / var(--z, 1));
+}
+.preview-zoom .mark-handle.ne {
+  right: calc(-15px / var(--z, 1));
+  top: calc(-15px / var(--z, 1));
+}
+.preview-zoom .mark-handle.sw {
+  left: calc(-15px / var(--z, 1));
+  bottom: calc(-15px / var(--z, 1));
+}
+.preview-zoom .mark-handle.se {
+  right: calc(-15px / var(--z, 1));
+  bottom: calc(-15px / var(--z, 1));
+}
+.preview-zoom .mark-handle.end {
+  margin: calc(-12px / var(--z, 1)) 0 0 calc(-12px / var(--z, 1));
+}
+.preview-zoom .mark-item.small .mark-handle {
+  width: calc(20px / var(--z, 1));
+  height: calc(20px / var(--z, 1));
+}
+.preview-zoom .mark-item.small .mark-handle.nw {
+  left: calc(-26px / var(--z, 1));
+  top: calc(-26px / var(--z, 1));
+}
+.preview-zoom .mark-item.small .mark-handle.ne {
+  right: calc(-26px / var(--z, 1));
+  top: calc(-26px / var(--z, 1));
+}
+.preview-zoom .mark-item.small .mark-handle.sw {
+  left: calc(-26px / var(--z, 1));
+  bottom: calc(-26px / var(--z, 1));
+}
+.preview-zoom .mark-item.small .mark-handle.se {
+  right: calc(-26px / var(--z, 1));
+  bottom: calc(-26px / var(--z, 1));
+}
+.preview-zoom .crop-frame {
+  border-width: calc(2px / var(--z, 1));
+}
+.preview-zoom .crop-handle.nw {
+  left: calc(-3px / var(--z, 1));
+  top: calc(-3px / var(--z, 1));
+}
+.preview-zoom .crop-handle.ne {
+  right: calc(-3px / var(--z, 1));
+  top: calc(-3px / var(--z, 1));
+}
+.preview-zoom .crop-handle.sw {
+  left: calc(-3px / var(--z, 1));
+  bottom: calc(-3px / var(--z, 1));
+}
+.preview-zoom .crop-handle.se {
+  right: calc(-3px / var(--z, 1));
+  bottom: calc(-3px / var(--z, 1));
+}
