@@ -23,7 +23,7 @@ import { MAX_SKEW } from '../model/document';
 import { useContinuousAngle } from './angle';
 import { IconChevronLeft, IconChevronRight, IconClose, IconRedo, IconUndo } from './icons';
 import { StampLayer } from './StampLayer';
-import { usePageBox } from './edit/pageBox';
+import { usePageBox, type PageBox } from './edit/pageBox';
 import { usePageSwipe } from './edit/usePageSwipe';
 import { skewPage } from '../edit/turn';
 import { MarkLayer, WORD_TOOLS, moved, needsWords, type CoverColor, type EditTool, type WordTool } from './edit/MarkLayer';
@@ -36,6 +36,8 @@ import { findLine, textOnLine, type Gray, type WriteLine } from '../edit/lines';
 import { findCheckbox, tickInBox } from '../edit/boxes';
 import { calloutBox, calloutFont, nextNumber, numBox } from '../edit/shapes';
 import { EditLoupe } from './edit/EditLoupe';
+import { keepSpot } from './edit/zoomKeep';
+import { strokeBox } from '../edit/draw';
 import { loupeOff } from './loupe';
 import { ZoomChip } from './edit/ZoomPanel';
 import { fitStamp } from '../edit/stampFit';
@@ -211,6 +213,8 @@ export function PagePreview({ pageIds, render = renderNow, cache }: Props) {
   const [editing, setEditing] = useState(false);
   /** The document as it was when Edytuj started: ✕ brings it back. */
   const editStart = useRef<Doc | null>(null);
+  /** Steps taken back with Cofnij in this editing (Ponów brings back only these). */
+  const [sessionUndos, setSessionUndos] = useState(0);
   const [tool, setTool] = useState<EditTool>(null);
   const [group, setGroup] = useState<ToolGroup>('text');
   const [folded, setFolded] = useState(false);
@@ -369,6 +373,30 @@ export function PagePreview({ pageIds, render = renderNow, cache }: Props) {
   // measured again when the picture changes (miniature → sharp) and when the tool strip takes room
   const thumbStatus = cache && pageId !== null ? cache.get(pageId)?.status : undefined;
   const rect = usePageBox(imgRef, stageRef, angleNow, `${pageId}:${full?.url ?? ''}:${thumbStatus}:${editing}`);
+  // the tool panel grew or shrank, the keyboard came, the phone turned: zoomed in, the page keeps its
+  // size on the screen and its spot (a selected item stays in sight), instead of running away
+  const lastRect = useRef<PageBox | null>(null);
+  useLayoutEffect(() => {
+    const r0 = lastRect.current;
+    lastRect.current = rect;
+    if (!r0 || !rect || zoom.z <= 1) return;
+    const same = (['left', 'top', 'width', 'height', 'stageW', 'stageH'] as const).every((k) => Math.abs(r0[k] - rect[k]) < 0.5);
+    if (same) return;
+    const chosen = page?.marks?.find((m) => m.id === selectedId) ?? page?.stamps?.find((o) => o.id === selectedId);
+    const sel = !chosen
+      ? null
+      : 'points' in chosen
+        ? strokeBox(chosen.points)
+        : {
+            x: Math.min(chosen.x, chosen.x + chosen.w),
+            y: Math.min(chosen.y, chosen.y + chosen.h),
+            w: Math.abs(chosen.w),
+            h: Math.abs(chosen.h),
+          };
+    setZoom(keepSpot(zoom, r0, rect, sel));
+    // only a change of the page's box moves the zoom
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rect]);
   const dialog = useRef<HTMLDivElement>(null);
 
   // Sharp render of the shown page. A result for a page the user already left is dropped, and the
@@ -475,6 +503,12 @@ export function PagePreview({ pageIds, render = renderNow, cache }: Props) {
   // the phone's Back (and Esc) in Edytuj: first the tool, then Więcej, then Edytuj itself, then the preview
   useBackLayer(open && editing, () => leaveEditRef.current());
 
+  /**
+   * The arrow keys where the work is (true: taken): in Prostuj they turn the page by 0.1°; in Edytuj
+   * they move the chosen item by 1 px on the screen (10 with Shift), and never leave for another page.
+   * Only in the plain preview do they change the page.
+   */
+  const arrowKeyRef = useRef<(e: KeyboardEvent) => boolean>(() => false);
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
@@ -485,6 +519,8 @@ export function PagePreview({ pageIds, render = renderNow, cache }: Props) {
         // a sheet over the preview closes itself; otherwise one step back, as the phone's Back
         if (document.querySelector('.sheet-backdrop')) return;
         if (!stepBack()) closeToThumb();
+      } else if (e.key.startsWith('Arrow') && arrowKeyRef.current(e)) {
+        e.preventDefault();
       } else if (e.key === 'ArrowLeft' && prevId) slideToRef.current(prevId, -1);
       else if (e.key === 'ArrowRight' && nextId) slideToRef.current(nextId, 1);
     };
@@ -1027,9 +1063,37 @@ export function PagePreview({ pageIds, render = renderNow, cache }: Props) {
     setSelectedId(id);
   };
 
+  arrowKeyRef.current = (e: KeyboardEvent) => {
+    if (straight !== null) {
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return true;
+      stopGlide();
+      const v = Math.round((straight + (e.key === 'ArrowLeft' ? -0.1 : 0.1)) * 10) / 10;
+      setStraight(Math.min(MAX_SKEW, Math.max(-MAX_SKEW, v)));
+      return true;
+    }
+    if (!editing) return false;
+    if (!selectedId || !rect) return true;
+    const px = e.shiftKey ? 10 : 1;
+    const dx = e.key === 'ArrowLeft' ? -px : e.key === 'ArrowRight' ? px : 0;
+    const dy = e.key === 'ArrowUp' ? -px : e.key === 'ArrowDown' ? px : 0;
+    const fx = dx / (rect.width * zoom.z);
+    const fy = dy / (rect.height * zoom.z);
+    const m = page.marks?.find((x) => x.id === selectedId);
+    if (m) {
+      if (m.locked) return true;
+      const { id: _id, kind: _kind, ...patch } = moved(m, fx, fy) as Mark & Record<string, unknown>;
+      updateMark(page.id, m.id, patch);
+      return true;
+    }
+    const st = page.stamps?.find((x) => x.id === selectedId);
+    if (st && !st.locked) {
+      moveStamp(page.id, st.id, { x: Math.min(1 - st.w, Math.max(0, st.x + fx)), y: Math.min(1 - st.h, Math.max(0, st.y + fy)) });
+    }
+    return true;
+  };
   const leaveEdit = () => {
     const changed = editStart.current !== null && editStart.current !== doc;
-    setZoom(NO_ZOOM);
+    // the zoom and the spot stay: fixing a few small things, the page is not looked for again each time
     setEditing(false);
     setTool(null);
     setSelectedId(null);
@@ -1058,7 +1122,22 @@ export function PagePreview({ pageIds, render = renderNow, cache }: Props) {
   };
   const startEdit = () => {
     editStart.current = doc;
+    setSessionUndos(0);
     setEditing(true);
+  };
+  // Cofnij / Ponów in Edytuj reach only what was done in this editing: never a change on another page,
+  // never a page added or moved (those are taken back in the pages view)
+  const canUndoHere = canUndo && editStart.current !== null && doc !== editStart.current;
+  const canRedoHere = canRedo && sessionUndos > 0;
+  const undoHere = () => {
+    if (!canUndoHere) return;
+    undo();
+    setSessionUndos((n) => n + 1);
+  };
+  const redoHere = () => {
+    if (!canRedoHere) return;
+    redo();
+    setSessionUndos((n) => n - 1);
   };
   /** The preview: a tap on a signature, a text or a drawing opens "Edytuj" with it chosen. */
   const openEditOn = (id: string) =>
@@ -1103,10 +1182,10 @@ export function PagePreview({ pageIds, render = renderNow, cache }: Props) {
             >
               <IconClose />
             </button>
-            <button type="button" className="btn btn-icon preview-btn" aria-label={strings.undo} disabled={!canUndo} onClick={undo}>
+            <button type="button" className="btn btn-icon preview-btn" aria-label={strings.undo} disabled={!canUndoHere} onClick={undoHere}>
               <IconUndo />
             </button>
-            <button type="button" className="btn btn-icon preview-btn" aria-label={strings.redo} disabled={!canRedo} onClick={redo}>
+            <button type="button" className="btn btn-icon preview-btn" aria-label={strings.redo} disabled={!canRedoHere} onClick={redoHere}>
               <IconRedo />
             </button>
           </div>
@@ -1623,7 +1702,15 @@ export function PagePreview({ pageIds, render = renderNow, cache }: Props) {
               </span>
               {strings.rotate}
             </button>
-            <button type="button" className="preview-action" onClick={guarded(() => setStraight(page.skewDeg))}>
+            <button
+              type="button"
+              className="preview-action"
+              onClick={guarded(() => {
+                // the angle is judged on the whole page: zoomed in, it is fitted first
+                setZoom(NO_ZOOM);
+                setStraight(page.skewDeg);
+              })}
+            >
               <span className="preview-action-icon" aria-hidden="true">
                 ⟋
               </span>

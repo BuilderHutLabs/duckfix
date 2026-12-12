@@ -1185,6 +1185,62 @@ describe('Edytuj: ✕ leaves without keeping the changes', () => {
     expect(marks(store).map((m) => m.id)).toEqual(['before']);
   });
 
+  it('in Edytuj the arrow keys move the chosen item by a pixel and never leave for another page', () => {
+    const doc = addMark(docWithFlags(2), 'p1', cover('c'));
+    const store = openPreview(doc);
+    fireEvent.click(screen.getByRole('button', { name: strings.edit }));
+    fireEvent.keyDown(document, { key: 'ArrowRight' }); // nothing chosen: nothing happens
+    expect(store.getState().previewId).toBe('p1');
+    const item = document.querySelector('[data-mark="c"]') as HTMLElement;
+    fireEvent.pointerDown(item, { clientX: 100, clientY: 100, pointerId: 1 });
+    fireEvent.pointerUp(item, { clientX: 100, clientY: 100, pointerId: 1 });
+    fireEvent.keyDown(document, { key: 'ArrowRight' });
+    fireEvent.keyDown(document, { key: 'ArrowDown', shiftKey: true });
+    const m = marks(store)[0] as { x: number; y: number };
+    expect(m.x).toBeCloseTo(0.1 + 1 / 500);
+    expect(m.y).toBeCloseTo(0.1 + 10 / 700);
+    expect(store.getState().previewId).toBe('p1');
+    expect(document.querySelector('.edit-tools')).not.toBeNull(); // still editing
+  });
+
+  it('Gotowe keeps the zoom and the spot: fixing small things, the page is not looked for again', () => {
+    openPreview();
+    const stage = document.querySelector('.preview-stage') as HTMLElement;
+    fireEvent.wheel(stage, { ctrlKey: true, deltaY: -250, clientX: 200, clientY: 300 });
+    const zoomed = (document.querySelector('.preview-zoom') as HTMLElement).style.transform;
+    expect(zoomed).toMatch(/scale\(/);
+    fireEvent.click(screen.getByRole('button', { name: strings.edit }));
+    fireEvent.click(screen.getByRole('button', { name: strings.editDone }));
+    expect((document.querySelector('.preview-zoom') as HTMLElement).style.transform).toBe(zoomed);
+  });
+
+  it('Cofnij in Edytuj reaches only this editing: nothing done before (another page, a page added) is taken back', () => {
+    const store = openPreview(docWithFlags(2));
+    act(() => store.addMark('p2', cover('on page 2'))); // kept on another page earlier
+    fireEvent.click(screen.getByRole('button', { name: strings.edit }));
+    const bar = () => within(document.querySelector('.preview-bar') as HTMLElement);
+    const undoBtn = () => bar().getByRole('button', { name: strings.undo }) as HTMLButtonElement;
+    expect(undoBtn().disabled).toBe(true);
+    fireEvent.click(undoBtn());
+    expect(store.getState().doc.pages[1].marks).toHaveLength(1);
+    expect(store.getState().doc.pages).toHaveLength(2);
+    // something done now: Cofnij takes it back, then is off again
+    openGroup(strings.toolMarks);
+    const lay = document.querySelector('.mark-layer') as HTMLElement;
+    fireEvent.pointerDown(lay, { clientX: 250, clientY: 350, pointerId: 1 });
+    fireEvent.pointerUp(lay, { clientX: 250, clientY: 350, pointerId: 1 });
+    expect(undoBtn().disabled).toBe(false);
+    fireEvent.click(undoBtn());
+    expect(marks(store)).toHaveLength(0);
+    expect(undoBtn().disabled).toBe(true);
+    expect(store.getState().doc.pages[1].marks).toHaveLength(1);
+    // Ponów brings back only what was taken back here
+    const redoBtn = bar().getByRole('button', { name: strings.redo }) as HTMLButtonElement;
+    fireEvent.click(redoBtn);
+    expect(marks(store)).toHaveLength(1);
+    expect(redoBtn.disabled).toBe(true);
+  });
+
   it('changes made, "Anuluj" in the question: still editing, the changes kept', () => {
     const store = openPreview();
     fireEvent.click(screen.getByRole('button', { name: strings.edit }));

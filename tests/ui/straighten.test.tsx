@@ -175,3 +175,25 @@ describe('Prostuj: the scale', () => {
     await waitFor(() => expect(angle()).toBe('−1,7°'));
   });
 });
+
+describe('Prostuj and the page around it', () => {
+  it('zoomed in, Prostuj fits the whole page first (the angle is judged on all of it)', () => {
+    openPreview();
+    const stage = document.querySelector('.preview-stage') as HTMLElement;
+    fireEvent.wheel(stage, { ctrlKey: true, deltaY: -250, clientX: 200, clientY: 300 });
+    expect((document.querySelector('.preview-zoom') as HTMLElement).style.transform).toMatch(/scale\(/);
+    fireEvent.click(screen.getByRole('button', { name: strings.straighten }));
+    expect((document.querySelector('.preview-zoom') as HTMLElement).style.transform).toBe('');
+  });
+
+  it('the arrow keys turn it by 0.1° and never go to another page (the angle is not lost)', () => {
+    const doc = docWithFlags(2);
+    const store = openPreview(doc);
+    fireEvent.click(screen.getByRole('button', { name: strings.straighten }));
+    fireEvent.keyDown(document, { key: 'ArrowRight' });
+    fireEvent.keyDown(document, { key: 'ArrowRight' });
+    fireEvent.keyDown(document, { key: 'ArrowLeft' });
+    expect(angle()).toBe('+0,1°');
+    expect(store.getState().previewId).toBe('p1');
+  });
+});
