@@ -67,7 +67,24 @@ export const INK_COLORS = [
   'gold',
 ] as const;
 export type InkColor = (typeof INK_COLORS)[number];
-export const HIGHLIGHT_COLORS = ['yellow', 'green', 'pink', 'blue', 'orange'] as const;
+/** The first five are the old ones; the rest came with "Więcej kolorów" (light, see-through over text). */
+export const HIGHLIGHT_COLORS = [
+  'yellow',
+  'green',
+  'pink',
+  'blue',
+  'orange',
+  'lemon',
+  'lime',
+  'mint',
+  'turquoise',
+  'sky',
+  'lavender',
+  'violet',
+  'raspberry',
+  'peach',
+  'gray',
+] as const;
 export type HighlightColor = (typeof HIGHLIGHT_COLORS)[number];
 
 /** An item on the page in "Edytuj"; same frame as signatures. "Zablokuj": `locked` keeps it in place. */

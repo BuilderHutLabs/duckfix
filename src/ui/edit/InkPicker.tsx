@@ -1,5 +1,5 @@
-import type { InkColor } from '../../model/document';
-import { LINE_MAX, levelFrac, PEN_FRAC } from '../../edit/draw';
+import type { HighlightColor, InkColor } from '../../model/document';
+import { HIGHLIGHT, LINE_MAX, levelFrac, PEN_FRAC } from '../../edit/draw';
 import { INK } from '../../edit/text';
 import { strings } from '../strings';
 
@@ -51,37 +51,86 @@ export const INK_LABEL = (c: InkColor): string =>
     gold: strings.inkGold,
   })[c];
 
-function Dot({ c, on, onPick }: { c: InkColor; on: boolean; onPick(c: InkColor): void }) {
+/** "Zakreślacz": its light colours, by hue. */
+export const HL_PALETTE: readonly HighlightColor[] = [
+  'yellow',
+  'lemon',
+  'lime',
+  'mint',
+  'green',
+  'turquoise',
+  'sky',
+  'blue',
+  'lavender',
+  'violet',
+  'pink',
+  'raspberry',
+  'peach',
+  'orange',
+  'gray',
+];
+
+export const HL_LABEL = (c: HighlightColor): string =>
+  ({
+    yellow: strings.hlYellow,
+    green: strings.hlGreen,
+    pink: strings.hlPink,
+    blue: strings.hlBlue,
+    orange: strings.hlOrange,
+    lemon: strings.hlLemon,
+    lime: strings.hlLime,
+    mint: strings.hlMint,
+    turquoise: strings.hlTurquoise,
+    sky: strings.hlSky,
+    lavender: strings.hlLavender,
+    violet: strings.hlViolet,
+    raspberry: strings.hlRaspberry,
+    peach: strings.hlPeach,
+    gray: strings.hlGray,
+  })[c];
+
+/** A set of colours the row and "Więcej kolorów" pick from: inks or highlighter colours. */
+export interface ColorSet<C extends string> {
+  palette: readonly C[];
+  paint(c: C): string;
+  label(c: C): string;
+}
+export const INK_SET: ColorSet<InkColor> = { palette: PALETTE, paint: (c) => INK[c], label: INK_LABEL };
+export const HL_SET: ColorSet<HighlightColor> = { palette: HL_PALETTE, paint: (c) => HIGHLIGHT[c], label: HL_LABEL };
+
+function Dot<C extends string>({ set, c, on, onPick }: { set: ColorSet<C>; c: C; on: boolean; onPick(c: C): void }) {
   return (
     <button
       type="button"
       className="ink-swatch"
       aria-pressed={on}
-      aria-label={INK_LABEL(c)}
-      style={{ background: INK[c] }}
+      aria-label={set.label(c)}
+      style={{ background: set.paint(c) }}
       onClick={() => onPick(c)}
     />
   );
 }
 
-/** The six inks of the row and a rainbow "+" that opens the rest. */
-export function InkRow({
+/** The colours of the row and a rainbow "+" that opens the rest. */
+export function InkRow<C extends string>({
+  set,
   value,
   row,
   onPick,
   paletteOpen,
   onPalette,
 }: {
-  value: InkColor;
-  row: InkColor[];
-  onPick(c: InkColor): void;
+  set: ColorSet<C>;
+  value: C;
+  row: C[];
+  onPick(c: C): void;
   paletteOpen: boolean;
   onPalette(): void;
 }) {
   return (
     <>
       {row.map((c) => (
-        <Dot key={c} c={c} on={value === c} onPick={onPick} />
+        <Dot key={c} set={set} c={c} on={value === c} onPick={onPick} />
       ))}
       <button type="button" className="ink-more" aria-label={strings.moreColors} aria-expanded={paletteOpen} onClick={onPalette}>
         <span aria-hidden="true">+</span>
@@ -90,13 +139,25 @@ export function InkRow({
   );
 }
 
-/** The inks not in the row (the row shows `shown`), five to a line. */
-export function InkPalette({ value, shown, onPick }: { value: InkColor; shown: InkColor[]; onPick(c: InkColor): void }) {
+/** The colours not in the row (the row shows `shown`), five to a line. */
+export function InkPalette<C extends string>({
+  set,
+  value,
+  shown,
+  onPick,
+}: {
+  set: ColorSet<C>;
+  value: C;
+  shown: C[];
+  onPick(c: C): void;
+}) {
   return (
     <div className="ink-palette">
-      {PALETTE.filter((c) => !shown.includes(c)).map((c) => (
-        <Dot key={c} c={c} on={value === c} onPick={onPick} />
-      ))}
+      {set.palette
+        .filter((c) => !shown.includes(c))
+        .map((c) => (
+          <Dot key={c} set={set} c={c} on={value === c} onPick={onPick} />
+        ))}
     </div>
   );
 }

@@ -1164,6 +1164,13 @@ export function PagePreview({ pageIds, render = renderNow, cache }: Props) {
                         mark={m}
                         onInk={(ink) => changeStyle({ ink })}
                         row={style.row}
+                        hlRow={style.hlRow}
+                        onPaletteHighlight={(highlight) =>
+                          changeStyle({
+                            highlight,
+                            hlRow: swapInRow(style.hlRow, m.kind === 'highlight' ? m.color : style.highlight, highlight),
+                          })
+                        }
                         onPaletteInk={(ink) =>
                           changeStyle({
                             ink,
@@ -1276,6 +1283,10 @@ export function PagePreview({ pageIds, render = renderNow, cache }: Props) {
           onInk={(ink: InkColor) => changeStyle({ ink })}
           row={style.row}
           onPaletteInk={(ink: InkColor) => changeStyle({ ink, row: swapInRow(style.row, style.ink, ink) })}
+          hlRow={style.hlRow}
+          onPaletteHighlight={(highlight: HighlightColor) =>
+            changeStyle({ highlight, hlRow: swapInRow(style.hlRow, style.highlight, highlight) })
+          }
           line={style.line}
           onLine={(line: number) => changeStyle({ line })}
           size={style.size}

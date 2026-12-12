@@ -11,13 +11,16 @@ export interface EditStyle {
   line: number;
   /** The six inks of the row, the person's own: a colour from "Więcej kolorów" takes the chosen one's place. */
   row: InkColor[];
+  /** The five highlighter colours of its row, swapped the same way. */
+  hlRow: HighlightColor[];
 }
 
 export const ROW_SIZE = 6;
 const ROW_DEFAULT: InkColor[] = ['black', 'blue', 'red', 'green', 'orange', 'white'];
+const HL_ROW_DEFAULT: HighlightColor[] = ['yellow', 'green', 'pink', 'blue', 'orange'];
 
 const KEY = storageKey('duckfix-edit-style');
-const DEFAULT: EditStyle = { ink: 'black', size: 2, highlight: 'yellow', line: LINE_DEFAULT, row: ROW_DEFAULT };
+const DEFAULT: EditStyle = { ink: 'black', size: 2, highlight: 'yellow', line: LINE_DEFAULT, row: ROW_DEFAULT, hlRow: HL_ROW_DEFAULT };
 
 const isInk = (c: unknown): c is InkColor => INK_COLORS.includes(c as InkColor);
 
@@ -26,7 +29,7 @@ const isInk = (c: unknown): c is InkColor => INK_COLORS.includes(c as InkColor);
  * before), so the person swaps any of the six for another. Already in the row: nothing moves. The
  * chosen colour not in the row (an older mark's): the fourth place takes it.
  */
-export function swapInRow(row: InkColor[], chosen: InkColor, c: InkColor): InkColor[] {
+export function swapInRow<C extends string>(row: C[], chosen: C, c: C): C[] {
   if (row.includes(c)) return row;
   const at = row.indexOf(chosen);
   return row.map((r, i) => (i === (at < 0 ? 3 : at) ? c : r));
@@ -44,6 +47,14 @@ function rowOf(v: Partial<EditStyle> & { recent?: unknown }): InkColor[] {
   return ROW_DEFAULT;
 }
 
+/** A saved highlighter row, if it is five different highlighter colours. */
+function hlRowOf(v: unknown): HighlightColor[] {
+  const ok = (c: unknown) => HIGHLIGHT_COLORS.includes(c as HighlightColor);
+  return Array.isArray(v) && v.length === HL_ROW_DEFAULT.length && v.every(ok) && new Set(v).size === v.length
+    ? (v as HighlightColor[])
+    : HL_ROW_DEFAULT;
+}
+
 /** Colour, size and thickness of new marks, remembered on this phone. */
 export function loadEditStyle(): EditStyle {
   try {
@@ -55,6 +66,7 @@ export function loadEditStyle(): EditStyle {
       highlight: HIGHLIGHT_COLORS.includes(v?.highlight as HighlightColor) ? (v!.highlight as HighlightColor) : 'yellow',
       line: Number.isInteger(line) && line >= 1 && line <= LINE_MAX ? line : LINE_DEFAULT,
       row: rowOf(v ?? {}),
+      hlRow: hlRowOf(v?.hlRow),
     };
   } catch {
     return DEFAULT;

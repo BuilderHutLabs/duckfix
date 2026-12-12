@@ -419,6 +419,34 @@ describe('Edytuj: tekst, ✓/✗, data', () => {
     expect(marks(store)[0]).toMatchObject({ kind: 'check', color: 'teal' });
   });
 
+  it('Zakreśl and Ręcznie: a "+" with light highlighter colours; the one picked takes the chosen one’s place', () => {
+    const store = openPreview();
+    fireEvent.click(screen.getByRole('button', { name: strings.edit }));
+    openGroup(strings.toolHighlight);
+    fireEvent.click(screen.getByRole('button', { name: strings.toolHlFree }));
+    const row = () => document.querySelector('.edit-style') as HTMLElement;
+    const labels = () =>
+      within(row())
+        .getAllByRole('button')
+        .filter((b) => b.classList.contains('ink-swatch'))
+        .map((b) => b.getAttribute('aria-label'));
+    expect(labels()).toEqual([strings.hlYellow, strings.hlGreen, strings.hlPink, strings.hlBlue, strings.hlOrange]);
+    fireEvent.click(within(row()).getByRole('button', { name: strings.hlPink }));
+    fireEvent.click(screen.getByRole('button', { name: strings.moreColors }));
+    const palette = screen.getByRole('group', { name: strings.moreColors });
+    const offered = within(palette)
+      .getAllByRole('button')
+      .map((b) => b.getAttribute('aria-label'));
+    expect(offered).toHaveLength(10); // fifteen less the five in the row
+    expect(offered).not.toContain(strings.inkNavy); // no dark inks
+    fireEvent.click(within(palette).getByRole('button', { name: strings.hlMint }));
+    expect(labels()).toEqual([strings.hlYellow, strings.hlGreen, strings.hlMint, strings.hlBlue, strings.hlOrange]);
+    fireEvent.pointerDown(layer(), { clientX: 100, clientY: 100, pointerId: 1 });
+    fireEvent.pointerMove(layer(), { clientX: 300, clientY: 110, pointerId: 1 });
+    fireEvent.pointerUp(layer(), { clientX: 300, clientY: 110, pointerId: 1 });
+    expect(marks(store)[0]).toMatchObject({ kind: 'highlight', color: 'mint' });
+  });
+
   it('Krzyżyk puts a cross', () => {
     const store = openPreview();
     startTool(strings.toolCross);

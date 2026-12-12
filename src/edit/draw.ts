@@ -7,6 +7,16 @@ export const HIGHLIGHT: Record<HighlightColor, string> = {
   pink: '#ff6fae',
   blue: '#4fc3f7',
   orange: '#ffa726',
+  lemon: '#fff176',
+  lime: '#c6ff00',
+  mint: '#64ffda',
+  turquoise: '#26c6da',
+  sky: '#81d4fa',
+  lavender: '#b39ddb',
+  violet: '#b388ff',
+  raspberry: '#ff4081',
+  peach: '#ffab91',
+  gray: '#bdbdbd',
 };
 export const HIGHLIGHT_ALPHA = 0.35;
 /** Line widths as fractions of the page width. */

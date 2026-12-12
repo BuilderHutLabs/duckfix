@@ -1,19 +1,16 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { pullDownToClose } from './pullDown';
 import { useBackLayer } from '../backStack';
-import { HIGHLIGHT_COLORS, type HighlightColor, type InkColor } from '../../model/document';
-import { HIGHLIGHT } from '../../edit/draw';
+import type { HighlightColor, InkColor } from '../../model/document';
 import type { MarkSize } from '../../edit/text';
 import { LINE_MAX } from '../../edit/draw';
 import { strings } from '../strings';
 import { Icon, type IconName } from './icons';
-import { InkPalette, InkRow, LineButton, LineSlider } from './InkPicker';
+import { HL_SET, INK_SET, InkPalette, InkRow, LineButton, LineSlider } from './InkPicker';
 import { PLACE_TOOLS, LINE_TOOLS, type CoverColor, type EditTool, type PlaceTool } from './MarkLayer';
 
-export { INK_LABEL } from './InkPicker';
+export { HL_LABEL, INK_LABEL } from './InkPicker';
 export const SIZE_LABEL = (s: MarkSize) => (s === 1 ? strings.sizeSmall : s === 2 ? strings.sizeMedium : strings.sizeLarge);
-export const HL_LABEL = (c: HighlightColor) =>
-  ({ yellow: strings.hlYellow, green: strings.hlGreen, pink: strings.hlPink, blue: strings.hlBlue, orange: strings.hlOrange })[c];
 const COVER_PAINT = { black: '#000000', white: '#ffffff' } as const;
 const COVER_LABEL = (c: CoverColor) => (c === 'black' ? strings.coverBlack : strings.coverWhite);
 
@@ -146,6 +143,8 @@ export function EditTools({
   onInk,
   row,
   onPaletteInk,
+  hlRow,
+  onPaletteHighlight,
   line,
   onLine,
   size,
@@ -177,6 +176,9 @@ export function EditTools({
   row: InkColor[];
   /** A colour from "Więcej kolorów": it takes the chosen one's place in the row. */
   onPaletteInk(c: InkColor): void;
+  /** The five colours of the highlighter's row, and a palette colour taking the chosen one's place. */
+  hlRow: HighlightColor[];
+  onPaletteHighlight(c: HighlightColor): void;
   /** "Grubość" of new lines, 1–12. */
   line: number;
   onLine(level: number): void;
@@ -321,6 +323,8 @@ export function EditTools({
   if (tool) last.current[groupOf(tool)] = tool;
   const active = tool ? GROUPS.find((g) => g.id === groupOf(tool))! : null;
   const placing = PLACE_TOOLS.includes(tool as PlaceTool);
+  /** Zakreśl and Ręcznie: the highlighter's own colours. */
+  const marking = tool === 'highlight' || tool === 'textHighlight';
   const lined = LINE_TOOLS.includes(tool as (typeof LINE_TOOLS)[number]);
 
   const pickGroup = (g: (typeof GROUPS)[number]) => {
@@ -356,14 +360,27 @@ export function EditTools({
               <span>{card === 'colors' ? strings.moreColorsHint : strings.lineWidthValue(line, LINE_MAX)}</span>
             </p>
             {card === 'colors' ? (
-              <InkPalette
-                value={ink}
-                shown={row}
-                onPick={(c) => {
-                  onPaletteInk(c);
-                  setCard(null);
-                }}
-              />
+              marking ? (
+                <InkPalette
+                  set={HL_SET}
+                  value={highlight}
+                  shown={hlRow}
+                  onPick={(c) => {
+                    onPaletteHighlight(c);
+                    setCard(null);
+                  }}
+                />
+              ) : (
+                <InkPalette
+                  set={INK_SET}
+                  value={ink}
+                  shown={row}
+                  onPick={(c) => {
+                    onPaletteInk(c);
+                    setCard(null);
+                  }}
+                />
+              )
             ) : (
               <>
                 <LineSlider level={line} ink={ink} onPick={onLine} />
@@ -493,9 +510,23 @@ export function EditTools({
                   onPick={onCoverColor}
                 />
               ) : tool === 'highlight' || tool === 'textHighlight' ? (
-                <Swatches colors={HIGHLIGHT_COLORS} value={highlight} paint={HIGHLIGHT} label={HL_LABEL} onPick={onHighlight} />
+                <InkRow
+                  set={HL_SET}
+                  value={highlight}
+                  row={hlRow}
+                  onPick={onHighlight}
+                  paletteOpen={card === 'colors'}
+                  onPalette={() => toggleCard('colors')}
+                />
               ) : (
-                <InkRow value={ink} row={row} onPick={onInk} paletteOpen={card === 'colors'} onPalette={() => toggleCard('colors')} />
+                <InkRow
+                  set={INK_SET}
+                  value={ink}
+                  row={row}
+                  onPick={onInk}
+                  paletteOpen={card === 'colors'}
+                  onPalette={() => toggleCard('colors')}
+                />
               )}
               {placing && (
                 <>
