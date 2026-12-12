@@ -78,7 +78,7 @@ import { isoDay } from '../edit/stamps';
 import { QuickInsert, quickText } from './edit/QuickInsert';
 import type { QuickItem } from '../edit/quick';
 import { MarkTextSheet } from './edit/MarkTextSheet';
-import { loadEditStyle, rememberInk, saveEditStyle, type EditStyle } from './edit/style';
+import { loadEditStyle, saveEditStyle, swapInRow, type EditStyle } from './edit/style';
 import { FONT_FRAC, TICK_FRAC, newTextBox, textFont, tickBox, todayText, type MarkSize } from '../edit/text';
 import { currentLanguage } from '../i18n';
 import type { Box, HighlightColor, InkColor, Mark, Stamp } from '../model/document';
@@ -605,7 +605,7 @@ export function PagePreview({ pageIds, render = renderNow, cache }: Props) {
   const selected = page.marks?.find((m) => m.id === selectedId);
 
   const changeStyle = (next: Partial<EditStyle>) => {
-    const s = { ...style, ...next, ...(next.ink ? { recent: rememberInk(style.recent, next.ink) } : {}) };
+    const s = { ...style, ...next };
     setStyle(s);
     saveEditStyle(s);
     // a selected text or tick takes the new colour / size at once
@@ -1163,7 +1163,13 @@ export function PagePreview({ pageIds, render = renderNow, cache }: Props) {
                       <MarkBubble
                         mark={m}
                         onInk={(ink) => changeStyle({ ink })}
-                        recent={style.recent}
+                        row={style.row}
+                        onPaletteInk={(ink) =>
+                          changeStyle({
+                            ink,
+                            row: swapInRow(style.row, 'color' in m && typeof m.color === 'string' ? (m.color as InkColor) : style.ink, ink),
+                          })
+                        }
                         onLine={(line) => changeStyle({ line })}
                         onHighlight={(highlight) => changeStyle({ highlight })}
                         onCover={(c) => {
@@ -1268,7 +1274,8 @@ export function PagePreview({ pageIds, render = renderNow, cache }: Props) {
           onCoverColor={setCoverColor}
           ink={style.ink}
           onInk={(ink: InkColor) => changeStyle({ ink })}
-          recent={style.recent}
+          row={style.row}
+          onPaletteInk={(ink: InkColor) => changeStyle({ ink, row: swapInRow(style.row, style.ink, ink) })}
           line={style.line}
           onLine={(line: number) => changeStyle({ line })}
           size={style.size}

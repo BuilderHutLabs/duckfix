@@ -2,7 +2,6 @@ import type { InkColor } from '../../model/document';
 import { LINE_MAX, levelFrac, PEN_FRAC } from '../../edit/draw';
 import { INK } from '../../edit/text';
 import { strings } from '../strings';
-import { FIXED_INKS } from './style';
 
 /** "Więcej kolorów": the whole palette, by hue (greys, blues and greens, warm, then the rest). */
 export const PALETTE: readonly InkColor[] = [
@@ -52,12 +51,6 @@ export const INK_LABEL = (c: InkColor): string =>
     gold: strings.inkGold,
   })[c];
 
-/** The inks in the row: black, blue, red, the two used last (the chosen one among them), white. */
-export function rowInks(value: InkColor, recent: InkColor[]): InkColor[] {
-  const own = [...FIXED_INKS, 'white'].includes(value) || recent.includes(value) ? recent : [value, ...recent];
-  return [...FIXED_INKS, ...own.slice(0, 2), 'white'];
-}
-
 function Dot({ c, on, onPick }: { c: InkColor; on: boolean; onPick(c: InkColor): void }) {
   return (
     <button
@@ -71,23 +64,23 @@ function Dot({ c, on, onPick }: { c: InkColor; on: boolean; onPick(c: InkColor):
   );
 }
 
-/** Seven dots and a rainbow "+" that opens the whole palette. */
+/** The six inks of the row and a rainbow "+" that opens the rest. */
 export function InkRow({
   value,
-  recent,
+  row,
   onPick,
   paletteOpen,
   onPalette,
 }: {
   value: InkColor;
-  recent: InkColor[];
+  row: InkColor[];
   onPick(c: InkColor): void;
   paletteOpen: boolean;
   onPalette(): void;
 }) {
   return (
     <>
-      {rowInks(value, recent).map((c) => (
+      {row.map((c) => (
         <Dot key={c} c={c} on={value === c} onPick={onPick} />
       ))}
       <button type="button" className="ink-more" aria-label={strings.moreColors} aria-expanded={paletteOpen} onClick={onPalette}>
@@ -119,11 +112,12 @@ export function LineSample({ level, color = 'currentColor', width = 28 }: { leve
   );
 }
 
-/** "Grubość" in the panel: the line as it is now; a tap opens the slider. */
-export function LineButton({ level, open, onClick }: { level: number; open: boolean; onClick(): void }) {
+/** "Grubość" in the panel: the line as it is now, in the chosen ink; a tap opens the slider. */
+export function LineButton({ level, ink, open, onClick }: { level: number; ink: InkColor; open: boolean; onClick(): void }) {
+  // white ink on the light button: a soft grey line, so it still shows
   return (
     <button type="button" className="line-button" aria-label={strings.lineWidth} aria-expanded={open} onClick={onClick}>
-      <LineSample level={level} width={24} />
+      <LineSample level={level} width={24} color={ink === 'white' ? '#c9bca8' : INK[ink]} />
       <span aria-hidden="true">{level}</span>
     </button>
   );

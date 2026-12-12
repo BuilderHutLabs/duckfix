@@ -4,7 +4,7 @@ import { HIGHLIGHT, lineLevel } from '../../edit/draw';
 import { INK, TICK_FRAC, type MarkSize } from '../../edit/text';
 import { strings } from '../strings';
 import { HL_LABEL, SizePicker, Swatches } from './EditTools';
-import { InkPalette, InkRow, LineSample, LineSlider, rowInks } from './InkPicker';
+import { InkPalette, InkRow, LineSample, LineSlider } from './InkPicker';
 import { Icon, type IconName } from './icons';
 
 const COVER_PAINT = { black: '#000000', white: '#ffffff' } as const;
@@ -53,7 +53,8 @@ export function BubbleButton({
 export function MarkBubble({
   mark,
   onInk,
-  recent,
+  row,
+  onPaletteInk,
   onLine,
   onHighlight,
   onCover,
@@ -69,8 +70,10 @@ export function MarkBubble({
 }: {
   mark: Mark;
   onInk(c: InkColor): void;
-  /** The two inks used last (in the row of colours). */
-  recent: InkColor[];
+  /** The six inks of the row. */
+  row: InkColor[];
+  /** A colour from "Więcej kolorów": it takes the place of the mark's colour in the row. */
+  onPaletteInk(c: InkColor): void;
   /** "Grubość" of a line, arrow or shape: 1–12. */
   onLine(level: number): void;
   onHighlight(c: HighlightColor): void;
@@ -119,7 +122,7 @@ export function MarkBubble({
                 <div className="bubble-ink-row">
                   <InkRow
                     value={mark.color as InkColor}
-                    recent={recent}
+                    row={row}
                     onPick={onInk}
                     paletteOpen={palette}
                     onPalette={() => setPalette(!palette)}
@@ -128,9 +131,9 @@ export function MarkBubble({
                 {palette && (
                   <InkPalette
                     value={mark.color as InkColor}
-                    shown={rowInks(mark.color as InkColor, recent)}
+                    shown={row}
                     onPick={(c) => {
-                      onInk(c);
+                      onPaletteInk(c);
                       setPalette(false);
                     }}
                   />

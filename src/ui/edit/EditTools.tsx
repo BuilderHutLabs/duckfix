@@ -7,7 +7,7 @@ import type { MarkSize } from '../../edit/text';
 import { LINE_MAX } from '../../edit/draw';
 import { strings } from '../strings';
 import { Icon, type IconName } from './icons';
-import { InkPalette, InkRow, LineButton, LineSlider, rowInks } from './InkPicker';
+import { InkPalette, InkRow, LineButton, LineSlider } from './InkPicker';
 import { PLACE_TOOLS, LINE_TOOLS, type CoverColor, type EditTool, type PlaceTool } from './MarkLayer';
 
 export { INK_LABEL } from './InkPicker';
@@ -144,7 +144,8 @@ export function EditTools({
   onCoverColor,
   ink,
   onInk,
-  recent,
+  row,
+  onPaletteInk,
   line,
   onLine,
   size,
@@ -172,8 +173,10 @@ export function EditTools({
   onCoverColor(c: CoverColor): void;
   ink: InkColor;
   onInk(c: InkColor): void;
-  /** The two inks used last (shown in the row of colours). */
-  recent: InkColor[];
+  /** The six inks of the row. */
+  row: InkColor[];
+  /** A colour from "Więcej kolorów": it takes the chosen one's place in the row. */
+  onPaletteInk(c: InkColor): void;
   /** "Grubość" of new lines, 1–12. */
   line: number;
   onLine(level: number): void;
@@ -355,9 +358,9 @@ export function EditTools({
             {card === 'colors' ? (
               <InkPalette
                 value={ink}
-                shown={rowInks(ink, recent)}
+                shown={row}
                 onPick={(c) => {
-                  onInk(c);
+                  onPaletteInk(c);
                   setCard(null);
                 }}
               />
@@ -492,7 +495,7 @@ export function EditTools({
               ) : tool === 'highlight' || tool === 'textHighlight' ? (
                 <Swatches colors={HIGHLIGHT_COLORS} value={highlight} paint={HIGHLIGHT} label={HL_LABEL} onPick={onHighlight} />
               ) : (
-                <InkRow value={ink} recent={recent} onPick={onInk} paletteOpen={card === 'colors'} onPalette={() => toggleCard('colors')} />
+                <InkRow value={ink} row={row} onPick={onInk} paletteOpen={card === 'colors'} onPalette={() => toggleCard('colors')} />
               )}
               {placing && (
                 <>
@@ -503,7 +506,7 @@ export function EditTools({
               {lined && (
                 <>
                   <span className="edit-sep" aria-hidden="true" />
-                  <LineButton level={line} open={card === 'line'} onClick={() => toggleCard('line')} />
+                  <LineButton level={line} ink={ink} open={card === 'line'} onClick={() => toggleCard('line')} />
                 </>
               )}
             </div>

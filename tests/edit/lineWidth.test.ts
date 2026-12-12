@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { HEAD_FRAC, LINE_DEFAULT, LINE_MAX, PEN_FRAC, headFrac, lineFrac, lineLevel, penFrac } from '../../src/edit/draw';
+import { HEAD_FRAC, LINE_DEFAULT, LINE_MAX, PEN_FRAC, arrowShaftEnd, headFrac, lineFrac, lineLevel, penFrac } from '../../src/edit/draw';
 import { INK } from '../../src/edit/text';
 import { INK_COLORS, type Mark } from '../../src/model/document';
-import { loadEditStyle, rememberInk, saveEditStyle } from '../../src/ui/edit/style';
+import { loadEditStyle, saveEditStyle, swapInRow } from '../../src/ui/edit/style';
 
 const pen = (extra: Partial<Extract<Mark, { kind: 'pen' }>> = {}): Mark => ({
   id: 'p',
@@ -41,6 +41,18 @@ describe('line thickness 1 to 12', () => {
     expect(last).toBeLessThanOrEqual(PEN_FRAC * 6);
   });
 
+  it('a thick arrow: the line stops inside the head, so it never shows past the tip', () => {
+    for (const lw of [1, 3, 8, 12]) {
+      const m = shape('arrow', lw);
+      const size = headFrac(m) * 1000;
+      const half = (lineFrac(m) * 1000) / 2;
+      // pointing straight up, 500 px long
+      const [, ey] = arrowShaftEnd(100, 600, 100, 100, size, half);
+      expect(ey - half).toBeGreaterThan(100 + 1); // the round end stays below the tip
+      expect(ey).toBeLessThan(100 + size); // and reaches into the head (no gap)
+    }
+  });
+
   it('an arrow head grows with a thick line, never below today’s size', () => {
     expect(headFrac(shape('arrow'))).toBe(HEAD_FRAC);
     expect(headFrac(shape('arrow', LINE_MAX))).toBeGreaterThan(HEAD_FRAC * 2);
@@ -56,27 +68,31 @@ describe('20 ink colours', () => {
 });
 
 describe('the edit style on this phone', () => {
-  it('remembers a line thickness and the two inks used last', () => {
+  it('remembers a line thickness and an own row of six inks', () => {
     localStorage.clear();
     const s = loadEditStyle();
     expect(s.line).toBe(LINE_DEFAULT);
-    expect(s.recent).toEqual(['green', 'orange']);
-    saveEditStyle({ ...s, line: 8, recent: rememberInk(s.recent, 'teal') });
-    expect(loadEditStyle()).toMatchObject({ line: 8, recent: ['teal', 'green'] });
+    expect(s.row).toEqual(['black', 'blue', 'red', 'green', 'orange', 'white']);
+    saveEditStyle({ ...s, line: 8, row: swapInRow(s.row, 'blue', 'teal') });
+    expect(loadEditStyle()).toMatchObject({ line: 8, row: ['black', 'teal', 'red', 'green', 'orange', 'white'] });
   });
 
-  it('black, blue, red and white always stay in the row, so they are not remembered', () => {
-    expect(rememberInk(['green', 'orange'], 'red')).toEqual(['green', 'orange']);
-    // a colour already in the row stays where it is: the dots never jump under the finger
-    expect(rememberInk(['green', 'orange'], 'orange')).toEqual(['green', 'orange']);
-    // a new one from the palette comes first, the older of the two goes
-    expect(rememberInk(['green', 'orange'], 'teal')).toEqual(['teal', 'green']);
+  it('a colour from the palette takes the place of the chosen one, any of the six', () => {
+    const row = ['black', 'blue', 'red', 'green', 'orange', 'white'] as const;
+    expect(swapInRow([...row], 'black', 'navy')).toEqual(['navy', 'blue', 'red', 'green', 'orange', 'white']);
+    expect(swapInRow([...row], 'white', 'gold')).toEqual(['black', 'blue', 'red', 'green', 'orange', 'gold']);
+    // already in the row: nothing moves
+    expect(swapInRow([...row], 'black', 'red')).toEqual([...row]);
+    // the chosen colour is not in the row (an older mark): the fourth place takes it
+    expect(swapInRow([...row], 'purple', 'teal')).toEqual(['black', 'blue', 'red', 'teal', 'orange', 'white']);
   });
 
-  it('a broken or old saved style falls back safely', () => {
+  it('a broken or older saved style falls back safely (the old "last two" become the row)', () => {
     localStorage.clear();
-    localStorage.setItem(Object.keys(localStorage)[0] ?? 'x', 'y');
-    saveEditStyle({ ink: 'black', size: 2, highlight: 'yellow', line: 99, recent: ['nope' as never, 'navy'] });
-    expect(loadEditStyle()).toMatchObject({ line: LINE_DEFAULT, recent: ['navy', 'green'] });
+    saveEditStyle({ ink: 'black', size: 2, highlight: 'yellow', line: 99, row: ['nope' as never] });
+    expect(loadEditStyle()).toMatchObject({ line: LINE_DEFAULT, row: ['black', 'blue', 'red', 'green', 'orange', 'white'] });
+    const key = Object.keys(localStorage).find((k) => k.includes('edit-style'))!;
+    localStorage.setItem(key, JSON.stringify({ ink: 'teal', recent: ['teal', 'navy'] }));
+    expect(loadEditStyle()).toMatchObject({ ink: 'teal', row: ['black', 'blue', 'red', 'teal', 'navy', 'white'] });
   });
 });

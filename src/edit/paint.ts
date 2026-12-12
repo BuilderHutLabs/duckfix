@@ -1,7 +1,7 @@
 import type { Box, Mark, Page, Stamp } from '../model/document';
 import { stampsOver, stampsUnder } from './layers';
 import { CROSS_PATH, INK, LINE_HEIGHT, TICK_PATH, fontFrac, textFont } from './text';
-import { HIGHLIGHT, HIGHLIGHT_ALPHA, HIGHLIGHT_FRAC, arrowHead, headFrac, lineFrac } from './draw';
+import { HIGHLIGHT, HIGHLIGHT_ALPHA, HIGHLIGHT_FRAC, arrowHead, arrowShaftEnd, headFrac, lineFrac } from './draw';
 
 /** Pixel rectangle of a crop on a w×h canvas: whole pixels, inside the canvas, at least 1×1. */
 export function cropRect(crop: Box | undefined, w: number, h: number): { x: number; y: number; w: number; h: number } {
@@ -113,11 +113,13 @@ function paintMark(ctx: CanvasRenderingContext2D, m: Mark, w: number, h: number)
           y0 = m.y * h,
           x1 = (m.x + m.w) * w,
           y1 = (m.y + m.h) * h;
+        const size = headFrac(m) * w;
+        const [ex, ey] = arrowShaftEnd(x0, y0, x1, y1, size, (lineFrac(m) * w) / 2);
         ctx.beginPath();
         ctx.moveTo(x0, y0);
-        ctx.lineTo(x1, y1);
+        ctx.lineTo(ex, ey);
         ctx.stroke();
-        const [tip, a, b] = arrowHead(x0, y0, x1, y1, headFrac(m) * w);
+        const [tip, a, b] = arrowHead(x0, y0, x1, y1, size);
         ctx.beginPath();
         ctx.moveTo(tip[0], tip[1]);
         ctx.lineTo(a[0], a[1]);

@@ -84,6 +84,17 @@ export function arrowHead(x0: number, y0: number, x1: number, y1: number, size: 
   ];
 }
 
+/**
+ * Where an arrow's line ends: inside the head, far enough from the tip that its round end (radius
+ * `half`) stays within the head's sides, so a thick line never shows past the tip.
+ */
+export function arrowShaftEnd(x0: number, y0: number, x1: number, y1: number, size: number, half: number): [number, number] {
+  const len = Math.hypot(x1 - x0, y1 - y0);
+  if (!len) return [x1, y1];
+  const back = Math.min(len, Math.min(size * 0.9, Math.max(size * 0.5, half / Math.sin(Math.PI / 7) + half * 0.2)));
+  return [x1 - ((x1 - x0) / len) * back, y1 - ((y1 - y0) / len) * back];
+}
+
 /** Bounding box of a stroke (fractions). */
 export function strokeBox(points: number[]): { x: number; y: number; w: number; h: number } {
   let x0 = Infinity,

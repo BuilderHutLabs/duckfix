@@ -386,7 +386,7 @@ describe('Edytuj: tekst, ✓/✗, data', () => {
     expect(JSON.parse(localStorage.getItem(Object.keys(localStorage).find((k) => k.includes('edit-style'))!)!).ink).toBe('purple');
   });
 
-  it('"Więcej kolorów": the inks not in the row; the one picked comes into the row, the card closes', () => {
+  it('"Więcej kolorów": the inks not in the row; the one picked takes the place of the chosen one', () => {
     const store = openPreview();
     startTool(strings.toolTick);
     const row = () => document.querySelector('.edit-style') as HTMLElement;
@@ -410,11 +410,11 @@ describe('Edytuj: tekst, ✓/✗, data', () => {
       .map((b) => b.getAttribute('aria-label'));
     expect(offered).toHaveLength(14);
     for (const c of labels()) expect(offered).not.toContain(c);
+    // orange is chosen: teal from the palette takes its place
     fireEvent.click(within(palette).getByRole('button', { name: strings.inkTeal }));
     expect(screen.queryByRole('group', { name: strings.moreColors })).toBeNull();
-    const teal = within(row()).getByRole('button', { name: strings.inkTeal });
-    expect(teal.getAttribute('aria-pressed')).toBe('true');
-    expect(within(row()).queryByRole('button', { name: strings.inkOrange })).toBeNull(); // the oldest of the two last-used goes
+    expect(labels()).toEqual([strings.inkBlack, strings.inkBlue, strings.inkRed, strings.inkGreen, strings.inkTeal, strings.inkWhite]);
+    expect(within(row()).getByRole('button', { name: strings.inkTeal }).getAttribute('aria-pressed')).toBe('true');
     tap(layer(), 250, 350);
     expect(marks(store)[0]).toMatchObject({ kind: 'check', color: 'teal' });
   });
@@ -854,6 +854,9 @@ describe('Edytuj: gumka, grubość, na wszystkie strony, podpis, powiększanie',
     fireEvent.click(screen.getByRole('button', { name: strings.edit }));
     openGroup(strings.toolShapes);
     fireEvent.click(screen.getByRole('button', { name: strings.toolRect }));
+    // the line on the thickness button is in the chosen ink
+    fireEvent.click(screen.getByRole('button', { name: strings.inkRed }));
+    expect(screen.getByRole('button', { name: strings.lineWidth }).querySelector('line')!.getAttribute('stroke')).toBe('#c62828');
     fireEvent.click(screen.getByRole('button', { name: strings.lineWidth }));
     fireEvent.change(screen.getByRole('slider', { name: strings.lineWidth }), { target: { value: '7' } });
     drag(layer(), [

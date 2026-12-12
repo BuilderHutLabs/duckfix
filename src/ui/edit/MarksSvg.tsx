@@ -1,6 +1,6 @@
 import type { Box, Mark } from '../../model/document';
 import { CROSS_PATH, INK, LINE_HEIGHT, TEXT_FONTS, TICK_PATH, fontFrac } from '../../edit/text';
-import { HIGHLIGHT, HIGHLIGHT_ALPHA, HIGHLIGHT_FRAC, arrowHead, headFrac, lineFrac } from '../../edit/draw';
+import { HIGHLIGHT, HIGHLIGHT_ALPHA, HIGHLIGHT_FRAC, arrowHead, arrowShaftEnd, headFrac, lineFrac } from '../../edit/draw';
 
 const COVER_FILL = { black: '#000', white: '#fff' } as const;
 type BoxMark = Extract<Mark, Box>;
@@ -131,12 +131,16 @@ export function Marks({ marks, pageW, pageH }: { marks: Mark[] | undefined; page
           }
           if (m.kind === 'arrow') {
             // the head is shaped in screen pixels, so it is not stretched by the page's proportions
-            const head = arrowHead(m.x * pageW, m.y * pageH, (m.x + m.w) * pageW, (m.y + m.h) * pageH, headFrac(m) * pageW)
+            const [x0, y0, x1, y1] = [m.x * pageW, m.y * pageH, (m.x + m.w) * pageW, (m.y + m.h) * pageH];
+            const size = headFrac(m) * pageW;
+            const head = arrowHead(x0, y0, x1, y1, size)
               .map(([x, y]) => `${x / pageW},${y / pageH}`)
               .join(' ');
+            // the line stops inside the head: a thick one never shows past the tip
+            const [ex, ey] = arrowShaftEnd(x0, y0, x1, y1, size, pen(m) / 2);
             return (
               <g key={m.id} data-kind="arrow">
-                <line x1={m.x} y1={m.y} x2={m.x + m.w} y2={m.y + m.h} stroke={INK[m.color]} strokeWidth={pen(m)} {...line} />
+                <line x1={m.x} y1={m.y} x2={ex / pageW} y2={ey / pageH} stroke={INK[m.color]} strokeWidth={pen(m)} {...line} />
                 <polygon points={head} fill={INK[m.color]} />
               </g>
             );

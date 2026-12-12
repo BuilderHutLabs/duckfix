@@ -59,7 +59,7 @@ describe('painting drawings for the saved page', () => {
     expect(ctx.strokeStyle).toBe(HIGHLIGHT.yellow);
   });
 
-  it('rectangle and ellipse are outlines; an arrow is a line with a filled head at its end', () => {
+  it('rectangle and ellipse are outlines; an arrow is a line ending inside a filled head at its end', () => {
     const ctx = fakeCtx();
     const marks: Mark[] = [
       { id: 'r', kind: 'rect', color: 'red', x: 0.1, y: 0.1, w: 0.2, h: 0.1 },
@@ -70,8 +70,14 @@ describe('painting drawings for the saved page', () => {
     expect(ctx.calls).toContainEqual(['strokeRect', [100, 200, 200, 200]]);
     expect(ctx.calls.find(([f]) => f === 'ellipse')![1].slice(0, 4)).toEqual([600, 1100, 100, 100]);
     expect(ctx.calls).toContainEqual(['moveTo', [800, 1600]]);
-    const end = ctx.calls.find(([f, a]) => f === 'lineTo' && Math.abs((a[0] as number) - 500) < 1e-6)!;
-    expect(end[1][1]).toBeCloseTo(1200);
+    // the head starts at the tip; the line stops inside the head, short of the tip
+    const tip = ctx.calls.filter(([f]) => f === 'moveTo')[1][1] as number[];
+    expect(tip[0]).toBeCloseTo(500);
+    expect(tip[1]).toBeCloseTo(1200);
+    const [, [ex, ey]] = ctx.calls.find(([f]) => f === 'lineTo')! as [string, number[]];
+    expect(ex).toBeGreaterThan(500);
+    expect(ey).toBeGreaterThan(1200);
+    expect(Math.hypot(ex - 500, ey - 1200)).toBeLessThan(30); // within the head (30 px long here)
     expect(ctx.calls.filter(([f]) => f === 'fill')).toHaveLength(1);
   });
 

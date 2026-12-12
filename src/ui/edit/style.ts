@@ -9,43 +9,52 @@ export interface EditStyle {
   highlight: HighlightColor;
   /** "Grubość" of new lines (Pióro, shapes, Skreśl, Kółko, Zetka): 1–12. */
   line: number;
-  /** The two inks picked last from "Więcej kolorów", shown in the row after black, blue and red. */
-  recent: InkColor[];
+  /** The six inks of the row, the person's own: a colour from "Więcej kolorów" takes the chosen one's place. */
+  row: InkColor[];
 }
 
-/** Always in the row of colours: the usual pen inks, and white (to write on a dark page). */
-export const FIXED_INKS: readonly InkColor[] = ['black', 'blue', 'red'];
-const ALWAYS: readonly InkColor[] = [...FIXED_INKS, 'white'];
-const RECENT_DEFAULT: InkColor[] = ['green', 'orange'];
+export const ROW_SIZE = 6;
+const ROW_DEFAULT: InkColor[] = ['black', 'blue', 'red', 'green', 'orange', 'white'];
 
 const KEY = storageKey('duckfix-edit-style');
-const DEFAULT: EditStyle = { ink: 'black', size: 2, highlight: 'yellow', line: LINE_DEFAULT, recent: RECENT_DEFAULT };
+const DEFAULT: EditStyle = { ink: 'black', size: 2, highlight: 'yellow', line: LINE_DEFAULT, row: ROW_DEFAULT };
 
 const isInk = (c: unknown): c is InkColor => INK_COLORS.includes(c as InkColor);
 
 /**
- * The two last-used inks after picking `c`. A colour already in the row stays where it is (the dots never
- * jump under the finger); a new one from the palette comes first and the older of the two goes. Black,
- * blue, red and white are always in the row.
+ * The row after picking `c` from "Więcej kolorów": it takes the place of `chosen` (the colour picked
+ * before), so the person swaps any of the six for another. Already in the row: nothing moves. The
+ * chosen colour not in the row (an older mark's): the fourth place takes it.
  */
-export function rememberInk(recent: InkColor[], c: InkColor): InkColor[] {
-  if (ALWAYS.includes(c) || recent.includes(c)) return recent;
-  return [c, ...recent.filter((r) => r !== c)].slice(0, 2);
+export function swapInRow(row: InkColor[], chosen: InkColor, c: InkColor): InkColor[] {
+  if (row.includes(c)) return row;
+  const at = row.indexOf(chosen);
+  return row.map((r, i) => (i === (at < 0 ? 3 : at) ? c : r));
+}
+
+/** A saved row, if it is six different inks; an older style's two last-used inks fill places 4 and 5. */
+function rowOf(v: Partial<EditStyle> & { recent?: unknown }): InkColor[] {
+  const row = Array.isArray(v.row) ? v.row : null;
+  if (row && row.length === ROW_SIZE && row.every(isInk) && new Set(row).size === ROW_SIZE) return row;
+  const recent = (Array.isArray(v.recent) ? v.recent : []).filter((c) => isInk(c) && !ROW_DEFAULT.slice(0, 3).includes(c) && c !== 'white');
+  if (recent.length) {
+    const two = [...new Set([...recent, 'green', 'orange'] as InkColor[])].slice(0, 2);
+    return ['black', 'blue', 'red', ...two, 'white'];
+  }
+  return ROW_DEFAULT;
 }
 
 /** Colour, size and thickness of new marks, remembered on this phone. */
 export function loadEditStyle(): EditStyle {
   try {
-    const v = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Partial<EditStyle> | null;
-    const kept = (Array.isArray(v?.recent) ? v.recent : []).filter((c) => isInk(c) && !ALWAYS.includes(c));
-    const recent = [...new Set([...kept, ...RECENT_DEFAULT])].slice(0, 2);
+    const v = JSON.parse(localStorage.getItem(KEY) ?? 'null') as (Partial<EditStyle> & { recent?: unknown }) | null;
     const line = Number(v?.line);
     return {
       ink: isInk(v?.ink) ? v!.ink : 'black',
       size: v?.size === 1 || v?.size === 3 ? v.size : 2,
       highlight: HIGHLIGHT_COLORS.includes(v?.highlight as HighlightColor) ? (v!.highlight as HighlightColor) : 'yellow',
       line: Number.isInteger(line) && line >= 1 && line <= LINE_MAX ? line : LINE_DEFAULT,
-      recent,
+      row: rowOf(v ?? {}),
     };
   } catch {
     return DEFAULT;
