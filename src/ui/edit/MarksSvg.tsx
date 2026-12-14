@@ -1,7 +1,17 @@
 import { CALLOUT_PAD, CALLOUT_ROUND, FILL_ALPHA, calloutFont, calloutPath } from '../../edit/shapes';
 import type { Box, Mark } from '../../model/document';
 import { CROSS_PATH, INK, LINE_HEIGHT, TEXT_FONTS, TICK_PATH, fontFrac } from '../../edit/text';
-import { HIGHLIGHT, HIGHLIGHT_ALPHA, HIGHLIGHT_FRAC, arrowHead, arrowShaftEnd, headFrac, lineFrac } from '../../edit/draw';
+import {
+  HIGHLIGHT,
+  HIGHLIGHT_ALPHA,
+  HIGHLIGHT_FRAC,
+  arrowHead,
+  arrowShaftEnd,
+  headFrac,
+  lineFrac,
+  sharpStroke,
+  strokeOps,
+} from '../../edit/draw';
 
 const COVER_FILL = { black: '#000', white: '#fff' } as const;
 type BoxMark = Extract<Mark, Box>;
@@ -74,14 +84,17 @@ export function Marks({ marks, pageW, pageH }: { marks: Mark[] | undefined; page
           const line = { fill: 'none', strokeLinecap: 'round', strokeLinejoin: 'round', vectorEffect: 'non-scaling-stroke' } as const;
           if (m.kind === 'pen' || m.kind === 'highlight') {
             const pts = m.points.length === 2 ? [...m.points, m.points[0] + 0.0001, m.points[1]] : m.points;
-            const points = pts.reduce((s, v, i) => s + (i % 2 ? `,${v}` : ` ${v}`), '').trim();
+            // curves through the steps' middles: round stays round, at any zoom
+            const d = strokeOps(pts, 1, 1, m.kind === 'pen' && sharpStroke(m))
+              .map((o) => (o[0] === 'Q' ? `Q${o[1]} ${o[2]} ${o[3]} ${o[4]}` : `${o[0]}${o[1]} ${o[2]}`))
+              .join(' ');
             return m.kind === 'pen' ? (
-              <polyline key={m.id} data-kind="pen" points={points} stroke={INK[m.color]} strokeWidth={pen(m)} {...line} />
+              <path key={m.id} data-kind="pen" d={d} stroke={INK[m.color]} strokeWidth={pen(m)} {...line} />
             ) : (
-              <polyline
+              <path
                 key={m.id}
                 data-kind="highlight"
-                points={points}
+                d={d}
                 stroke={HIGHLIGHT[m.color]}
                 strokeOpacity={HIGHLIGHT_ALPHA}
                 strokeWidth={Math.max(2, (m.thick ?? HIGHLIGHT_FRAC) * pageW)}

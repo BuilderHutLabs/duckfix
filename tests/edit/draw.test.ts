@@ -45,11 +45,13 @@ describe('simplify a finger stroke', () => {
 });
 
 describe('painting drawings for the saved page', () => {
-  it('pen: one path through every point, in ink colour, thin', () => {
+  it('pen: one path through every point, as curves (no corners), in ink colour, thin', () => {
     const ctx = fakeCtx();
     paintMarks(ctx, [{ id: 'p', kind: 'pen', color: 'blue', points: [0.1, 0.1, 0.2, 0.3, 0.4, 0.2] }], 1000, 2000);
     expect(ctx.calls.filter(([f]) => f === 'moveTo')).toEqual([['moveTo', [100, 200]]]);
-    expect(ctx.calls.filter(([f]) => f === 'lineTo')).toHaveLength(2);
+    // bends at the middle point, ends where the finger lifted
+    expect(ctx.calls.filter(([f]) => f === 'quadraticCurveTo')).toEqual([['quadraticCurveTo', [200, 600, 300, 500]]]);
+    expect(ctx.calls.filter(([f]) => f === 'lineTo')).toEqual([['lineTo', [400, 400]]]);
     expect(ctx.strokeStyle).toBe(INK.blue);
     expect(ctx.lineWidth).toBeCloseTo(1000 * PEN_FRAC);
   });

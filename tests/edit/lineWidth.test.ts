@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { sharpStroke, strokeOps } from '../../src/edit/draw';
+import { zMark } from '../../src/edit/textMarks';
 import { smoothPen } from '../../src/edit/draw';
 import { textMarks } from '../../src/edit/textMarks';
 import {
@@ -148,9 +150,13 @@ describe('smoothPen: "Wygładź" for Pióro', () => {
   const H = 600;
   const shaky: number[] = [];
   for (let i = 0; i <= 40; i++) shaky.push((50 + i * 6) / W, (300 + (i % 2 ? 3 : -3)) / H);
+  /** The most the line strays from y = 300 px, away from its ends (they stay where the finger was). */
   const wobble = (pts: number[]) => {
     let most = 0;
-    for (let i = 3; i < pts.length - 2; i += 2) most = Math.max(most, Math.abs(pts[i] * H - 300));
+    for (let i = 0; i < pts.length; i += 2) {
+      const x = pts[i] * W;
+      if (x > 80 && x < 260) most = Math.max(most, Math.abs(pts[i + 1] * H - 300));
+    }
     return most;
   };
 
@@ -160,10 +166,42 @@ describe('smoothPen: "Wygładź" for Pióro', () => {
     expect(wobble(out)).toBeLessThan(1);
   });
 
-  it('starts and ends where the finger did, and keeps every point', () => {
+  it('a fast stroke too (its points far apart): the zigzag of a hurried finger is evened out', () => {
+    const fast: number[] = [];
+    for (let i = 0; i <= 8; i++) fast.push((40 + i * 40) / W, (300 + (i % 2 ? 8 : -8)) / H);
+    const out = smoothPen(fast, W, H);
+    expect(wobble(fast)).toBeCloseTo(8);
+    let most = 0;
+    for (let i = 0; i < out.length; i += 2) {
+      const x = out[i] * W;
+      if (x > 100 && x < 300) most = Math.max(most, Math.abs(out[i + 1] * H - 300));
+    }
+    expect(most).toBeLessThan(4);
+  });
+
+  it('starts and ends where the finger did', () => {
     const out = smoothPen(shaky, W, H);
-    expect(out).toHaveLength(shaky.length);
     expect(out.slice(0, 2)).toEqual(shaky.slice(0, 2));
     expect(out.slice(-2)).toEqual(shaky.slice(-2));
+  });
+});
+
+describe('strokeOps: a pen line drawn as curves, not corners', () => {
+  // a circle drawn with 12 points
+  const circle: number[] = [];
+  for (let i = 0; i <= 12; i++) circle.push(0.5 + 0.2 * Math.cos((i / 12) * Math.PI * 2), 0.5 + 0.2 * Math.sin((i / 12) * Math.PI * 2));
+  it('through the middles of its steps, with the points as the bends: no sharp corners', () => {
+    const ops = strokeOps(circle, 100, 100);
+    expect(ops[0]).toEqual(['M', circle[0] * 100, circle[1] * 100]);
+    expect(ops.filter((o) => o[0] === 'Q')).toHaveLength(11);
+    expect(ops[ops.length - 1][0]).toBe('L'); // it ends where the finger lifted
+  });
+  it('a Zetka keeps its sharp corners', () => {
+    const z = zMark({ x: 0.1, y: 0.5, w: 0.7, h: 0.2 }, 'black');
+    if (z.kind !== 'pen') throw new Error('pen');
+    expect(strokeOps(z.points, 100, 100, sharpStroke(z)).every((o) => o[0] !== 'Q')).toBe(true);
+    // a Zetka saved before (no mark of its own) is known by its shape
+    expect(sharpStroke({ kind: 'pen', points: z.points })).toBe(true);
+    expect(sharpStroke({ kind: 'pen', points: circle })).toBe(false);
   });
 });

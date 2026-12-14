@@ -1,7 +1,7 @@
 import type { Box, Mark, Page, Stamp } from '../model/document';
 import { stampsOver, stampsUnder } from './layers';
 import { CROSS_PATH, INK, LINE_HEIGHT, TICK_PATH, fontFrac, textFont } from './text';
-import { HIGHLIGHT, HIGHLIGHT_ALPHA, HIGHLIGHT_FRAC, arrowHead, arrowShaftEnd, headFrac, lineFrac } from './draw';
+import { HIGHLIGHT, HIGHLIGHT_ALPHA, HIGHLIGHT_FRAC, arrowHead, arrowShaftEnd, headFrac, lineFrac, sharpStroke, strokeOps } from './draw';
 import { CALLOUT_PAD, CALLOUT_ROUND, FILL_ALPHA, calloutFont, calloutPath } from './shapes';
 
 /** Pixel rectangle of a crop on a w×h canvas: whole pixels, inside the canvas, at least 1×1. */
@@ -84,10 +84,18 @@ function paintMark(ctx: CanvasRenderingContext2D, m: Mark, w: number, h: number)
       ctx.lineCap = !pen && m.thick ? 'butt' : 'round';
       ctx.lineJoin = 'round';
       ctx.beginPath();
-      ctx.moveTo(m.points[0] * w, m.points[1] * h);
       // a single tap is a dot
-      if (m.points.length === 2) ctx.lineTo(m.points[0] * w + 0.01, m.points[1] * h);
-      for (let i = 2; i < m.points.length; i += 2) ctx.lineTo(m.points[i] * w, m.points[i + 1] * h);
+      if (m.points.length === 2) {
+        ctx.moveTo(m.points[0] * w, m.points[1] * h);
+        ctx.lineTo(m.points[0] * w + 0.01, m.points[1] * h);
+      }
+      // curves through the steps' middles, as on the screen (a Zetka keeps its corners)
+      else
+        for (const o of strokeOps(m.points, w, h, pen && sharpStroke(m))) {
+          if (o[0] === 'M') ctx.moveTo(o[1], o[2]);
+          else if (o[0] === 'L') ctx.lineTo(o[1], o[2]);
+          else ctx.quadraticCurveTo(o[1], o[2], o[3], o[4]);
+        }
       ctx.stroke();
       ctx.restore();
     } else if (m.kind === 'rect' || m.kind === 'ellipse' || m.kind === 'arrow' || m.kind === 'line') {

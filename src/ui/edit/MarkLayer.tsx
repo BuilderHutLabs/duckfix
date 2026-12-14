@@ -568,7 +568,8 @@ export function MarkLayer({
           show.cancel();
           setLive(null);
           const m = make() as Extract<Mark, { points: number[] }>;
-          addMark(page.id, { ...m, points: simplify(m.points, 0.0015) });
+          // fewer points, within half a pixel on the screen (at any zoom), so the line keeps its shape
+          addMark(page.id, { ...m, points: simplify(m.points, 0.5 / (rect.width * zoom)) });
         },
         true,
       );

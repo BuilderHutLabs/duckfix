@@ -1,5 +1,4 @@
 import type { HighlightColor } from '../model/document';
-import { steady } from '../signature/strokes';
 
 /** Highlighter colours (see-through over the text). */
 export const HIGHLIGHT: Record<HighlightColor, string> = {
@@ -137,14 +136,86 @@ export function strokeBox(points: number[]): { x: number; y: number; w: number; 
   return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
 }
 
+/** "Wygładź" for Pióro: the line is laid out in steps this long on the screen (px)… */
+const PEN_STEP = 3;
+/** …and each step is evened out with this many steps on each side (about 24 px each way). */
+const PEN_REACH = 8;
+
 /**
- * "Wygładź" for Pióro: the trembling of a finger taken out, as for a signature. Points (page
- * fractions, flat) are evened out as they are on the screen (`w` × `h` px), so the line is as smooth
- * at any zoom; it starts and ends where the finger did.
+ * "Wygładź" for Pióro: the trembling of a finger taken out, also from a fast stroke whose points lie
+ * far apart. The line (page fractions, flat) is first laid out in even, small steps as it is on the
+ * screen (`w` × `h` px, so it is as smooth at any zoom), then each step is averaged with the ones
+ * around it (nearer ones count more), twice. It starts and ends where the finger did.
  */
 export function smoothPen(points: number[], w: number, h: number): number[] {
   if (points.length < 6) return points.slice();
-  const pts = [];
-  for (let i = 0; i + 1 < points.length; i += 2) pts.push({ x: points[i] * w, y: points[i + 1] * h });
-  return steady(pts).flatMap((p) => [p.x / w, p.y / h]);
+  const raw: Array<{ x: number; y: number }> = [];
+  for (let i = 0; i + 1 < points.length; i += 2) raw.push({ x: points[i] * w, y: points[i + 1] * h });
+  // even steps along the line
+  const even = [raw[0]];
+  let left = PEN_STEP;
+  for (let i = 1; i < raw.length; i++) {
+    let a = raw[i - 1];
+    const b = raw[i];
+    let len = Math.hypot(b.x - a.x, b.y - a.y);
+    while (len >= left) {
+      const t = left / len;
+      a = { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t };
+      even.push(a);
+      len -= left;
+      left = PEN_STEP;
+    }
+    left -= len;
+  }
+  const last = raw[raw.length - 1];
+  if (Math.hypot(even[even.length - 1].x - last.x, even[even.length - 1].y - last.y) > 0.01) even.push(last);
+  const pass = (p: Array<{ x: number; y: number }>) =>
+    p.map((q, i) => {
+      // near the ends, as far on both sides: the line starts and ends where the finger did
+      const r = Math.min(PEN_REACH, i, p.length - 1 - i);
+      if (r === 0) return q;
+      let x = 0;
+      let y = 0;
+      let wt = 0;
+      for (let k = -r; k <= r; k++) {
+        const wk = r + 1 - Math.abs(k);
+        x += p[i + k].x * wk;
+        y += p[i + k].y * wk;
+        wt += wk;
+      }
+      return { x: x / wt, y: y / wt };
+    });
+  return pass(pass(even)).flatMap((q) => [q.x / w, q.y / h]);
+}
+
+/** A step of a drawn line: move, straight, or a curve (control point, end). */
+export type StrokeOp = ['M', number, number] | ['L', number, number] | ['Q', number, number, number, number];
+
+/**
+ * A line kept with sharp corners: a Zetka (its own mark, or one saved before that mark existed, known
+ * by its shape: along the top, across, along the bottom). Other lines are drawn as curves.
+ */
+export function sharpStroke(m: { kind: string; points: number[]; sharp?: boolean }): boolean {
+  if (m.sharp) return true;
+  const p = m.points;
+  return p.length === 8 && p[1] === p[3] && p[5] === p[7] && p[0] === p[4] && p[2] === p[6];
+}
+
+/**
+ * How a pen or highlighter line is drawn (`sx` × `sy`: the page in the units drawn in): through the
+ * middles of its steps with the points as the bends, so a circle stays round whatever the zoom and
+ * however few points it kept. `sharp`: straight steps (a Zetka).
+ */
+export function strokeOps(points: number[], sx: number, sy: number, sharp = false): StrokeOp[] {
+  const n = points.length / 2;
+  const x = (i: number) => points[i * 2] * sx;
+  const y = (i: number) => points[i * 2 + 1] * sy;
+  const ops: StrokeOp[] = [['M', x(0), y(0)]];
+  if (n < 3 || sharp) {
+    for (let i = 1; i < n; i++) ops.push(['L', x(i), y(i)]);
+    return ops;
+  }
+  for (let i = 1; i < n - 1; i++) ops.push(['Q', x(i), y(i), (x(i) + x(i + 1)) / 2, (y(i) + y(i + 1)) / 2]);
+  ops.push(['L', x(n - 1), y(n - 1)]);
+  return ops;
 }

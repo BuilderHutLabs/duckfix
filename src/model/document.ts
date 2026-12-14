@@ -127,7 +127,8 @@ export type Mark =
     /** points: flat [x0, y0, x1, y1, …] */
     /** width: line thickness step (1 thin, 2 normal, 3 thick); missing = 1 */
     /** lw: line thickness 1–12, wins over the old three-step width */
-    | { id: string; kind: 'pen'; color: InkColor; points: number[]; width?: 1 | 2 | 3; lw?: number }
+    /** sharp: straight steps, no curves (a Zetka) */
+    | { id: string; kind: 'pen'; color: InkColor; points: number[]; width?: 1 | 2 | 3; lw?: number; sharp?: boolean }
     /** thick: band height in page widths ("Na tekście": as tall as the letters); missing = the marker's own width */
     | { id: string; kind: 'highlight'; color: HighlightColor; points: number[]; thick?: number }
   ) & { locked?: boolean };

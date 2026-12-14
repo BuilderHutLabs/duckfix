@@ -914,7 +914,7 @@ describe('Edytuj: tekst, ✓/✗, data', () => {
     const store = createAppStore(fakeDeps());
     store.load(doc, [source]);
     render(<App store={store} />);
-    expect(document.querySelector('.thumb-box polyline[data-kind="pen"]')).toBeTruthy();
+    expect(document.querySelector('.thumb-box path[data-kind="pen"]')).toBeTruthy();
   });
 
   it('miniatures show written text', () => {

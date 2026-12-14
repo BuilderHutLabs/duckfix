@@ -186,5 +186,5 @@ export function zMark(
   lw: number = LINE_DEFAULT,
 ): Mark {
   const { x, y, w, h } = box;
-  return { id, kind: 'pen', color: ink, points: [x, y, x + w, y, x, y + h, x + w, y + h], lw };
+  return { id, kind: 'pen', color: ink, points: [x, y, x + w, y, x, y + h, x + w, y + h], lw, sharp: true };
 }
