@@ -155,6 +155,10 @@ export function EditTools({
   onLine,
   filled,
   onFilled,
+  smooth,
+  onSmooth,
+  eraserSize,
+  onEraserSize,
   nextNum,
   size,
   onSize,
@@ -194,6 +198,12 @@ export function EditTools({
   /** "Obrys" / "Wypełnienie" of new Prostokąty and Kółka. */
   filled: boolean;
   onFilled(filled: boolean): void;
+  /** "Wygładź" for Pióro. */
+  smooth: boolean;
+  onSmooth(smooth: boolean): void;
+  /** The gumka's size (1 small, 2 medium, 3 large). */
+  eraserSize: 1 | 2 | 3;
+  onEraserSize(size: 1 | 2 | 3): void;
   /** The number the next Numerek gets (shown in the hint). */
   nextNum: number;
   size: MarkSize;
@@ -504,6 +514,12 @@ export function EditTools({
           ) : (
             <p className="edit-hint">{tool === 'num' ? strings.numHint(nextNum) : HINT[tool]()}</p>
           )}
+          {tool === 'pen' && (
+            <button type="button" className="edit-toggle" aria-pressed={smooth} onClick={() => onSmooth(!smooth)}>
+              <Icon name="pen" size={16} />
+              {strings.signatureSmooth}
+            </button>
+          )}
           {(tool === 'rect' || tool === 'ellipse') && (
             <div className="edit-kinds fill-kinds" role="group" aria-label={strings.shapeFill}>
               <button type="button" aria-pressed={!filled} onClick={() => onFilled(false)}>
@@ -525,7 +541,11 @@ export function EditTools({
                 {strings.pageCropNone}
               </button>
             </div>
-          ) : tool === 'eraser' || tool === 'fixText' ? null : (
+          ) : tool === 'fixText' ? null : tool === 'eraser' ? (
+            <div className="edit-style">
+              <SizePicker value={eraserSize} onPick={onEraserSize} />
+            </div>
+          ) : (
             <div className="edit-style">
               {tool === 'cover' ? (
                 <Swatches

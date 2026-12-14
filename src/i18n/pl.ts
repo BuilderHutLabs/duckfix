@@ -432,6 +432,7 @@ export const pl = {
   wordStrikeHint: 'Dotknij słowa, które jest niepotrzebne. Przekreślę je.',
   wordCircleHint: 'Dotknij odpowiedzi, którą chcesz zakreślić.',
   toolZline: 'Zetka',
+  signDateBusy: 'Szukam miejsca na podpis i datę…',
   zlineHint: 'Przeciągnij od rogu do rogu pustego miejsca.',
   writeTitle: 'Wpisz tekst',
   writePlaceholder: 'np. Jan Kowalski',

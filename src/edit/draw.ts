@@ -1,4 +1,5 @@
 import type { HighlightColor } from '../model/document';
+import { steady } from '../signature/strokes';
 
 /** Highlighter colours (see-through over the text). */
 export const HIGHLIGHT: Record<HighlightColor, string> = {
@@ -134,4 +135,16 @@ export function strokeBox(points: number[]): { x: number; y: number; w: number; 
     y1 = Math.max(y1, points[i + 1]);
   }
   return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+}
+
+/**
+ * "Wygładź" for Pióro: the trembling of a finger taken out, as for a signature. Points (page
+ * fractions, flat) are evened out as they are on the screen (`w` × `h` px), so the line is as smooth
+ * at any zoom; it starts and ends where the finger did.
+ */
+export function smoothPen(points: number[], w: number, h: number): number[] {
+  if (points.length < 6) return points.slice();
+  const pts = [];
+  for (let i = 0; i + 1 < points.length; i += 2) pts.push({ x: points[i] * w, y: points[i + 1] * h });
+  return steady(pts).flatMap((p) => [p.x / w, p.y / h]);
 }

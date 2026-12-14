@@ -432,6 +432,7 @@ export const es: Strings = {
   wordStrikeHint: 'Toca la palabra que no corresponde. La tacharé.',
   wordCircleHint: 'Toca la respuesta que quieres rodear con un círculo.',
   toolZline: 'Línea Z',
+  signDateBusy: 'Buscando sitio para la firma y la fecha…',
   zlineHint: 'Arrastra de esquina a esquina sobre el espacio vacío.',
   writeTitle: 'Escribe el texto',
   writePlaceholder: 'p. ej. Juan García',

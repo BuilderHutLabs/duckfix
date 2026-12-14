@@ -145,6 +145,27 @@ describe('signature', () => {
     expect(store.getState().doc.pages[0].marks).toEqual([expect.objectContaining({ text: `Wrocław, dnia ${today()}` })]);
   });
 
+  it('"Podpis z datą" says it is working while the page is read (a weak phone), and adds only once', async () => {
+    addSignature(SIG, 'signature');
+    localStorage.setItem('duckfix-my-data', JSON.stringify({ city: 'Wrocław' }));
+    let read: (lines: never[]) => void = () => {};
+    const store = createAppStore(fakeDeps({ pageLines: vi.fn(() => new Promise<never[]>((r) => (read = r))) }));
+    store.load(docWithFlags(1), [source]);
+    render(<App store={store} />);
+    act(() => store.openPreview('p1'));
+    vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 1000);
+    fireEvent.click(screen.getByRole('button', { name: strings.edit }));
+    fireEvent.click(screen.getByRole('button', { name: strings.quickTitle }));
+    fireEvent.click(screen.getByRole('button', { name: strings.quickSignDate }));
+    expect(await screen.findByText(strings.signDateBusy)).toBeTruthy();
+    // a second, impatient tap
+    fireEvent.click(screen.getByRole('button', { name: strings.quickTitle }));
+    fireEvent.click(screen.getByRole('button', { name: strings.quickSignDate }));
+    await act(async () => read([]));
+    await waitFor(() => expect(screen.queryByText(strings.signDateBusy)).toBeNull());
+    expect(store.getState().doc.pages[0].stamps).toHaveLength(1);
+  });
+
   it('a signed page shows its signature on the thumbnail', () => {
     const store = createAppStore(fakeDeps());
     const doc = addStamp(docWithFlags(2), 'p2', { id: 's1', src: SIG.src, x: 0.5, y: 0.8, w: 0.3, h: 0.07 });

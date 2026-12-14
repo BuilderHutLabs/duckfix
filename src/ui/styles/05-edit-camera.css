@@ -154,6 +154,9 @@
 .mark-bubble-anchor {
   position: absolute;
   z-index: 6;
+  /* zoomed in it is scaled back by 1/zoom: from its own corner, so where it is on the screen is where it was put
+     (scaled from its middle, the bar was fitted to a wrong spot and hidden as if the item were off the screen) */
+  transform-origin: 0 0;
 }
 .mark-bubble {
   display: flex;

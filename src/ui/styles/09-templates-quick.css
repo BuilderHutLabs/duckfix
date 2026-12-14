@@ -1504,3 +1504,79 @@ button.ios-row:disabled {
 .mark-layer.moving .mark-handle {
   opacity: 0;
 }
+/* a page still loading: what was put on it (texts, drawings, signatures) waits and shows with the page */
+.preview-clip.picture-pending > :not(.preview-img) {
+  visibility: hidden;
+}
+/* work on its way ("Podpis z datą" reading the page): a pill at the top of the page, after a short moment */
+.work-pill {
+  position: absolute;
+  top: 58px;
+  left: 50%;
+  z-index: 9;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 16px;
+  border-radius: 999px;
+  background: var(--pv-float);
+  color: var(--pv-text);
+  box-shadow: 0 6px 20px rgba(90, 60, 20, 0.2);
+  font-size: calc(14px * var(--ts));
+  font-weight: 600;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  animation: work-pill-in 0.2s ease 0.25s both;
+  pointer-events: none;
+}
+.work-spin {
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--pv-line);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: live-camera-spin 0.8s linear infinite;
+}
+@keyframes work-pill-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -6px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .work-spin {
+    animation-duration: 2s;
+  }
+}
+/* the gumka's reach under the finger while it rubs */
+.eraser-ring {
+  position: absolute;
+  z-index: 5;
+  border: calc(1.5px / var(--z, 1)) solid var(--accent);
+  border-radius: 50%;
+  background: rgba(184, 92, 0, 0.08);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+/* "Wygładź" for Pióro: one switch under the kinds */
+.edit-toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  align-self: center;
+  margin: 0 auto;
+  min-height: 34px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 17px;
+  background: var(--pv-chip);
+  color: var(--pv-text);
+  font: inherit;
+  font-size: calc(13px * var(--ts));
+  cursor: pointer;
+}
+.edit-toggle[aria-pressed='true'] {
+  background: var(--pv-float);
+  font-weight: 600;
+  box-shadow: 0 0 0 2px var(--accent);
+}

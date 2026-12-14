@@ -5,7 +5,7 @@ import { fitBubble } from './bubbleFit';
 import { buzz } from '../motion';
 import type { Box, HighlightColor, InkColor, Mark, Page } from '../../model/document';
 import { dragCrop, type CropHandle } from '../../signature/geometry';
-import { LINE_DEFAULT, scaleStroke, simplify, strokeBox } from '../../edit/draw';
+import { LINE_DEFAULT, scaleStroke, simplify, smoothPen, strokeBox } from '../../edit/draw';
 import { useAppStore } from '../store';
 import type { PageBox } from './pageBox';
 import { rafThrottle } from '../device';
@@ -75,6 +75,8 @@ const BUBBLE = { w: 280, h: 56 };
 export const BUBBLE_GAP = { mark: 50, small: 62, stamp: 70 };
 /** Gumka: how close (fraction of the page width) the finger must pass to a drawing to rub it out. */
 const ERASE = 0.025;
+/** "Rozmiar" of the gumka: small, medium (the reach it always had), large. */
+export const ERASER_SIZE = { 1: 0.45, 2: 1, 3: 2.2 } as const;
 /** An item smaller than this on screen (px) gets its corner dots further out, so they do not hide it. */
 const SMALL_PX = 48;
 /** Room around a thin drawing so it can still be grabbed (fraction of the page). */
@@ -278,6 +280,8 @@ export function MarkLayer({
   onPlace,
   onCallout,
   filled = false,
+  smooth = false,
+  eraserSize = 2,
   onFixText,
   onEditText,
   extra,
@@ -309,6 +313,10 @@ export function MarkLayer({
   onCallout?(tip: { x: number; y: number }, at: { x: number; y: number }): void;
   /** "Wypełnienie" of new Prostokąty and Kółka. */
   filled?: boolean;
+  /** "Wygładź" for Pióro. */
+  smooth?: boolean;
+  /** "Rozmiar" of the gumka (1 small, 2 medium, 3 large). */
+  eraserSize?: 1 | 2 | 3;
   /** "Popraw napis": the box dragged over the old words. */
   onFixText?(box: Box): void;
   /** Drawn with the marks but not editable here (the page numbers of "Numeracja i stopka"). */
@@ -327,6 +335,8 @@ export function MarkLayer({
   const { addMark, addMarks, updateMark, removeMarks } = useAppStore();
   /** "Na tekście": the marks over the words chosen so far (before the finger lifts). */
   const [liveRuns, setLiveRuns] = useState<Mark[]>([]);
+  /** Where the gumka is rubbing (page fractions): a ring shows its reach. */
+  const [rubAt, setRubAt] = useState<{ x: number; y: number } | null>(null);
   /** A mark being drawn or changed, shown before it is committed (one undo step per gesture). */
   const [live, setLive] = useState<Mark | null>(null);
   /** Drawings the gumka went over in the gesture under way (removed when the finger lifts). */
@@ -504,10 +514,13 @@ export function MarkLayer({
     if (tool === 'eraser') {
       const aspect = rect.height / rect.width;
       const hit = new Set<string>();
+      // the reach on the screen: its size, the same at any zoom
+      const k = zoom / ERASER_SIZE[eraserSize];
       const rub = (p: { x: number; y: number }) => {
+        setRubAt(p);
         let more = false;
         for (const m of page.marks ?? []) {
-          if (!m.locked && !hit.has(m.id) && erases(m, p.x, p.y, aspect, zoom)) {
+          if (!m.locked && !hit.has(m.id) && erases(m, p.x, p.y, aspect, k)) {
             hit.add(m.id);
             more = true;
           }
@@ -524,6 +537,7 @@ export function MarkLayer({
         () => {
           showErased.cancel();
           setErased([]);
+          setRubAt(null);
           removeMarks(page.id, [...hit]); // one undo step for the whole rub
         },
         true,
@@ -533,9 +547,11 @@ export function MarkLayer({
 
     if (tool === 'pen' || tool === 'highlight') {
       const points = [clamp01(a.x), clamp01(a.y)];
+      // "Wygładź": the trembling of the finger taken out as it draws
+      const even = (pts: number[]) => (smooth ? smoothPen(pts, rect.width * zoom, rect.height * zoom) : [...pts]);
       const make = (): Mark =>
         tool === 'pen'
-          ? { id, kind: 'pen', color: ink, points: [...points], lw: line }
+          ? { id, kind: 'pen', color: ink, points: even(points), lw: line }
           : { id, kind: 'highlight', color: highlight, points: [...points] };
       setLive(make());
       // every point is kept; the line on the screen is redrawn once per frame
@@ -736,6 +752,19 @@ export function MarkLayer({
       onPointerDown={onLayerDown}
     >
       <Marks marks={extra?.length ? [...shown, ...extra] : shown} pageW={rect.width} pageH={rect.height} />
+      {rubAt && (
+        <span
+          className="eraser-ring"
+          aria-hidden="true"
+          style={{
+            left: pct(rubAt.x),
+            top: pct(rubAt.y),
+            // its reach (as far as the gumka rubs), the same on the screen at any zoom
+            width: (ERASE * ERASER_SIZE[eraserSize] * 2 * rect.width) / zoom,
+            height: (ERASE * ERASER_SIZE[eraserSize] * 2 * rect.width) / zoom,
+          }}
+        />
+      )}
       {live && guides.x !== null && <span className="snap-guide v" aria-hidden="true" style={{ left: pct(guides.x) }} />}
       {live && guides.y !== null && <span className="snap-guide h" aria-hidden="true" style={{ top: pct(guides.y) }} />}
       {editing &&

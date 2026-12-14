@@ -154,6 +154,12 @@ describe('Edytuj', () => {
     expect(screen.getByRole('button', { name: strings.changeSize })).toBeTruthy();
   });
 
+  it('a page still loading: what was put on it waits, and shows with the page', () => {
+    openPreview(addMark(docWithFlags(1), 'p1', { id: 'c1', kind: 'cover', color: 'black', x: 0.1, y: 0.1, w: 0.3, h: 0.1 }));
+    // the picture never comes in these tests: the layers stay hidden over the blank page
+    expect(document.querySelector('.preview-clip')!.classList.contains('picture-pending')).toBe(true);
+  });
+
   it('covers are shown on the page also outside Edytuj', () => {
     const doc = addMark(docWithFlags(1), 'p1', { id: 'c1', kind: 'cover', color: 'black', x: 0.1, y: 0.1, w: 0.3, h: 0.1 });
     openPreview(doc);
@@ -966,6 +972,44 @@ describe('Edytuj: gumka, grubość, na wszystkie strony, podpis, powiększanie',
     expect(marks(store).map((m) => m.id)).toEqual(['c', 't']);
     act(() => store.undo());
     expect(marks(store)).toHaveLength(4);
+  });
+
+  it('Gumka has three sizes: the large one reaches a line the small one misses; a ring shows the reach', () => {
+    // a line 0.03 of the page width beside where the finger passes (500 px wide: 15 px)
+    const line = { id: 'a', kind: 'pen' as const, color: 'black' as const, points: [0.1, 0.5, 0.9, 0.5] };
+    const rubBeside = () => {
+      fireEvent.pointerDown(layer(), { clientX: 100, clientY: 0.5 * 700 + 0.03 * 500, pointerId: 1 });
+      fireEvent.pointerMove(layer(), { clientX: 300, clientY: 0.5 * 700 + 0.03 * 500, pointerId: 1 });
+      expect(document.querySelector('.eraser-ring')).not.toBeNull();
+      fireEvent.pointerUp(layer(), { clientX: 300, clientY: 0.5 * 700 + 0.03 * 500, pointerId: 1 });
+      expect(document.querySelector('.eraser-ring')).toBeNull();
+    };
+    const store = openPreview(addMark(docWithFlags(1), 'p1', line));
+    draw();
+    fireEvent.click(screen.getByRole('button', { name: strings.toolEraser }));
+    fireEvent.click(screen.getByRole('button', { name: strings.sizeSmall }));
+    rubBeside();
+    expect(marks(store)).toHaveLength(1);
+    fireEvent.click(screen.getByRole('button', { name: strings.sizeLarge }));
+    rubBeside();
+    expect(marks(store)).toHaveLength(0);
+  });
+
+  it('Pióro: "Wygładź" takes the trembling out of a line, and is remembered', () => {
+    const store = openPreview();
+    draw();
+    fireEvent.click(screen.getByRole('button', { name: strings.toolPen }));
+    const toggle = screen.getByRole('button', { name: strings.signatureSmooth });
+    expect(toggle.getAttribute('aria-pressed')).toBe('false');
+    fireEvent.click(toggle);
+    const shaky: Array<[number, number]> = [];
+    for (let i = 0; i <= 30; i++) shaky.push([100 + i * 8, 350 + (i % 2 ? 4 : -4)]);
+    drag(layer(), shaky);
+    const pts = (marks(store)[0] as { points: number[] }).points;
+    let most = 0;
+    for (let i = 3; i < pts.length - 2; i += 2) most = Math.max(most, Math.abs(pts[i] * 700 - 350));
+    expect(most).toBeLessThan(2);
+    expect(JSON.parse(localStorage.getItem(Object.keys(localStorage).find((k) => k.includes('edit-style'))!)!).smooth).toBe(true);
   });
 
   it('Pióro has a thickness 1 to 12 on a slider; a selected line can be made thinner in its bubble', () => {

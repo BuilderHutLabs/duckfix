@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { smoothPen } from '../../src/edit/draw';
 import { textMarks } from '../../src/edit/textMarks';
 import {
   HEAD_FRAC,
@@ -101,7 +102,17 @@ describe('the edit style on this phone', () => {
 
   it('a broken or older saved style falls back safely (the old "last two" become the row)', () => {
     localStorage.clear();
-    saveEditStyle({ ink: 'black', size: 2, highlight: 'yellow', line: 99, row: ['nope' as never], hlRow: [], filled: false });
+    saveEditStyle({
+      ink: 'black',
+      size: 2,
+      highlight: 'yellow',
+      line: 99,
+      row: ['nope' as never],
+      hlRow: [],
+      filled: false,
+      smooth: false,
+      eraser: 2,
+    });
     expect(loadEditStyle()).toMatchObject({ line: LINE_DEFAULT, row: ['black', 'blue', 'red', 'green', 'orange', 'white'] });
     const key = Object.keys(localStorage).find((k) => k.includes('edit-style'))!;
     localStorage.setItem(key, JSON.stringify({ ink: 'teal', recent: ['teal', 'navy'] }));
@@ -128,5 +139,31 @@ describe('Przekreśl and Podkreśl in Zakreślacz take the thickness', () => {
     expect(textMarks(runs, 'strike', color, 1.41, 7)[0]).toMatchObject({ kind: 'pen', lw: 7 });
     expect(textMarks(runs, 'underline', color, 1.41, 7)[0]).toMatchObject({ kind: 'pen', lw: 7 });
     expect(textMarks(runs, 'highlight', color, 1.41, 7)[0]).not.toHaveProperty('lw');
+  });
+});
+
+describe('smoothPen: "Wygładź" for Pióro', () => {
+  // a straight line drawn with a shaky finger: up and down by 3 px every point, 400 × 600 px page
+  const W = 400;
+  const H = 600;
+  const shaky: number[] = [];
+  for (let i = 0; i <= 40; i++) shaky.push((50 + i * 6) / W, (300 + (i % 2 ? 3 : -3)) / H);
+  const wobble = (pts: number[]) => {
+    let most = 0;
+    for (let i = 3; i < pts.length - 2; i += 2) most = Math.max(most, Math.abs(pts[i] * H - 300));
+    return most;
+  };
+
+  it('takes out the trembling of a finger, on the screen as seen', () => {
+    const out = smoothPen(shaky, W, H);
+    expect(wobble(shaky)).toBeCloseTo(3);
+    expect(wobble(out)).toBeLessThan(1);
+  });
+
+  it('starts and ends where the finger did, and keeps every point', () => {
+    const out = smoothPen(shaky, W, H);
+    expect(out).toHaveLength(shaky.length);
+    expect(out.slice(0, 2)).toEqual(shaky.slice(0, 2));
+    expect(out.slice(-2)).toEqual(shaky.slice(-2));
   });
 });

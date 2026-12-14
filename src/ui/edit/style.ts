@@ -15,6 +15,10 @@ export interface EditStyle {
   hlRow: HighlightColor[];
   /** "Wypełnienie" of new Prostokąty and Kółka (else "Obrys"). */
   filled: boolean;
+  /** "Wygładź" for Pióro. */
+  smooth: boolean;
+  /** The gumka's size (1 small, 2 medium, 3 large). */
+  eraser: 1 | 2 | 3;
 }
 
 export const ROW_SIZE = 6;
@@ -30,6 +34,8 @@ const DEFAULT: EditStyle = {
   row: ROW_DEFAULT,
   hlRow: HL_ROW_DEFAULT,
   filled: false,
+  smooth: false,
+  eraser: 2,
 };
 
 const isInk = (c: unknown): c is InkColor => INK_COLORS.includes(c as InkColor);
@@ -78,6 +84,8 @@ export function loadEditStyle(): EditStyle {
       row: rowOf(v ?? {}),
       hlRow: hlRowOf(v?.hlRow),
       filled: v?.filled === true,
+      smooth: v?.smooth === true,
+      eraser: v?.eraser === 1 || v?.eraser === 3 ? v.eraser : 2,
     };
   } catch {
     return DEFAULT;

@@ -422,6 +422,7 @@ export const en: Strings = {
   wordStrikeHint: 'Tap the word that does not apply. I will cross it out.',
   wordCircleHint: 'Tap the answer you want to circle.',
   toolZline: 'Z line',
+  signDateBusy: 'Finding a place for the signature and date…',
   zlineHint: 'Drag from corner to corner over the empty space.',
   writeTitle: 'Type text',
   writePlaceholder: 'e.g. John Smith',

@@ -265,6 +265,10 @@ export function PagePreview({ pageIds, render = renderNow, cache }: Props) {
   /** The "Wpisz" sheet: a new text at a tap, or changing a text already on the page. */
   /** The layer over the page where an item's bubble is drawn (not cut by the crop). */
   const [bubbleHost, setBubbleHost] = useState<HTMLDivElement | null>(null);
+  /** "Podpis z datą" is reading the page for where its lines are (a message shows meanwhile). */
+  const [signBusy, setSignBusy] = useState(false);
+  /** The page whose picture is in: its texts, drawings and signatures show from then on. */
+  const [shownFor, setShownFor] = useState<string | null>(null);
   const [writing, setWriting] = useState<
     | { at: { x: number; y: number }; line?: WriteLine | null }
     | { id: string; text: string }
@@ -623,11 +627,17 @@ export function PagePreview({ pageIds, render = renderNow, cache }: Props) {
    * the signature low on the right, as "Podpisz" puts it, and the date beside it on the left.
    */
   const signWithDate = async (sig: SavedSignature) => {
+    if (signBusy) return; // already on its way: a second tap adds nothing more
     const pageId = page.id;
     const text = placeDateLine();
     const known = found?.pageId === pageId ? found.lines : null;
+    // reading the page for its "data" / "podpis" lines can take a few seconds on a weak phone: say so
+    if (!known) setSignBusy(true);
     const words =
-      known ?? (await Promise.race([pageWords(pageId).catch(() => []), new Promise<FixLine[]>((r) => setTimeout(() => r([]), 3000))]));
+      known ??
+      (await Promise.race([pageWords(pageId).catch(() => []), new Promise<FixLine[]>((r) => setTimeout(() => r([]), 3000))]).finally(() =>
+        setSignBusy(false),
+      ));
     const spots = findSignSpots(words, lineAt);
     const aspect = pageAspectNow();
     const box = spots.sign ? signOnLine(spots.sign, aspect, sig.aspect) : signFallback(aspect, sig.aspect);
@@ -1158,6 +1168,8 @@ export function PagePreview({ pageIds, render = renderNow, cache }: Props) {
   const angle = shownAngle;
   const sideways = Math.round(angle / 90) % 2 !== 0;
   const src = full?.id === page.id ? full.url : thumb?.status === 'ready' ? thumb.url : null;
+  // what was put on the page shows with the page itself, not before it (a page still loading is blank)
+  const pictureIn = shownFor === page.id;
   const number = doc.pages.indexOf(page) + 1;
 
   return (
@@ -1240,7 +1252,7 @@ export function PagePreview({ pageIds, render = renderNow, cache }: Props) {
           >
             {/* the crop cuts the page and what is on it, not the bubble over a selected item */}
             <div
-              className="preview-clip"
+              className={pictureIn ? 'preview-clip' : 'preview-clip picture-pending'}
               style={
                 (shownPage ?? page).crop && rect && tool !== 'crop'
                   ? { clipPath: cropClip((shownPage ?? page).crop!, rect, rect.stageW, rect.stageH) }
@@ -1255,6 +1267,7 @@ export function PagePreview({ pageIds, render = renderNow, cache }: Props) {
                   alt=""
                   draggable={false}
                   style={{ transform: `translate(-50%, -50%) rotate(${angle}deg)` }}
+                  onLoad={() => setShownFor(page.id)}
                 />
               )}
               {rect && (
@@ -1287,6 +1300,8 @@ export function PagePreview({ pageIds, render = renderNow, cache }: Props) {
                   onEditText={(m: Extract<Mark, { kind: 'text' | 'callout' }>) => setWriting({ id: m.id, text: m.text })}
                   onCallout={(tip, at) => setWriting({ callout: { tip, at } })}
                   filled={style.filled}
+                  smooth={style.smooth}
+                  eraserSize={style.eraser}
                   onOpen={openEditOn}
                   words={textWords}
                   bubble={(m) =>
@@ -1400,6 +1415,12 @@ export function PagePreview({ pageIds, render = renderNow, cache }: Props) {
             )}
           </div>
         </div>
+        {signBusy && (
+          <div className="work-pill" role="status">
+            <span className="work-spin" aria-hidden="true" />
+            {strings.signDateBusy}
+          </div>
+        )}
         {editing && <EditLoupe stage={stageRef.current} img={imgRef.current} zoom={zoom} />}
         {straight !== null && <div className="straighten-grid" aria-hidden="true" />}
         {straight === null && <ZoomChip z={zoom.z} onFit={() => setZoom(NO_ZOOM)} />}
@@ -1433,6 +1454,10 @@ export function PagePreview({ pageIds, render = renderNow, cache }: Props) {
           onLine={(line: number) => changeStyle({ line })}
           filled={style.filled}
           onFilled={(filled: boolean) => changeStyle({ filled })}
+          smooth={style.smooth}
+          onSmooth={(smooth: boolean) => changeStyle({ smooth })}
+          eraserSize={style.eraser}
+          onEraserSize={(eraser: 1 | 2 | 3) => changeStyle({ eraser })}
           nextNum={nextNumber(page.marks)}
           size={style.size}
           onSize={(size: MarkSize) => changeStyle({ size })}
