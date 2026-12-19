@@ -345,6 +345,8 @@ export const de: Strings = {
   selectExit: 'Auswahl beenden',
   selectToPdf: 'Eigene PDF',
   quickActions: 'Schnellaktionen',
+  sidePages: 'Seiten',
+  sideAdd: 'Hinzufügen',
   rotateMode: 'Seiten drehen',
   rotateHint: 'Tippe auf eine Seite, um sie zu drehen',
   rotateCheckHint: (n: number) => `Zu prüfen: ${n}`,

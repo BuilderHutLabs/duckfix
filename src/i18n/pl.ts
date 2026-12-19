@@ -352,6 +352,8 @@ export const pl = {
   selectExit: 'Zakończ zaznaczanie',
   selectToPdf: 'Osobny PDF',
   quickActions: 'Szybkie akcje',
+  sidePages: 'Strony',
+  sideAdd: 'Dodaj',
   rotateMode: 'Obróć strony',
   rotateHint: 'Dotknij stronę, by ją obrócić',
   rotateCheckHint: (n: number) => `Do sprawdzenia: ${n}`,

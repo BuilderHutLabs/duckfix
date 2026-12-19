@@ -31,6 +31,7 @@ import { footerPlace } from '../edit/footer';
 import { createPortal } from 'react-dom';
 import { formatSize } from '../i18n';
 import { strings } from './strings';
+import { useWide } from './wide';
 
 // dnd-kit turns a boolean `disabled` into a new object on every render, which changes the
 // SortableContext value and re-renders every thumb; a constant object keeps it stable.
@@ -51,7 +52,9 @@ const MENU_HOLD_MS = 350;
 
 export function ReviewGrid() {
   const s = useAppStore();
-  const [cache] = useState(() => createThumbnailCache());
+  const wide = useWide();
+  // a tablet or a computer shows the pages larger: their pictures are drawn larger too
+  const [cache] = useState(() => createThumbnailCache(undefined, Math.min(window.innerWidth, window.innerHeight) >= 600 ? 400 : undefined));
   const input = useRef<HTMLInputElement>(null);
   const insertIndex = useRef(0);
 
@@ -156,7 +159,7 @@ export function ReviewGrid() {
 
   return (
     <main className="grid-wrap">
-      {!s.selecting && !s.rotating && s.doc.pages.length > 0 && <DocLine />}
+      {!wide && !s.selecting && !s.rotating && s.doc.pages.length > 0 && <DocLine />}
       {s.doc.pages.length === 0 && (
         <EmptyState
           title={strings.emptyPagesTitle}
@@ -231,7 +234,7 @@ export function ReviewGrid() {
                 onMenu={s.selecting || s.rotating || reordering ? undefined : openMenu}
               />
             ))}
-            {!s.selecting && !s.rotating && (
+            {!wide && !s.selecting && !s.rotating && (
               <div className="add-pair">
                 <button type="button" className="add-half" disabled={s.busy === 'opening'} onClick={() => pickFiles(s.doc.pages.length)}>
                   <IconFileAdd size={26} />
@@ -304,7 +307,7 @@ export function ReviewGrid() {
  * "Skan 3 grudnia ✎ · 10 stron · 2,4 MB" above the pages; a tap on the name renames the document.
  * A long name is cut with "…" (whole in its title).
  */
-function DocLine() {
+export function DocLine() {
   const s = useAppStore();
   const [renaming, setRenaming] = useState(false);
   const name = s.defaultFileName(true);
@@ -316,8 +319,10 @@ function DocLine() {
         <IconPencil size={14} />
       </button>
       <span className="doc-line-pages">
-        · <Ticker text={strings.docPages(s.doc.pages.length)} />
+        <span className="doc-line-dot">· </span>
+        <Ticker text={strings.docPages(s.doc.pages.length)} />
       </span>
+      <span className="side-only">·</span>
       <Ticker className="doc-line-size" text={formatSize(bytes)} />
       {renaming &&
         createPortal(

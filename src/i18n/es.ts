@@ -352,6 +352,8 @@ export const es: Strings = {
   selectExit: 'Terminar selección',
   selectToPdf: 'PDF aparte',
   quickActions: 'Acciones rápidas',
+  sidePages: 'Páginas',
+  sideAdd: 'Añadir',
   rotateMode: 'Girar páginas',
   rotateHint: 'Toca una página para girarla',
   rotateCheckHint: (n: number) => `Por revisar: ${n}`,

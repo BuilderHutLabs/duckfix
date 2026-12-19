@@ -2,8 +2,11 @@ import { useAppStore } from './store';
 import { strings } from './strings';
 import { IconLook, IconRotate, IconSelect } from './icons';
 
-/** The floating capsule above the save bar: Zaznacz, Filtr, Obróć ("Zaznacz kilka" in Obróć). */
-export function QuickActions() {
+/**
+ * The floating capsule above the save bar: Zaznacz, Filtr, Obróć ("Zaznacz kilka" in Obróć). `side`: in
+ * the panel of a wide window, under a heading.
+ */
+export function QuickActions({ side = false }: { side?: boolean }) {
   const s = useAppStore();
   if (s.selecting || s.tool !== null || s.doc.pages.length === 0 || s.busy === 'exporting' || s.exportReady) return null;
 
@@ -16,6 +19,7 @@ export function QuickActions() {
 
   return (
     <div className="quick-wrap">
+      {side && <h2 className="side-head">{strings.sidePages}</h2>}
       <div className="quick-actions" role="group" aria-label={strings.quickActions}>
         {s.rotating ? (
           item(strings.rotatePick, <IconSelect size={19} />, () => s.toggleSelecting())

@@ -342,6 +342,8 @@ export const en: Strings = {
   selectExit: 'Stop selecting',
   selectToPdf: 'Separate PDF',
   quickActions: 'Quick actions',
+  sidePages: 'Pages',
+  sideAdd: 'Add',
   rotateMode: 'Rotate pages',
   rotateHint: 'Tap a page to rotate it',
   rotateCheckHint: (n: number) => `To check: ${n}`,

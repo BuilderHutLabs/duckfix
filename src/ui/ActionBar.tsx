@@ -155,6 +155,7 @@ export function ActionBar() {
               onClick={() => void s.export(s.exportOptions, { send: true })}
             >
               <IconShare />
+              <span className="side-only">{strings.shareQuick}</span>
             </button>
           )}
           <GuardButton

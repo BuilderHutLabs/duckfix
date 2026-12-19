@@ -16,6 +16,8 @@ import { NoteCard } from './NoteCard';
 import { DuckTour } from './DuckTour';
 import { IconClose } from './icons';
 import { ActionBar } from './ActionBar';
+import { SidePanel } from './SidePanel';
+import { useWide } from './wide';
 import { SaveSheet } from './SaveSheet';
 import { SavedSheet, TRUSTED_SIGN_URL } from './SavedSheet';
 import { PasswordPrompt } from './PasswordPrompt';
@@ -112,6 +114,8 @@ function WarmUp() {
 
 function Shell() {
   const { phase, diagnostics, openDiagnostics, closeDiagnostics, flushSession, goHome, tool } = useAppStore();
+  /** Room beside the pages: one panel there instead of the bars at the bottom. */
+  const wide = useWide();
   // the phone's Back from a document: to the home screen (the document stays in "Moje dokumenty")
   useBackLayer(phase !== 'home' && !diagnostics, goHome);
 
@@ -194,7 +198,7 @@ function Shell() {
           <PasswordPromptHost />
         </div>
       ) : (
-        <div className="review">
+        <div className={wide ? 'review wide' : 'review'}>
           {/* one sticky block: the error banner shows below the toolbar, never over it */}
           <div className="review-top">
             <Toolbar />
@@ -210,8 +214,14 @@ function Shell() {
           <ReviewGrid />
           <ModeBackLayers />
           <EditorTips />
-          <QuickActions />
-          <ActionBar />
+          {wide ? (
+            <SidePanel />
+          ) : (
+            <>
+              <QuickActions />
+              <ActionBar />
+            </>
+          )}
           <SaveSheetHost />
           <SavedSheetHost />
           <FilterSheetHost />

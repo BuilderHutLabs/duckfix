@@ -36,35 +36,16 @@ interface Props {
   analyzing?: boolean;
 }
 
-/** The other pages make room for a held one with a soft spring. */
-const MAKE_ROOM = { duration: 300, easing: 'cubic-bezier(0.25, 1.25, 0.5, 1)' };
-
-/** Memoized: an analysis result changes one page object, so only that thumb re-renders. */
-export const PageThumb = memo(function PageThumb({
+/** A page's miniature with everything put on it, as it will be saved (in the pages view and in the preview's column). */
+export function PageFace({
   page,
-  index,
+  source,
+  cache,
   footer,
   footerIndex = -1,
   footerTotal = 1,
-  source,
-  cache,
-  selecting,
-  selected,
-  onTap,
-  rotating = false,
-  onInsertBefore,
-  onMenu,
-  analyzing = false,
-}: Props) {
-  const number = index + 1;
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
-    id: page.id,
-    disabled: selecting || rotating,
-    transition: MAKE_ROOM,
-  });
+}: Pick<Props, 'page' | 'source' | 'cache' | 'footer' | 'footerIndex' | 'footerTotal'>) {
   const box = useRef<HTMLDivElement>(null);
-  /** The right button opens the menu only with a mouse (a phone opens it with a hold, see ReviewGrid). */
-  const lastPointer = useRef('mouse');
   const frame = useRef<HTMLElement>(null);
   const thumb = useSyncExternalStore(
     (cb) => cache.subscribe(page.id, cb),
@@ -91,6 +72,72 @@ export const PageThumb = memo(function PageThumb({
   }, [cache, page.id, page.source, page.filter, source]);
 
   const angle = useContinuousAngle(effectiveRotation(page) + page.skewDeg);
+  const frameStyle = { transform: `rotate(${angle}deg)` };
+  const edited = (page.marks?.length ?? 0) > 0 || page.crop !== undefined;
+  const pageBox = useFramedBox(box, frame, effectiveRotation(page) + page.skewDeg, edited, thumb?.status);
+  const boxStyle = page.crop && pageBox ? { clipPath: cropClip(page.crop, pageBox, pageBox.stageW, pageBox.stageH) } : undefined;
+
+  return (
+    <div className="thumb-box" ref={box} style={boxStyle}>
+      {thumb?.status === 'ready' ? (
+        <img
+          ref={frame as RefObject<HTMLImageElement>}
+          className="thumb-frame"
+          src={thumb.url}
+          style={frameStyle}
+          alt=""
+          draggable={false}
+        />
+      ) : thumb?.status === 'error' ? (
+        <div className="thumb-error">{strings.thumbError}</div>
+      ) : (
+        <div ref={frame as RefObject<HTMLDivElement>} className="thumb-frame thumb-pending" style={frameStyle} />
+      )}
+      {pageBox && (page.marks?.length || (footer && footerIndex >= 0)) ? (
+        <div className="thumb-marks" style={{ left: pageBox.left, top: pageBox.top, width: pageBox.width, height: pageBox.height }}>
+          <Marks
+            marks={
+              footer && footerIndex >= 0
+                ? [...(page.marks ?? []), ...pageFooter(footer, page, footerIndex, footerTotal, footerWords())]
+                : page.marks
+            }
+            pageW={pageBox.width}
+            pageH={pageBox.height}
+          />
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+/** The other pages make room for a held one with a soft spring. */
+const MAKE_ROOM = { duration: 300, easing: 'cubic-bezier(0.25, 1.25, 0.5, 1)' };
+
+/** Memoized: an analysis result changes one page object, so only that thumb re-renders. */
+export const PageThumb = memo(function PageThumb({
+  page,
+  index,
+  footer,
+  footerIndex = -1,
+  footerTotal = 1,
+  source,
+  cache,
+  selecting,
+  selected,
+  onTap,
+  rotating = false,
+  onInsertBefore,
+  onMenu,
+  analyzing = false,
+}: Props) {
+  const number = index + 1;
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+    id: page.id,
+    disabled: selecting || rotating,
+    transition: MAKE_ROOM,
+  });
+  /** The right button opens the menu only with a mouse (a phone opens it with a hold, see ReviewGrid). */
+  const lastPointer = useRef('mouse');
   const flagged = isFlagged(page);
   const autoRotated = page.analyzed && page.autoRotation !== null && page.autoRotation !== 0;
   const label = [
@@ -102,10 +149,6 @@ export const PageThumb = memo(function PageThumb({
     .filter(Boolean)
     .join(', ');
 
-  const frameStyle = { transform: `rotate(${angle}deg)` };
-  const edited = (page.marks?.length ?? 0) > 0 || page.crop !== undefined;
-  const pageBox = useFramedBox(box, frame, effectiveRotation(page) + page.skewDeg, edited, thumb?.status);
-  const boxStyle = page.crop && pageBox ? { clipPath: cropClip(page.crop, pageBox, pageBox.stageW, pageBox.stageH) } : undefined;
   const cls = ['thumb', flagged && 'flagged', selected && 'selected', isDragging && 'dragging'].filter(Boolean).join(' ');
 
   return (
@@ -135,35 +178,7 @@ export const PageThumb = memo(function PageThumb({
         }}
         onPointerDownCapture={(e) => (lastPointer.current = e.pointerType)}
       >
-        <div className="thumb-box" ref={box} style={boxStyle}>
-          {thumb?.status === 'ready' ? (
-            <img
-              ref={frame as RefObject<HTMLImageElement>}
-              className="thumb-frame"
-              src={thumb.url}
-              style={frameStyle}
-              alt=""
-              draggable={false}
-            />
-          ) : thumb?.status === 'error' ? (
-            <div className="thumb-error">{strings.thumbError}</div>
-          ) : (
-            <div ref={frame as RefObject<HTMLDivElement>} className="thumb-frame thumb-pending" style={frameStyle} />
-          )}
-          {pageBox && (page.marks?.length || (footer && footerIndex >= 0)) ? (
-            <div className="thumb-marks" style={{ left: pageBox.left, top: pageBox.top, width: pageBox.width, height: pageBox.height }}>
-              <Marks
-                marks={
-                  footer && footerIndex >= 0
-                    ? [...(page.marks ?? []), ...pageFooter(footer, page, footerIndex, footerTotal, footerWords())]
-                    : page.marks
-                }
-                pageW={pageBox.width}
-                pageH={pageBox.height}
-              />
-            </div>
-          ) : null}
-        </div>
+        <PageFace page={page} source={source} cache={cache} footer={footer} footerIndex={footerIndex} footerTotal={footerTotal} />
         <span className="thumb-number" aria-hidden="true">
           {number}
         </span>

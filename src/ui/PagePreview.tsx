@@ -38,6 +38,7 @@ import { calloutBox, calloutFont, nextNumber, numBox } from '../edit/shapes';
 import { EditLoupe } from './edit/EditLoupe';
 import { keepSpot } from './edit/zoomKeep';
 import { useWide } from './wide';
+import { PageRail } from './PageRail';
 import { strokeBox } from '../edit/draw';
 import { loupeOff } from './loupe';
 import { ZoomChip } from './edit/ZoomPanel';
@@ -467,7 +468,7 @@ export function PagePreview({ pageIds, render = renderNow, cache }: Props) {
         fill: 'forwards',
       });
       dialog.current
-        ?.querySelectorAll('.preview-bar, .preview-actions, .edit-tools, .wide-edit .edit-strip, .wide-edit .edit-options')
+        ?.querySelectorAll('.preview-bar, .preview-actions, .page-rail, .edit-tools, .wide-edit .edit-strip, .wide-edit .edit-options')
         .forEach((el) => (el as HTMLElement).animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: 'forwards' }));
       const done = () => {
         closing.current = false;
@@ -1178,7 +1179,7 @@ export function PagePreview({ pageIds, render = renderNow, cache }: Props) {
   return (
     <div
       ref={dialog}
-      className={`${editing ? 'preview editing' : 'preview'}${editing && wide ? ' wide-edit' : ''}${drop.dy || drop.back ? ' dropping' : ''}`}
+      className={`${editing ? 'preview editing' : 'preview'}${!wide || straight !== null ? '' : editing ? ' wide-edit' : ' wide-view'}${drop.dy || drop.back ? ' dropping' : ''}`}
       style={drop.dy || drop.back ? ({ '--drop': Math.min(1, drop.dy / 400) } as CSSProperties) : undefined}
       role="dialog"
       aria-modal="true"
@@ -1719,6 +1720,16 @@ export function PagePreview({ pageIds, render = renderNow, cache }: Props) {
       )}
       {!editing && straight === null && (
         <>
+          {wide && cache && (
+            <PageRail
+              doc={doc}
+              pageIds={pageIds}
+              shown={page.id}
+              cache={cache}
+              sourceOf={(id) => sources.get(id)}
+              onGo={(id) => guarded(() => openPreview(id))()}
+            />
+          )}
           <PreviewTip />
           <div className="preview-actions">
             <button
