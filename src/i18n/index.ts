@@ -4,6 +4,7 @@ import { pl, type Strings } from './pl';
 import { en } from './en';
 import { de } from './de';
 import { es } from './es';
+import { deviceTexts } from './device';
 
 export type Lang = 'pl' | 'en' | 'de' | 'es';
 export const LANGS: Lang[] = ['pl', 'en', 'de', 'es'];
@@ -56,7 +57,7 @@ export function currentLanguage(): Lang {
 }
 
 export function setLanguage(l: Lang, save = false): void {
-  Object.assign(strings, DICTS[l]);
+  Object.assign(strings, DICTS[l], deviceTexts(l));
   current = l;
   document.documentElement.lang = l;
   if (save) {

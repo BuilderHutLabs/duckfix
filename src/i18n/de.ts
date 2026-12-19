@@ -347,6 +347,8 @@ export const de: Strings = {
   quickActions: 'Schnellaktionen',
   sidePages: 'Seiten',
   sideAdd: 'Hinzufügen',
+  dropOpen: 'Dateien hier ablegen, um sie zu öffnen',
+  dropAdd: 'Dateien hier ablegen, um sie am Ende anzufügen',
   rotateMode: 'Seiten drehen',
   rotateHint: 'Tippe auf eine Seite, um sie zu drehen',
   rotateCheckHint: (n: number) => `Zu prüfen: ${n}`,

@@ -37,6 +37,7 @@ import { findCheckbox, tickInBox } from '../edit/boxes';
 import { calloutBox, calloutFont, nextNumber, numBox } from '../edit/shapes';
 import { EditLoupe } from './edit/EditLoupe';
 import { keepSpot } from './edit/zoomKeep';
+import { isTyping, shortcutOf } from './desktop';
 import { useWide } from './wide';
 import { PageRail } from './PageRail';
 import { strokeBox } from '../edit/draw';
@@ -182,6 +183,7 @@ export function PagePreview({ pageIds, render = renderNow, cache }: Props) {
     canUndo,
     canRedo,
     restoreDoc,
+    openSaveSheet,
     layerItem,
     lockItem,
   } = useAppStore();
@@ -517,16 +519,19 @@ export function PagePreview({ pageIds, render = renderNow, cache }: Props) {
    * Only in the plain preview do they change the page.
    */
   const arrowKeyRef = useRef<(e: KeyboardEvent) => boolean>(() => false);
+  /** Ctrl+Z, Ctrl+Y, Ctrl+S and Delete (true: taken); set below too. */
+  const shortcutRef = useRef<(e: KeyboardEvent) => boolean>(() => false);
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
       // typing (a text field, a sheet's input): the keys are the field's, never "next page" or "close"
-      const t = e.target as HTMLElement | null;
-      if (e.defaultPrevented || (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)))) return;
+      if (e.defaultPrevented || isTyping(e.target)) return;
       if (e.key === 'Escape') {
         // a sheet over the preview closes itself; otherwise one step back, as the phone's Back
         if (document.querySelector('.sheet-backdrop')) return;
         if (!stepBack()) closeToThumb();
+      } else if (shortcutRef.current(e)) {
+        e.preventDefault();
       } else if (e.key.startsWith('Arrow') && arrowKeyRef.current(e)) {
         e.preventDefault();
       } else if (e.key === 'ArrowLeft' && prevId) slideToRef.current(prevId, -1);
@@ -1152,6 +1157,30 @@ export function PagePreview({ pageIds, render = renderNow, cache }: Props) {
     if (!canRedoHere) return;
     redo();
     setSessionUndos((n) => n - 1);
+  };
+  shortcutRef.current = (e: KeyboardEvent) => {
+    const what = shortcutOf(e);
+    // a window over the page has the keys; in Prostuj the turn is not decided yet
+    if (!what || straight !== null || document.querySelector('.sheet-backdrop')) return false;
+    if (what === 'save') {
+      // what was added stays; the pages come back, with "Zapisz PDF" over them
+      if (editing) leaveEdit();
+      closeToThumb();
+      openSaveSheet();
+      return true;
+    }
+    if (!editing) return false;
+    if (what === 'undo') undoHere();
+    else if (what === 'redo') redoHere();
+    else {
+      const m = page.marks?.find((x) => x.id === selectedId);
+      const st = page.stamps?.find((x) => x.id === selectedId);
+      if ((!m && !st) || m?.locked || st?.locked) return false;
+      if (m) removeMark(page.id, m.id);
+      else if (st) removeStamp(page.id, st.id);
+      setSelectedId(null);
+    }
+    return true;
   };
   /** The preview: a tap on a signature, a text or a drawing opens "Edytuj" with it chosen. */
   const openEditOn = (id: string) =>

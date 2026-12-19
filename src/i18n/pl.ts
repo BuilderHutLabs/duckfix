@@ -354,6 +354,8 @@ export const pl = {
   quickActions: 'Szybkie akcje',
   sidePages: 'Strony',
   sideAdd: 'Dodaj',
+  dropOpen: 'Upuść pliki, żeby je otworzyć',
+  dropAdd: 'Upuść pliki, żeby dodać je na końcu',
   rotateMode: 'Obróć strony',
   rotateHint: 'Dotknij stronę, by ją obrócić',
   rotateCheckHint: (n: number) => `Do sprawdzenia: ${n}`,

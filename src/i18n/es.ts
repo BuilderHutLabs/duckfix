@@ -354,6 +354,8 @@ export const es: Strings = {
   quickActions: 'Acciones rápidas',
   sidePages: 'Páginas',
   sideAdd: 'Añadir',
+  dropOpen: 'Suelta los archivos para abrirlos',
+  dropAdd: 'Suelta los archivos para añadirlos al final',
   rotateMode: 'Girar páginas',
   rotateHint: 'Toca una página para girarla',
   rotateCheckHint: (n: number) => `Por revisar: ${n}`,

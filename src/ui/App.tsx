@@ -17,6 +17,7 @@ import { DuckTour } from './DuckTour';
 import { IconClose } from './icons';
 import { ActionBar } from './ActionBar';
 import { SidePanel } from './SidePanel';
+import { DesktopHost } from './desktop';
 import { useWide } from './wide';
 import { SaveSheet } from './SaveSheet';
 import { SavedSheet, TRUSTED_SIGN_URL } from './SavedSheet';
@@ -59,6 +60,7 @@ export function App({ store }: { store?: AppStore }) {
         <CameraInput />
         <ScanHost />
         <ShortcutHost />
+        <DesktopHost />
         <WarmUp />
         <UpdatePrompt />
       </Fragment>

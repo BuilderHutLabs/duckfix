@@ -8,6 +8,8 @@ const CLOSE_PART = 0.25;
 const FLICK = 0.6;
 /** The sheet sliding away when closed by a tap beside it or the phone's Back (ms). */
 const LEAVE_MS = 200;
+/** Where the sheets stand in the middle as windows (10-wide.css). */
+const CENTRED = '(min-width: 600px) and (min-height: 500px)';
 /** Below this the finger is still deciding: a tap, a scroll or a drag. */
 const SLOP = 10;
 /** Where a drag never starts: typing, drawing, sliders, crop frames. */
@@ -45,7 +47,9 @@ export function useBackdropClose(onClose: () => void) {
     if (!backdrop || !canAnimate(sheet)) return close.current();
     if (leaving.current) return;
     leaving.current = true;
-    sheet.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(100%)' }], {
+    // a window in the middle of a big screen only sinks a little as it fades; a sheet goes down off the edge
+    const sheetEnd = typeof matchMedia === 'function' && matchMedia(CENTRED).matches ? 'translateY(14px) scale(0.97)' : 'translateY(100%)';
+    sheet.animate([{ transform: 'none' }, { transform: sheetEnd }], {
       duration: LEAVE_MS,
       easing: 'cubic-bezier(0.4, 0, 1, 1)',
       fill: 'forwards',

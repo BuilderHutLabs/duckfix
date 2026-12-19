@@ -344,6 +344,8 @@ export const en: Strings = {
   quickActions: 'Quick actions',
   sidePages: 'Pages',
   sideAdd: 'Add',
+  dropOpen: 'Drop the files to open them',
+  dropAdd: 'Drop the files to add them at the end',
   rotateMode: 'Rotate pages',
   rotateHint: 'Tap a page to rotate it',
   rotateCheckHint: (n: number) => `To check: ${n}`,
