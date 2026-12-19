@@ -115,9 +115,10 @@ const TileIcon = ({ i }: { i: QuickItem }) =>
 /**
  * "Szybko wstaw" in Edytuj: folded, a small pill over the tool row; pulled up (or tapped), a card
  * floating above it with room around, holding the chosen things (at most 8). A tap puts one on the
- * page; the card folds again. "Dostosuj" chooses what is there.
+ * page; the card folds again. "Dostosuj" chooses what is there. `side`: in the side panel of a wide
+ * window, always open.
  */
-export function QuickInsert({ onPick }: { onPick(i: QuickItem): void }) {
+export function QuickInsert({ onPick, side = false }: { onPick(i: QuickItem): void; side?: boolean }) {
   const [cfg, setCfg] = useState(loadQuick);
   const [customizing, setCustomizing] = useState(false);
   const change = (c: QuickConfig) => {
@@ -226,14 +227,21 @@ export function QuickInsert({ onPick }: { onPick(i: QuickItem): void }) {
 
   return (
     <>
-      {cfg.open ? (
-        <div ref={card} className="quick-card" role="group" aria-label={strings.quickTitle} onPointerDown={pullDown}>
-          <div className="quick-grab" aria-hidden="true" />
+      {cfg.open || side ? (
+        <div ref={card} className="quick-card" role="group" aria-label={strings.quickTitle} onPointerDown={side ? undefined : pullDown}>
+          {!side && <div className="quick-grab" aria-hidden="true" />}
           <div className="quick-head">
-            <button type="button" className="quick-title" aria-label={strings.quickFold} onClick={() => setOpen(false)}>
-              <Line d={BOLT} size={17} />
-              {strings.quickTitle}
-            </button>
+            {side ? (
+              <span className="quick-title">
+                <Line d={BOLT} size={17} />
+                {strings.quickTitle}
+              </span>
+            ) : (
+              <button type="button" className="quick-title" aria-label={strings.quickFold} onClick={() => setOpen(false)}>
+                <Line d={BOLT} size={17} />
+                {strings.quickTitle}
+              </button>
+            )}
             <button type="button" className="quick-custom" onClick={() => setCustomizing(true)}>
               {strings.quickCustomize}
             </button>
@@ -252,7 +260,7 @@ export function QuickInsert({ onPick }: { onPick(i: QuickItem): void }) {
                     if ((i.kind === 'initials' || i.kind === 'name') && !quickText(i)) return setCustomizing(true);
                     buzz(8);
                     onPick(i);
-                    setOpen(false);
+                    if (!side) setOpen(false);
                   }}
                 >
                   <TileIcon i={i} />

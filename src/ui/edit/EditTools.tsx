@@ -141,7 +141,8 @@ export function EditTools({
   onTool,
   group,
   onGroup,
-  folded,
+  wide = false,
+  folded: foldedNow,
   onFold,
   coverColor,
   onCoverColor,
@@ -179,6 +180,8 @@ export function EditTools({
   onTool(t: EditTool): void;
   group: ToolGroup;
   onGroup(g: ToolGroup): void;
+  /** Room beside the page (a tablet on its side, a computer): the tools in a column, their settings in a side panel. */
+  wide?: boolean;
   folded: boolean;
   onFold(folded: boolean): void;
   coverColor: CoverColor;
@@ -228,6 +231,8 @@ export function EditTools({
   /** "Szybko wstaw": floats over the tool row while no tool is chosen. */
   quick?: ReactNode;
 }) {
+  // the side panels are always there: nothing to fold
+  const folded = foldedNow && !wide;
   const [personal, setPersonal] = useState<'busy' | 'failed' | number | null>(null);
   /** The "Więcej" tiles are open. */
   const [moreOpen, setMoreOpen] = useState(false);
@@ -238,8 +243,9 @@ export function EditTools({
   const [card, setCard] = useState<'colors' | 'line' | null>(null);
   useBackLayer(!!card, () => setCard(null));
   const styleCard = useRef<HTMLDivElement>(null);
-  // another tool, or the panel folded: the card goes
-  useEffect(() => setCard(null), [tool, folded]);
+  // another tool, the panel folded or moved to the side: the card and the tiles go
+  useEffect(() => setCard(null), [tool, folded, wide]);
+  useEffect(() => setMoreOpen(false), [wide]);
   // a tap beside the card (on the page, on another button) puts it away; its own button toggles it
   useEffect(() => {
     if (!card) return;
@@ -278,7 +284,7 @@ export function EditTools({
   };
   useEffect(() => {
     const el = root.current;
-    if (!el) return;
+    if (!el || wide) return; // side panels are not pulled
     let start: { y: number; x: number; t: number } | null = null;
     let moving = false;
     let dy = 0;
@@ -336,7 +342,7 @@ export function EditTools({
       el.removeEventListener('touchend', onEnd);
       el.removeEventListener('touchcancel', onEnd);
     };
-  }, []);
+  }, [wide]);
   const hidePersonal = () => {
     if (!onHidePersonal || personal === 'busy') return;
     setPersonal('busy');
@@ -359,19 +365,49 @@ export function EditTools({
     onTool(last.current[g.id] ?? g.tools[0]);
   };
 
+  /** Tools that open something of their own instead of staying on. */
+  const EXTRA: Array<{ icon: IconName; label: () => string; run: () => void }> = [
+    { icon: 'stamp', label: () => strings.stampTool, run: onStamp },
+    { icon: 'qr', label: () => strings.qrTool, run: onQr },
+    { icon: 'image', label: () => strings.toolImage, run: onImage },
+  ];
+  const groupButton = (g: (typeof GROUPS)[number]) => (
+    <button
+      key={g.id}
+      type="button"
+      className="edit-tool"
+      aria-pressed={active?.id === g.id}
+      aria-label={g.label()}
+      data-group={g.id === group ? 'last' : undefined}
+      onClick={() => pickGroup(g)}
+    >
+      <Icon name={g.icon} />
+      <span aria-hidden="true">{g.label()}</span>
+    </button>
+  );
+  /** A heading in the side panel, with the value now. */
+  const heading = (title: string, value?: string) => (
+    <p className="side-title">
+      <b>{title}</b>
+      {value && <span>{value}</span>}
+    </p>
+  );
+
   return (
     <div ref={root} className={folded ? 'edit-tools folded' : 'edit-tools'} role="toolbar" aria-label={strings.edit}>
-      {quick && !tool && !moreOpen && <div className="quick-host">{quick}</div>}
-      <button
-        type="button"
-        className="edit-grip"
-        aria-expanded={!folded}
-        aria-label={folded ? strings.toolsShow : strings.toolsHide}
-        onClick={() => onFold(!folded)}
-      >
-        <span aria-hidden="true" />
-      </button>
-      {!folded && tool && card && (
+      {quick && !tool && !moreOpen && <div className={wide ? 'edit-options edit-side' : 'quick-host'}>{quick}</div>}
+      {!wide && (
+        <button
+          type="button"
+          className="edit-grip"
+          aria-expanded={!folded}
+          aria-label={folded ? strings.toolsShow : strings.toolsHide}
+          onClick={() => onFold(!folded)}
+        >
+          <span aria-hidden="true" />
+        </button>
+      )}
+      {!folded && !wide && tool && card && (
         <div className="more-host">
           <div
             ref={styleCard}
@@ -417,7 +453,7 @@ export function EditTools({
           </div>
         </div>
       )}
-      {!folded && moreOpen && (
+      {!folded && !wide && moreOpen && (
         // floats over the page: the page and the panel under it keep their size and place
         <div className="more-host">
           <div
@@ -440,42 +476,21 @@ export function EditTools({
                 <span aria-hidden="true">{g.label()}</span>
               </button>
             ))}
-            <button
-              type="button"
-              className="edit-tile"
-              aria-label={strings.stampTool}
-              onClick={() => {
-                setMoreOpen(false);
-                onStamp();
-              }}
-            >
-              <Icon name="stamp" />
-              <span aria-hidden="true">{strings.stampTool}</span>
-            </button>
-            <button
-              type="button"
-              className="edit-tile"
-              aria-label={strings.qrTool}
-              onClick={() => {
-                setMoreOpen(false);
-                onQr();
-              }}
-            >
-              <Icon name="qr" />
-              <span aria-hidden="true">{strings.qrTool}</span>
-            </button>
-            <button
-              type="button"
-              className="edit-tile"
-              aria-label={strings.toolImage}
-              onClick={() => {
-                setMoreOpen(false);
-                onImage();
-              }}
-            >
-              <Icon name="image" />
-              <span aria-hidden="true">{strings.toolImage}</span>
-            </button>
+            {EXTRA.map((x) => (
+              <button
+                key={x.icon}
+                type="button"
+                className="edit-tile"
+                aria-label={x.label()}
+                onClick={() => {
+                  setMoreOpen(false);
+                  x.run();
+                }}
+              >
+                <Icon name={x.icon} />
+                <span aria-hidden="true">{x.label()}</span>
+              </button>
+            ))}
           </div>
         </div>
       )}
@@ -545,6 +560,38 @@ export function EditTools({
             <div className="edit-style">
               <SizePicker value={eraserSize} onPick={onEraserSize} />
             </div>
+          ) : wide && tool !== 'cover' ? (
+            // room for everything at once: every colour, the size or the thickness, no cards to open
+            <>
+              {marking ? (
+                <div>
+                  {heading(strings.changeColor, HL_SET.label(highlight))}
+                  <InkPalette
+                    set={HL_SET}
+                    value={highlight}
+                    shown={[]}
+                    onPick={(c) => (hlRow.includes(c) ? onHighlight(c) : onPaletteHighlight(c))}
+                  />
+                </div>
+              ) : (
+                <div>
+                  {heading(strings.changeColor, INK_SET.label(ink))}
+                  <InkPalette set={INK_SET} value={ink} shown={[]} onPick={(c) => (row.includes(c) ? onInk(c) : onPaletteInk(c))} />
+                </div>
+              )}
+              {placing && (
+                <div>
+                  {heading(strings.changeSize, SIZE_LABEL(size))}
+                  <SizePicker value={size} onPick={onSize} />
+                </div>
+              )}
+              {lined && (
+                <div>
+                  {heading(strings.lineWidth, strings.lineWidthValue(line, LINE_MAX))}
+                  <LineSlider level={line} ink={ink} onPick={onLine} />
+                </div>
+              )}
+            </>
           ) : (
             <div className="edit-style">
               {tool === 'cover' ? (
@@ -610,39 +657,38 @@ export function EditTools({
         </div>
       )}
       <div className="edit-strip">
-        {GROUPS.filter((g) => !MORE.includes(g.id)).map((g) => (
-          <button
-            key={g.id}
-            type="button"
-            className="edit-tool"
-            aria-pressed={active?.id === g.id}
-            aria-label={g.label()}
-            data-group={g.id === group ? 'last' : undefined}
-            onClick={() => pickGroup(g)}
-          >
-            <Icon name={g.icon} />
-            <span aria-hidden="true">{g.label()}</span>
-          </button>
-        ))}
+        {GROUPS.filter((g) => !MORE.includes(g.id)).map(groupButton)}
         <button type="button" className="edit-tool" aria-label={strings.sign} onClick={onSign}>
           <Icon name="sign" />
           <span aria-hidden="true">{strings.sign}</span>
         </button>
-        <button
-          type="button"
-          ref={moreButton}
-          className="edit-tool"
-          aria-label={strings.toolsMore}
-          aria-expanded={moreOpen}
-          aria-pressed={moreOpen || (!!active && MORE.includes(active.id))}
-          onClick={() => {
-            onFold(false);
-            setMoreOpen(!moreOpen);
-          }}
-        >
-          <Icon name="grid" />
-          <span aria-hidden="true">{strings.toolsMoreShort}</span>
-        </button>
+        {wide ? (
+          <>
+            {GROUPS.filter((g) => MORE.includes(g.id)).map(groupButton)}
+            {EXTRA.map((x) => (
+              <button key={x.icon} type="button" className="edit-tool" aria-label={x.label()} onClick={x.run}>
+                <Icon name={x.icon} />
+                <span aria-hidden="true">{x.label()}</span>
+              </button>
+            ))}
+          </>
+        ) : (
+          <button
+            type="button"
+            ref={moreButton}
+            className="edit-tool"
+            aria-label={strings.toolsMore}
+            aria-expanded={moreOpen}
+            aria-pressed={moreOpen || (!!active && MORE.includes(active.id))}
+            onClick={() => {
+              onFold(false);
+              setMoreOpen(!moreOpen);
+            }}
+          >
+            <Icon name="grid" />
+            <span aria-hidden="true">{strings.toolsMoreShort}</span>
+          </button>
+        )}
       </div>
     </div>
   );

@@ -1,0 +1,146 @@
+/* ---------- Edytuj in a wide window (see ui/wide.ts): tools in a column on the left, their settings on the right ---------- */
+.preview.wide-edit {
+  display: grid;
+  grid-template: auto minmax(0, 1fr) / 92px minmax(0, 1fr) 272px;
+}
+.wide-edit > .preview-bar {
+  grid-row: 1;
+  grid-column: 1 / -1;
+}
+.wide-edit > .preview-stage {
+  grid-row: 2;
+  grid-column: 2;
+}
+/* the column and the panel are placed in the grid themselves */
+.wide-edit .edit-tools {
+  display: contents;
+}
+.wide-edit .edit-strip,
+.wide-edit .edit-options {
+  z-index: 3;
+  grid-row: 2;
+  overflow: hidden auto;
+  scrollbar-width: none;
+  background: var(--pv-bar);
+  color: var(--pv-text);
+}
+.wide-edit .edit-strip {
+  grid-column: 1;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 2px;
+  padding: 10px 8px calc(10px + env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+  border-right: 1px solid var(--pv-line);
+}
+/* as tall as fits all ten, never too low for a finger */
+.wide-edit .edit-tool {
+  flex: 0 1 66px;
+  justify-content: center;
+  width: 100%;
+  min-height: 48px;
+  font-size: calc(11px * var(--ts));
+}
+.wide-edit .edit-options {
+  grid-column: 3;
+  gap: 16px;
+  padding: 16px max(16px, env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) 16px;
+  border-bottom: 0;
+  border-left: 1px solid var(--pv-line);
+}
+.wide-edit .edit-options .edit-hint {
+  font-size: calc(13px * var(--ts));
+  text-align: left;
+}
+.wide-edit .edit-options .edit-toggle,
+.wide-edit .edit-options .edit-wide,
+.wide-edit .edit-options .fill-kinds {
+  align-self: stretch;
+  justify-content: center;
+  width: auto;
+  margin: 0;
+}
+.wide-edit .edit-options .edit-status {
+  text-align: left;
+}
+.wide-edit .edit-options .edit-buttons {
+  flex-direction: column;
+}
+.wide-edit .edit-options .edit-style {
+  justify-content: flex-start;
+  padding: 0 4px; /* the ring round the chosen colour */
+}
+/* a long name ("Popraw tekst", longer still in German) goes to a second line instead of out of the switch */
+.wide-edit .edit-kinds button {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 3px 6px;
+  font-size: calc(13px * var(--ts));
+  line-height: 1.15;
+}
+.wide-edit .edit-kinds:has(> button:nth-child(5)) button {
+  font-size: calc(11.5px * var(--ts));
+}
+/* many kinds: two or three to a line */
+.wide-edit .edit-kinds:has(> button:nth-child(3)) {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.wide-edit .edit-kinds:has(> button:nth-child(4)):not(:has(> button:nth-child(5))) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.side-title {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0 0 10px;
+  font-size: calc(14px * var(--ts));
+}
+.side-title span {
+  overflow: hidden;
+  color: var(--pv-text-2);
+  font-size: calc(13px * var(--ts));
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wide-edit .ink-palette .ink-swatch {
+  width: 32px;
+  height: 32px;
+}
+.wide-edit .edit-options .size-steps {
+  justify-content: space-around;
+  width: max-content;
+}
+/* "Szybko wstaw" while no tool is on: part of the panel, not a card over the page */
+.wide-edit .quick-card {
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  touch-action: auto;
+  animation: none;
+}
+.wide-edit .quick-head {
+  margin: 0 0 12px;
+}
+.wide-edit .quick-title {
+  cursor: default;
+}
+.wide-edit .quick-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* a tablet held upright: the phone's panel, kept to a width that is read and reached easily */
+@media (min-width: 600px) {
+  .preview:not(.wide-edit) .edit-options,
+  .preview:not(.wide-edit) .edit-strip {
+    align-self: center;
+    width: 100%;
+    max-width: 560px;
+  }
+  .preview:not(.wide-edit) .more-host,
+  .preview:not(.wide-edit) .quick-host {
+    max-width: 480px;
+    margin: 0 auto;
+  }
+}

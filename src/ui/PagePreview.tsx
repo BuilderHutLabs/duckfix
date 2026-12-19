@@ -37,6 +37,7 @@ import { findCheckbox, tickInBox } from '../edit/boxes';
 import { calloutBox, calloutFont, nextNumber, numBox } from '../edit/shapes';
 import { EditLoupe } from './edit/EditLoupe';
 import { keepSpot } from './edit/zoomKeep';
+import { useWide } from './wide';
 import { strokeBox } from '../edit/draw';
 import { loupeOff } from './loupe';
 import { ZoomChip } from './edit/ZoomPanel';
@@ -269,6 +270,8 @@ export function PagePreview({ pageIds, render = renderNow, cache }: Props) {
   const [signBusy, setSignBusy] = useState(false);
   /** The page whose picture is in: its texts, drawings and signatures show from then on. */
   const [shownFor, setShownFor] = useState<string | null>(null);
+  /** Room beside the page: the tools stand at its sides. */
+  const wide = useWide();
   const [writing, setWriting] = useState<
     | { at: { x: number; y: number }; line?: WriteLine | null }
     | { id: string; text: string }
@@ -464,7 +467,7 @@ export function PagePreview({ pageIds, render = renderNow, cache }: Props) {
         fill: 'forwards',
       });
       dialog.current
-        ?.querySelectorAll('.preview-bar, .preview-actions, .edit-tools')
+        ?.querySelectorAll('.preview-bar, .preview-actions, .edit-tools, .wide-edit .edit-strip, .wide-edit .edit-options')
         .forEach((el) => (el as HTMLElement).animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: 'forwards' }));
       const done = () => {
         closing.current = false;
@@ -1175,7 +1178,7 @@ export function PagePreview({ pageIds, render = renderNow, cache }: Props) {
   return (
     <div
       ref={dialog}
-      className={`${editing ? 'preview editing' : 'preview'}${drop.dy || drop.back ? ' dropping' : ''}`}
+      className={`${editing ? 'preview editing' : 'preview'}${editing && wide ? ' wide-edit' : ''}${drop.dy || drop.back ? ' dropping' : ''}`}
       style={drop.dy || drop.back ? ({ '--drop': Math.min(1, drop.dy / 400) } as CSSProperties) : undefined}
       role="dialog"
       aria-modal="true"
@@ -1427,7 +1430,8 @@ export function PagePreview({ pageIds, render = renderNow, cache }: Props) {
       </div>
       {editing && (
         <EditTools
-          quick={<QuickInsert onPick={quickPick} />}
+          wide={wide}
+          quick={<QuickInsert onPick={quickPick} side={wide} />}
           tool={tool}
           onTool={(t) => {
             setTool(t);

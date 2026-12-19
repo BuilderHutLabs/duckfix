@@ -201,9 +201,11 @@ export function BubbleAnchor({
         .map((e) => e.getBoundingClientRect())
         .filter((b) => b.height > 0)
         .map((b) => b.top);
+      // in a wide window the panels stand at the sides of the page
+      const stage = root.querySelector('.preview-stage')?.getBoundingClientRect() ?? r;
       const area = {
-        left: Math.max(r.left, 0),
-        right: Math.min(r.right, window.innerWidth),
+        left: Math.max(r.left, stage.left, 0),
+        right: Math.min(r.right, stage.right, window.innerWidth),
         top: Math.max(r.top, top?.bottom ?? r.top),
         bottom: Math.min(r.bottom, window.innerHeight, ...lows),
       };
